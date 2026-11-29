@@ -21,9 +21,9 @@ Büyük Veri Analitiği ve Kaynak Planlama (BVA KP) projesinin Açık Veri Porta
 ## Kurulum
 
 1. Java 21 ve Maven 3.10.0 kurulu olmalı: `java -version`, `mvn -version`
-   - Maven'ı indirip bir klasöre açın (ör. `C:\Program Files\Apache\maven-3.10.0`).
-   - `MAVEN_HOME` ortam değişkenini bu klasör yapın, `Path`'e `%MAVEN_HOME%\bin` ekleyin.
-   - Terminali ve IntelliJ'i yeniden başlatıp `mvn -version` ile 3.10.0 göründüğünü kontrol edin.
+    - Maven'ı indirip bir klasöre açın (ör. `C:\Program Files\Apache\maven-3.10.0`).
+    - `MAVEN_HOME` ortam değişkenini bu klasör yapın, `Path`'e `%MAVEN_HOME%\bin` ekleyin.
+    - Terminali ve IntelliJ'i yeniden başlatıp `mvn -version` ile 3.10.0 göründüğünü kontrol edin.
 2. Allure CLI kurulu ve `PATH`'te olmalı: `allure --version`
 3. Bağımlılıkları indir ve derle:
    ```powershell
@@ -58,7 +58,7 @@ mvn test "-Dtest.retry.count=1"                  # kırılan testi 1 kez tekrar 
 | Paket | İçerik | Ne zaman |
 |---|---|---|
 | `smoke.xml` | Her modülün ana akışı (giriş, dashboard, kaynak oluşturma, onaya gönderme, yayın, portalda arama ve maske) | Her değişiklikten sonra |
-| `regression.xml` | Bütün test sınıfları (`parallel="methods"`, 3 thread) | Jenkins'te saat başı, sürüm öncesi; `mvn test` ile varsayılan |
+| `regression.xml` | Bütün test sınıfları (`parallel="methods"`, 3 thread) | Jenkins'te her gece 02:00 ve her push'ta, sürüm öncesi; `mvn test` ile varsayılan |
 
 Paket `pom.xml`'deki `suite.xml` özelliğiyle seçilir; IntelliJ'de xml dosyasına sağ tık → *Run* de kullanılabilir.
 
@@ -130,6 +130,7 @@ Bir değer şu öncelikle okunur:
 | `ignore.https.errors` | Sertifika hatalarını yok say (kamuya açık portal self-signed sertifika kullanıyor). **Yalnızca `env/test.properties`'te** `true`; canlı ortamda açılmamalı | `false` |
 | `viewport.width`, `viewport.height` | Pencere boyutu | 1280 × 720 |
 | `auth.state.reuse` | Kapalı portal oturumunu dosyada saklayıp testler arasında paylaş; paralel koşuda `false` kalmalı | `false` |
+| `public.portal.auth.state.reuse` | Kamuya açık portalda rol oturumunu dosyada saklayıp sonraki testlerde kullan; `false` ise her test kendi girişini yapar (ortam dosyalarında `false`) | `true` |
 | `trace.mode` | `off`, `on`, `retain-on-failure`; Jenkins'te `off` (bkz. Raporlar) | `retain-on-failure` |
 | `video.mode` | `off`, `on`, `retain-on-failure` | `retain-on-failure` |
 | `allure.attach.trace`, `allure.attach.video` | Trace/videoyu Allure raporuna ekle | `true` / `false` |
@@ -199,9 +200,11 @@ Jenkinsfile                 Jenkins pipeline'ı, Linux/Kubernetes (bkz. Jenkins)
 
 ## Kamuya açık portal: oturum ve robot doğrulaması
 
-- **Oturum tekrar kullanımı:** CKAN, kısa sürede çok giriş yapılınca `429 (RATE_LIMIT_EXCEEDED)` döner. Bu yüzden her rolün (TALEP, ONAY) oturum çerezleri ilk girişte `.automation-state/public-portal-<rol>.json` dosyasına yazılır ve sonraki testlerde yüklenir. Oturum geçersizse yeniden giriş yapılır. Bu davranış `auth.state.reuse`'dan bağımsızdır ve her zaman açıktır.
+- **Oturum tekrar kullanımı:** CKAN, kısa sürede çok giriş yapılınca `429 (RATE_LIMIT_EXCEEDED)` döner. `public.portal.auth.state.reuse=true` iken her rolün (TALEP, ONAY) oturum çerezleri ilk girişte `.automation-state/public-portal-<rol>.json` dosyasına yazılır ve sonraki testlerde yüklenir; oturum geçersizse yeniden giriş yapılır. `false` iken (ortam dosyalarındaki değer) her test kendi girişini yapar. Bu ayar `auth.state.reuse`'dan bağımsızdır.
+- **Rol değiştirme:** Gerçek girişten önce portal çerezleri her zaman silinir. Başka bir rolün oturumu açıkken sağ üstte "Giriş Yap" linki olmadığı için giriş ekranına geçilemezdi (dev'de TALEP ve ONAY aynı kullanıcıdır).
 - `PublicPortalLoginTest.cikisYapma` kayıtlı oturumu bozmamak için kendi gerçek girişini yapar (`gercekGirisYapma`).
-- **Robot doğrulaması (ALTCHA):** Giriş ve veri talebi formunda çıkabilir. Widget varsa `PublicPortalBasePage.robotDogrulamasiniTamamlama` kutuya tıklar ve `verified` durumunu en fazla 120 sn bekler. Chromium'da birkaç saniye sürer; WebKit'te 50–80 sn sürebilir.
+- **Robot doğrulaması (ALTCHA):** Giriş ve veri talebi formunda çıkabilir. Kutu sayfaya alanlardan biraz sonra eklendiği için en fazla 10 sn beklenir; gelmezse adım atlanır. Kutu varsa `PublicPortalBasePage.robotDogrulamasiniTamamlama` doğrulamanın başlamasını bekler, başlamazsa kutuya tıklar ve `verified` durumunu en fazla 120 sn bekler. Chromium'da birkaç saniye sürer; WebKit'te 50–80 sn sürebilir.
+- **Robot uyarısında tekrar gönderim (geçici):** Portal, aynı IP'den kısa sürede çok başarısız giriş gelince ALTCHA'yı giriş sayfasında göstermeden zorunlu tutabiliyor; form "Robot olmadığınızı doğrulayın" ile döner ve kutu ancak o zaman görünür. Bu bir uygulama hatasıdır ve geliştirme ekibine bildirildi. Düzeltilene kadar `PublicPortalLoginPage.girisYapma` bu uyarıyı görünce formu ALTCHA tamamlanmış olarak bir kez daha gönderir (log: `Sunucu robot doğrulaması istedi`). Düzeltme gelince bu adım kendiliğinden devreye girmez; kod kaldırılabilir.
 
 ## Raporlar
 
@@ -240,10 +243,10 @@ Kırılan test `test.retry.count` kadar tekrar denenir (varsayılan `0`; Jenkins
 ## Mail
 
 - **Rapor maili:** Koşu bittikten sonra `MailRunner` ayrı bir süreç olarak çalıştırılır.
-  - Gövde: durum, ortam, sayılar; hatalı/atlanan testler hata mesajlarıyla; bütün testlerin sonuç ve süre tablosu. Jenkins'te build ve Allure rapor linkleri de eklenir (`BUILD_URL`).
-  - Ek: `BVA_KP_Test_Raporu_<tarih>.zip`; içinde `ozet.html` ve `kanitlar` altındaki bütün ekran görüntüleri (test sonu, test içinde alınan ve teste bağlanamayan) bulunur. `RAPOR.html`, video ve trace boyut ve hassas veri nedeniyle maile eklenmez.
-  - ZIP `MAIL_MAX_EK_MB` sınırını aşarsa mail eksiz gider; görüntüler Jenkins build arşivinde kalır.
-  - Test bazındaki sonuçlar koşu sonunda `target/test-sonuclari.json` dosyasına yazılır.
+    - Gövde: durum, ortam, sayılar; hatalı/atlanan testler hata mesajlarıyla; bütün testlerin sonuç ve süre tablosu. Jenkins'te build ve Allure rapor linkleri de eklenir (`BUILD_URL`).
+    - Ek: `BVA_KP_Test_Raporu_<tarih>.zip`; içinde `ozet.html` ve `kanitlar` altındaki bütün ekran görüntüleri (test sonu, test içinde alınan ve teste bağlanamayan) bulunur. `RAPOR.html`, video ve trace boyut ve hassas veri nedeniyle maile eklenmez.
+    - ZIP `MAIL_MAX_EK_MB` sınırını aşarsa mail eksiz gider; görüntüler Jenkins build arşivinde kalır.
+    - Test bazındaki sonuçlar koşu sonunda `target/test-sonuclari.json` dosyasına yazılır.
 - **Rapor durumu:** Başarısız veya atlanan test varsa ya da hiç test koşmadıysa `HATALI`, aksi halde `BASARILI`.
 - **Hata alarm maili:** Varsayılan olarak kapalıdır (`failure.tracking.enabled=false`). Açıksa, bir test art arda `failure.alert.threshold` kez kırıldığında test koşarken gönderilir; aynı test için günde en fazla bir kez. Test geçince sayaç sıfırlanır.
 - SMTP ayarları önce ortam değişkenlerinden, yoksa proje kökündeki `.env.mail` dosyasından okunur:
@@ -279,9 +282,9 @@ Tek bir `Jenkinsfile` vardır; Kubernetes üzerinde, Playwright'ın resmi Java i
 
 Koşu adımları:
 1. `mvn -B clean test -Dsuite.xml=<SUITE>`: paket *Parametrelerle Yapılandır* ekranında seçilir (`regression.xml` varsayılan). Headless, `test.retry.count=1`, trace ve video kapalı; `RAPOR.html` üretilmez, Allure raporu Jenkins eklentisiyle oluşur.
-2. `post { always }`: JUnit sonuçları yüklenir, `ozet.html` ve ekran görüntüleri artefakt olarak saklanır, Allure raporu üretilir ve `MAIL_TO` tanımlıysa `MailRunner` çalışır. Mail gönderilemezse build **UNSTABLE** (sarı) olur; testler kırılırsa **FAILURE** (kırmızı).
+2. `post { always }`: JUnit sonuçları yüklenir, `ozet.html` ve ekran görüntüleri artefakt olarak saklanır, Allure raporu üretilir ve `MAIL_TO` tanımlıysa `MailRunner` çalışır. Mail istenmeyen Jenkins'te (ör. kamugit/VPN Jenkins'i) `MAIL_TO` tanımlanmaz; adım atlanır. Mail gönderilemezse build **UNSTABLE** (sarı) olur; testler kırılırsa **FAILURE** (kırmızı).
 
-Zamanlama: yalnızca `main` dalında, hafta içi 08:00–18:00 arası saat başı regresyon. Diğer dallar (multibranch) yalnızca push ile koşar. Aynı anda tek koşu yapılır, bir koşu en fazla 50 dakika sürebilir. Pod UTC çalıştığı için saat dilimi `TZ` ve `-Duser.timezone` ile `Europe/Istanbul` yapılır; takvim testlerindeki "bugün" ve temizliğin yaş hesabı buna bağlıdır.
+Zamanlama: yalnızca `main` dalında, her gece 02:00'de (Türkiye saati) regresyon; ayrıca her push'ta koşar. Diğer dallar (multibranch) yalnızca push ile koşar. Aynı anda tek koşu yapılır, bir koşu en fazla 50 dakika sürebilir. Pod UTC çalıştığı için saat dilimi `TZ` ve `-Duser.timezone` ile `Europe/Istanbul` yapılır; takvim testlerindeki "bugün" ve temizliğin yaş hesabı buna bağlıdır.
 
 Jenkins'te tanımlanması gerekenler:
 

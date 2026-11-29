@@ -52,7 +52,7 @@ spec:
     options {
         // Aynı anda tek koşu: test kullanıcıları ve temizlik çakışmasın
         disableConcurrentBuilds()
-        // Saatlik koşular birikmesin
+        // Takılan koşu 50 dakikada sonlandırılır
         timeout(time: 50, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '200', artifactNumToKeepStr: '30'))
         timestamps()
@@ -94,6 +94,7 @@ spec:
 
         // Rapor maili: MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_FROM, MAIL_TO Jenkins'in genel
         // ortam değişkenlerinden (JCasC globalNodeProperties), parola Credentials'tan gelir.
+        // MAIL_TO tanımlı olmayan Jenkins'te (ör. kamugit/VPN Jenkins'i) mail adımı atlanır.
         MAIL_PASSWORD                      = credentials('bvakp-mail-password')
     }
 

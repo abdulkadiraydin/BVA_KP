@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 
-<!-- Hızlı kontrol: her modülün ana akışı. Ayrıntılı senaryolar regresyon.xml'de. -->
+<!-- Hızlı kontrol: her modülün ana akışı. Ayrıntılı senaryolar regression.xml'de. -->
 <suite name="BVA Smoke" verbose="1" parallel="classes" thread-count="3">
     <listeners>
         <listener class-name="com.bvakp.automation.reporting.RetryTransformer"/>
