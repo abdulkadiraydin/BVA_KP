@@ -64,11 +64,11 @@ public class PublicPortalApi {
     return client.get(ACTION + "package_search", Map.of("q", sorgu, "rows", adet));
   }
 
-  /** datastore_search ile kaynağın kayıtlarını sayfa sayfa getirir. */
+  /** datastore_search ile kaynağın kayıtlarını sayfa sayfa getirir (sayfalar _id sırasıyla). */
   public ApiYanit datastoreAra(String resourceId, int limit, int offset) {
     return client.get(
-        ACTION + "datastore_search",
-        Map.of("resource_id", resourceId, "limit", limit, "offset", offset));
+            ACTION + "datastore_search",
+            Map.of("resource_id", resourceId, "limit", limit, "offset", offset, "sort", "_id asc"));
   }
 
   /** CKAN başarı ölçütü: HTTP 2xx ve gövdede "success": true. */
@@ -197,33 +197,49 @@ public class PublicPortalApi {
     return client.get(link);
   }
 
-  /** Kaynaktaki kayıtları ve alan tanımlarını tipli olarak döndürür. */
+  /**
+   * Kaynaktaki kayıtları ve alan tanımlarını tipli olarak döndürür. Sunucu tek çağrıda sınırlı
+   * sayıda kayıt verdiği için (ör. 100) kayıtlar sayfa sayfa çekilip birleştirilir; istenen sayıya
+   * ya da kaynaktaki toplam kayda ulaşınca durur.
+   */
   public DatastoreSonuc kayitlariGetir(String resourceId, int limit) {
 
-    ApiYanit yanit = datastoreAra(resourceId, limit, 0);
-    basariliOlmali(yanit);
-
-    JsonNode sonuc = yanit.alan("/result");
-
     Map<String, String> alanlar = new LinkedHashMap<>();
-    for (JsonNode alan : sonuc.path("fields")) {
-      String ad = alan.path("id").asText();
-      if (!SISTEM_ALANI.equals(ad)) {
-        alanlar.put(ad, alan.path("type").asText());
-      }
-    }
-
     List<Map<String, String>> kayitlar = new ArrayList<>();
-    for (JsonNode kayit : sonuc.path("records")) {
-      Map<String, String> satir = new LinkedHashMap<>();
-      for (String ad : alanlar.keySet()) {
-        JsonNode deger = kayit.path(ad);
-        satir.put(ad, deger.isNull() || deger.isMissingNode() ? null : deger.asText());
-      }
-      kayitlar.add(satir);
-    }
+    int toplam = 0;
+    boolean ilkSayfa = true;
 
-    return new DatastoreSonuc(sonuc.path("total").asInt(), alanlar, kayitlar);
+    while (true) {
+      ApiYanit yanit = datastoreAra(resourceId, limit - kayitlar.size(), kayitlar.size());
+      basariliOlmali(yanit);
+      JsonNode sonuc = yanit.alan("/result");
+
+      if (ilkSayfa) {
+        toplam = sonuc.path("total").asInt();
+        for (JsonNode alan : sonuc.path("fields")) {
+          String ad = alan.path("id").asText();
+          if (!SISTEM_ALANI.equals(ad)) {
+            alanlar.put(ad, alan.path("type").asText());
+          }
+        }
+        ilkSayfa = false;
+      }
+
+      JsonNode sayfa = sonuc.path("records");
+      for (JsonNode kayit : sayfa) {
+        Map<String, String> satir = new LinkedHashMap<>();
+        for (String ad : alanlar.keySet()) {
+          JsonNode deger = kayit.path(ad);
+          satir.put(ad, deger.isNull() || deger.isMissingNode() ? null : deger.asText());
+        }
+        kayitlar.add(satir);
+      }
+
+      // Boş sayfa gelirse de durulur; yoksa sunucu beklenmedik davranırsa döngü bitmez.
+      if (sayfa.size() == 0 || kayitlar.size() >= Math.min(limit, toplam)) {
+        return new DatastoreSonuc(toplam, alanlar, kayitlar);
+      }
+    }
   }
 
   /**

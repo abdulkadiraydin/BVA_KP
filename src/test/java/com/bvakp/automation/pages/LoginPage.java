@@ -41,11 +41,11 @@ public class LoginPage extends BasePage {
     // (#input-error-username / #input-error) ama mesaj ikisinde de bu class'ta.
     this.girisHataMesaji = page.locator(".kc-feedback-text").first();
 
+    // Breadcrumb'daki "Gösterge Panosu" yeni sürümde buton değil metin (<p aria-current="page">);
+    // rolüne değil yazısına bakılır, ikisinde de çalışır.
     this.gostergePanosu =
-        page.getByLabel("breadcrumb")
-            .getByRole(
-                AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName("Gösterge Panosu").setExact(true));
+            page.getByLabel("breadcrumb")
+                    .getByText("Gösterge Panosu", new Locator.GetByTextOptions().setExact(true));
   }
 
   // =====================================================================

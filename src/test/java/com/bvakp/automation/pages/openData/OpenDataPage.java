@@ -35,7 +35,7 @@ public class OpenDataPage extends BasePage {
 
     page.getByRole(
             AriaRole.BUTTON,
-            new Page.GetByRoleOptions().setName("Açık Veri Portalı").setExact(true))
+            new Page.GetByRoleOptions().setName("Açık Veri Yönetimi").setExact(true))
         .click();
   }
 

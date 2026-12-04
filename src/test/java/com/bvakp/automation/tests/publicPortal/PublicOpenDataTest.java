@@ -376,27 +376,68 @@ public class PublicOpenDataTest extends AvpBaseTest {
     List<Map<String, String>> onizleme = tanim.onizlemeKayitlari();
     Assert.assertFalse(onizleme.isEmpty(), "Ön koşul: kapalı portal önizlemesi okunamadı.");
 
+    DatastoreSonuc sonuc = api.kayitlariGetir(kaynakId, portalKayitSayisi);
+    ReportManager.info(
+            "API kayıtları | Toplam: " + sonuc.toplam() + " | Alınan: " + sonuc.kayitlar().size());
+
     // Önizleme ile API'nin sıralaması farklı; her önizleme satırı API kayıtları içinde aranır.
     // Eşleşen kayıt listeden çıkarılır, böylece tekrar eden satırlar da doğru sayılır.
     List<Map<String, String>> apiSatirlari =
-        new ArrayList<>(
-            api.kayitlariGetir(kaynakId, portalKayitSayisi).kayitlar().stream()
-                .map(this::maskesizKolonlar)
-                .toList());
+            new ArrayList<>(sonuc.kayitlar().stream().map(this::maskesizKolonlar).toList());
+    List<Map<String, String>> tumApiSatirlari = List.copyOf(apiSatirlari);
 
     ReportManager.step("Kapalı portal önizlemesindeki kayıtlar API kayıtlarında aranıyor.");
-    List<Map<String, String>> bulunamayanlar = new ArrayList<>();
+    List<String> farklar = new ArrayList<>();
     for (Map<String, String> satir : onizleme) {
       Map<String, String> beklenen = maskesizKolonlar(satir);
       if (!apiSatirlari.remove(beklenen)) {
-        bulunamayanlar.add(beklenen);
+        farklar.add(enYakinKayitFarki(beklenen, tumApiSatirlari));
       }
     }
 
     Assert.assertTrue(
-        bulunamayanlar.isEmpty(), "Önizlemedeki bu satırlar API'de yok: " + bulunamayanlar);
+            farklar.isEmpty(),
+            farklar.size()
+                    + " önizleme satırı API'de yok. En yakın API kaydıyla farklı kolonlar: "
+                    + farklar.subList(0, Math.min(3, farklar.size())));
 
     ReportManager.pass("Önizlemedeki " + onizleme.size() + " kaydın tamamı API'de var.");
+  }
+
+  /**
+   * Satıra en çok kolonu tutan API kaydını bulur ve farklı kolonları "kolon: önizleme | api" olarak
+   * döndürür. Eşleşmeyen satırın sebebini (biçim farkı, eksik kayıt) görmek içindir.
+   */
+  private static String enYakinKayitFarki(
+          Map<String, String> satir, List<Map<String, String>> apiKayitlari) {
+
+    Map<String, String> enYakin = null;
+    int enCokAyni = -1;
+    for (Map<String, String> kayit : apiKayitlari) {
+      int ayni = 0;
+      for (Map.Entry<String, String> kolon : satir.entrySet()) {
+        if (Objects.equals(kolon.getValue(), kayit.get(kolon.getKey()))) {
+          ayni++;
+        }
+      }
+      if (ayni > enCokAyni) {
+        enCokAyni = ayni;
+        enYakin = kayit;
+      }
+    }
+    if (enYakin == null) {
+      return "API'de hiç kayıt yok";
+    }
+
+    List<String> farkliKolonlar = new ArrayList<>();
+    for (Map.Entry<String, String> kolon : satir.entrySet()) {
+      String apiDegeri = enYakin.get(kolon.getKey());
+      if (!Objects.equals(kolon.getValue(), apiDegeri)) {
+        farkliKolonlar.add(
+                kolon.getKey() + ": \"" + kolon.getValue() + "\" | \"" + apiDegeri + "\"");
+      }
+    }
+    return farkliKolonlar.toString();
   }
 
   /** Satırın yalnızca maskesiz, yayına dahil kolonları (karşılaştırma için). */
@@ -404,8 +445,11 @@ public class PublicOpenDataTest extends AvpBaseTest {
     Map<String, String> sonuc = new LinkedHashMap<>();
     for (String kolon : tanim.kolonAdlari()) {
       if (!tanim.maskelenenKolonlar().contains(kolon)) {
-        // Önizlemede boş hücre "", API'de null gelir; ikisi aynı değerdir.
-        sonuc.put(kolon, Objects.requireNonNullElse(satir.get(kolon), ""));
+        // Tarihler saniyeye kadar karşılaştırılır: API "T" ile ve küsuratsız verebiliyor.
+        sonuc.put(
+                kolon,
+                Objects.requireNonNullElse(satir.get(kolon), "")
+                        .replaceFirst("^(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2}:\\d{2})(\\.\\d+)?", "$1 $2"));
       }
     }
     return sonuc;

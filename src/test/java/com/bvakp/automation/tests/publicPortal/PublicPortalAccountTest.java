@@ -23,10 +23,10 @@ import org.testng.annotations.Test;
 public class PublicPortalAccountTest extends BaseTest {
 
   private static final String TALEP_AMACI = "Otomasyon testi kapsamında oluşturulan talep.";
-  private static final String TALEP_ONAY_BEKLIYOR = "Onay bekliyor";
-  private static final String TALEP_ACIK = "Açık";
-  private static final String TALEP_KARSILANDI = "Kapanmış · Karşılandı";
-  private static final String TALEP_REDDEDILDI = "Kapanmış · Reddedildi";
+  private static final String TALEP_ONAY_BEKLIYOR = "Değerlendirme bekliyor";
+  private static final String TALEP_ACIK = "Talep kabul edildi";
+  private static final String TALEP_KARSILANDI = "Veri erişime hazır";
+  private static final String TALEP_REDDEDILDI = "Talep reddedildi";
   private static final String RET_GEREKCESI = "Otomasyon testi ret gerekçesi.";
 
   /** Tek bir testin kullandığı sayfa nesneleri. */
