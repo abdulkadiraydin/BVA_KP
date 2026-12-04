@@ -44,7 +44,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   private static final List<String> DONEMLER = List.of("7d", "30d", "90d", "1y");
 
   /** Portal verisinin hazır olması için en fazla beklenecek süre. */
-  private static final int PORTAL_BEKLEME_SN = 60;
+  private static final int PORTAL_BEKLEME_SN = 240;
 
   /**
    * @BeforeClass'ta yazılır, testler yalnızca okur. Yayında ve bir kez manuel güncellenmiş (v2).

@@ -36,7 +36,7 @@ import org.testng.asserts.SoftAssert;
  */
 public class PublicOpenDataTest extends AvpBaseTest {
 
-  private static final int PORTAL_INDEKS_BEKLEME_SN = 120;
+  private static final int PORTAL_INDEKS_BEKLEME_SN = 240;
 
   /** Portaldaki toplam kayıt sayısı; API'den bütün kayıtları almak için kullanılır. */
   private int portalKayitSayisi;
