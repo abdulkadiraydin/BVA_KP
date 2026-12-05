@@ -40,10 +40,16 @@ public class OpenDataCreateFlow {
     }
   }
 
-  /** Kaynak Ekle formunu doldurarak yeni kaynak oluşturur ve listede göründüğünü doğrular. */
+  /** Kaynak Ekle formunu doldurarak yeni kaynak oluşturur; şema ayardaki kaynak şemasıdır. */
   public void createSource(String kaynakAdi, String tabloAdi, String aciklama) {
+    createSource(kaynakAdi, TestDataConfig.kaynakSemasi(), tabloAdi, aciklama);
+  }
 
-    ReportManager.step("Ön koşul: kaynak oluşturuluyor | " + kaynakAdi + " | Tablo: " + tabloAdi);
+  /** Kaynak Ekle formunu verilen şema ve tabloyla doldurarak yeni kaynak oluşturur. */
+  public void createSource(String kaynakAdi, String sema, String tabloAdi, String aciklama) {
+
+    ReportManager.step(
+        "Ön koşul: kaynak oluşturuluyor | " + kaynakAdi + " | Tablo: " + sema + "." + tabloAdi);
     hazirlayanIleDevamEtme();
 
     openDataPage.kaynakEklemeEkraniniAcma();
@@ -51,7 +57,7 @@ public class OpenDataCreateFlow {
         kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Ön koşul: Kaynak Ekle formu açılamadı.");
 
     kaynakEkleModal.kaynakAdiGirme(kaynakAdi);
-    kaynakEkleModal.kaynakSemasiSecme(TestDataConfig.kaynakSemasi());
+    kaynakEkleModal.kaynakSemasiSecme(sema);
     kaynakEkleModal.kaynakTablosuSecme(tabloAdi);
     kaynakEkleModal.kaynakAciklamasiGirme(aciklama);
 

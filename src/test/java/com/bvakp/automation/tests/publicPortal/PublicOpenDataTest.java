@@ -378,12 +378,12 @@ public class PublicOpenDataTest extends AvpBaseTest {
 
     DatastoreSonuc sonuc = api.kayitlariGetir(kaynakId, portalKayitSayisi);
     ReportManager.info(
-            "API kayıtları | Toplam: " + sonuc.toplam() + " | Alınan: " + sonuc.kayitlar().size());
+        "API kayıtları | Toplam: " + sonuc.toplam() + " | Alınan: " + sonuc.kayitlar().size());
 
     // Önizleme ile API'nin sıralaması farklı; her önizleme satırı API kayıtları içinde aranır.
     // Eşleşen kayıt listeden çıkarılır, böylece tekrar eden satırlar da doğru sayılır.
     List<Map<String, String>> apiSatirlari =
-            new ArrayList<>(sonuc.kayitlar().stream().map(this::maskesizKolonlar).toList());
+        new ArrayList<>(sonuc.kayitlar().stream().map(this::maskesizKolonlar).toList());
     List<Map<String, String>> tumApiSatirlari = List.copyOf(apiSatirlari);
 
     ReportManager.step("Kapalı portal önizlemesindeki kayıtlar API kayıtlarında aranıyor.");
@@ -396,10 +396,10 @@ public class PublicOpenDataTest extends AvpBaseTest {
     }
 
     Assert.assertTrue(
-            farklar.isEmpty(),
-            farklar.size()
-                    + " önizleme satırı API'de yok. En yakın API kaydıyla farklı kolonlar: "
-                    + farklar.subList(0, Math.min(3, farklar.size())));
+        farklar.isEmpty(),
+        farklar.size()
+            + " önizleme satırı API'de yok. En yakın API kaydıyla farklı kolonlar: "
+            + farklar.subList(0, Math.min(3, farklar.size())));
 
     ReportManager.pass("Önizlemedeki " + onizleme.size() + " kaydın tamamı API'de var.");
   }
@@ -409,7 +409,7 @@ public class PublicOpenDataTest extends AvpBaseTest {
    * döndürür. Eşleşmeyen satırın sebebini (biçim farkı, eksik kayıt) görmek içindir.
    */
   private static String enYakinKayitFarki(
-          Map<String, String> satir, List<Map<String, String>> apiKayitlari) {
+      Map<String, String> satir, List<Map<String, String>> apiKayitlari) {
 
     Map<String, String> enYakin = null;
     int enCokAyni = -1;
@@ -434,7 +434,7 @@ public class PublicOpenDataTest extends AvpBaseTest {
       String apiDegeri = enYakin.get(kolon.getKey());
       if (!Objects.equals(kolon.getValue(), apiDegeri)) {
         farkliKolonlar.add(
-                kolon.getKey() + ": \"" + kolon.getValue() + "\" | \"" + apiDegeri + "\"");
+            kolon.getKey() + ": \"" + kolon.getValue() + "\" | \"" + apiDegeri + "\"");
       }
     }
     return farkliKolonlar.toString();
@@ -447,9 +447,10 @@ public class PublicOpenDataTest extends AvpBaseTest {
       if (!tanim.maskelenenKolonlar().contains(kolon)) {
         // Tarihler saniyeye kadar karşılaştırılır: API "T" ile ve küsuratsız verebiliyor.
         sonuc.put(
-                kolon,
-                Objects.requireNonNullElse(satir.get(kolon), "")
-                        .replaceFirst("^(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2}:\\d{2})(\\.\\d+)?", "$1 $2"));
+            kolon,
+            Objects.requireNonNullElse(satir.get(kolon), "")
+                .replaceFirst(
+                    "^(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2}:\\d{2})(\\.\\d+)?", "$1 $2"));
       }
     }
     return sonuc;

@@ -3,10 +3,12 @@ package com.bvakp.automation.tests;
 import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.config.ConfigManager;
 import com.bvakp.automation.pages.LoginPage;
+import com.bvakp.automation.pages.openData.OpenDataPage;
 import com.bvakp.automation.reporting.ReportManager;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+import org.testng.asserts.SoftAssert;
 
 /**
  * Keycloak giriş ekranı testleri.
@@ -96,5 +98,34 @@ public class LoginTest extends BaseTest {
         senaryo + ": başarısız girişten sonra login ekranında kalınmadı.");
 
     ReportManager.info("HATALI GİRİŞ KONTROLÜ BAŞARILI | " + senaryo);
+  }
+
+  /**
+   * Açık Veri Yönetimi yetkisi olmayan kullanıcının giriş yapabildiğini ama modülde kaynaklara
+   * erişemediğini (SECURITY.ACCESS_DENIED) doğrular.
+   */
+  @Test
+  public void yetkisizModulErisimi() {
+
+    LoginPage loginPage = girisEkraniniAc();
+
+    ReportManager.step("Açık Veri Yönetimi yetkisi olmayan kullanıcıyla giriş yapılıyor.");
+    loginPage.girisYapma(
+        ConfigManager.get("username.yetkisiz"), ConfigManager.get("password.yetkisiz"));
+    Assert.assertTrue(
+        loginPage.basariliGirisYapildiMi(), "Ön koşul: yetkisiz kullanıcıyla giriş yapılamadı.");
+
+    ReportManager.step("Açık Veri Yönetimi açılıyor.");
+    OpenDataPage openDataPage = new OpenDataPage(page());
+    openDataPage.acikVeriPortalinaGitme();
+
+    String uyari = openDataPage.yetkiHatasiOkuma();
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(
+        uyari.contains("Bu işlem için yetkiniz bulunmuyor"), "Yetki uyarısı görünmedi: " + uyari);
+    soft.assertTrue(uyari.contains("SECURITY.ACCESS_DENIED"), "Hata kodu yok: " + uyari);
+    soft.assertAll();
+
+    ReportManager.info("YETKİSİZ ERİŞİM KONTROLÜ BAŞARILI | SECURITY.ACCESS_DENIED");
   }
 }

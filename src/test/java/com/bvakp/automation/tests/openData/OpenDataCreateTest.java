@@ -13,7 +13,10 @@ import com.bvakp.automation.utils.ScreenshotUtil;
 import com.bvakp.automation.utils.TestDataUtil;
 import com.microsoft.playwright.Page;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
@@ -26,6 +29,29 @@ import org.testng.asserts.SoftAssert;
  * oluşturulur; kaynak oluşturmanın kendisi kaynakOlusturma testinde adım adım doğrulanır.
  */
 public class OpenDataCreateTest extends AvpBaseTest {
+  // ---- Kişisel veri tespiti testi: tablo veya alanlar değişirse yalnız burası güncellenir ----
+
+  private static final String KISISEL_VERI_SEMASI = "dwh";
+  private static final String KISISEL_VERI_TABLOSU = "f_yolcu";
+
+  /** Alan Seçimi'nde kişisel veri diye işaretlenmesi beklenen alanlar ve önerilen kural. */
+  private static final Map<String, String> BEKLENEN_KURAL_ONERILERI =
+      Map.of(
+          "yolcu_adi", "Maskeleme",
+          "dogum_tarihi", "Toplulaştırma",
+          "telefon_no", "Maskeleme",
+          "tc_kimlik_no", "Maskeleme",
+          "email_adres", "Maskeleme");
+
+  /** Önerilen kuralın önizleme uyarısındaki buton metni. */
+  private static final Map<String, String> KURAL_BUTONU =
+      Map.of("Maskeleme", "Alanı maskele", "Toplulaştırma", "Alanı toplulaştır");
+
+  /** Alan Seçimi'nde elle maskelenecek alan; uyarıdan düşmesi beklenir. */
+  private static final String ELLE_MASKELENECEK_ALAN = "email_adres";
+
+  /** Önizlemede önerisi butonla uygulanacak alan; önerisi Maskeleme olmalı. */
+  private static final String ONERISI_UYGULANACAK_ALAN = "yolcu_adi";
 
   /** Tek bir testin kullandığı Page, Page Object'ler ve flow. */
   private record TestContext(
@@ -658,6 +684,94 @@ public class OpenDataCreateTest extends AvpBaseTest {
         "Anonimleştirilmiş önizlemede maskelenmiş veri bulunamadı.");
 
     ReportManager.info("KOLON MASKELEME BAŞARILI | Kolon: " + TestDataConfig.maskelenecekKolon());
+  }
+
+  /**
+   * Kişisel veri alanlarının otomatik tespit edildiğini ve anonimleştirme yetersizse önizlemede
+   * uyarı ile önerilen işlemin sunulduğunu doğrular.
+   */
+  @Test
+  public void kisiselVeriTespitVeOneri() {
+
+    TestContext context = testHazirligi();
+    OpenDataPage openDataPage = context.openDataPage();
+    int isaretliAlanSayisi = BEKLENEN_KURAL_ONERILERI.size();
+
+    String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_kisisel_veri_kaynak");
+    context
+        .createFlow()
+        .createSource(
+            kaynakAdi,
+            KISISEL_VERI_SEMASI,
+            KISISEL_VERI_TABLOSU,
+            "Otomasyon kişisel veri tespiti - " + kaynakAdi);
+
+    ReportManager.step("Kaynak seçiliyor ve Alan Seçimi adımına geçiliyor.");
+    openDataPage.kaynakSecme(kaynakAdi);
+    openDataPage.veriSetiIleriGitme();
+
+    ReportManager.step("Otomatik tespit edilen kişisel veri alanları kontrol ediliyor.");
+    SoftAssert tespit = new SoftAssert();
+    tespit.assertEquals(
+        Set.copyOf(openDataPage.gozdenGecirilecekAlanlariOkuma()),
+        BEKLENEN_KURAL_ONERILERI.keySet(),
+        "Gözden geçirilecek alanlar");
+    tespit.assertEquals(
+        openDataPage.isaretliAlanSayisiOkuma(), isaretliAlanSayisi, "İşaretli alan sayısı");
+    BEKLENEN_KURAL_ONERILERI.forEach(
+        (alan, kural) ->
+            tespit.assertEquals(openDataPage.alanOnerisiOkuma(alan), kural, alan + " önerisi"));
+    tespit.assertAll();
+
+    ReportManager.step(ELLE_MASKELENECEK_ALAN + " maskeleniyor; uyarıdan düşmesi bekleniyor.");
+    openDataPage.kolonaMaskelemeKuraliUygulama(ELLE_MASKELENECEK_ALAN);
+    Assert.assertTrue(
+        openDataPage.uyariAlanSayisiBekleme(isaretliAlanSayisi - 1),
+        "Maskeleme sonrası uyarı " + (isaretliAlanSayisi - 1) + " alana düşmedi.");
+    Assert.assertFalse(
+        openDataPage.gozdenGecirilecekAlanlariOkuma().contains(ELLE_MASKELENECEK_ALAN),
+        "Maskelenen alan hâlâ uyarıda: " + ELLE_MASKELENECEK_ALAN);
+
+    ReportManager.step("Katalog bilgileri dolduruluyor ve önizlemeye geçiliyor.");
+    openDataPage.veriSetiAdiGirme(TestDataUtil.dinamikAdOlusturma("otomasyon_kisisel_veri_seti"));
+    openDataPage.sorumluBirimSecme(TestDataConfig.sorumluBirim());
+    openDataPage.kategoriSecme(TestDataConfig.kategori());
+    openDataPage.veriSetiOnizleme();
+
+    // Elle maskelenen dışındaki alanlar, önerilen kuralın butonuyla uyarıda beklenir.
+    Map<String, String> beklenenIslemler = new LinkedHashMap<>();
+    BEKLENEN_KURAL_ONERILERI.forEach(
+        (alan, kural) -> {
+          if (!alan.equals(ELLE_MASKELENECEK_ALAN)) {
+            beklenenIslemler.put(alan, KURAL_BUTONU.get(kural));
+          }
+        });
+
+    ReportManager.step("Önizlemedeki kişisel veri uyarısı ve önerilen işlemler kontrol ediliyor.");
+    Assert.assertEquals(
+        openDataPage.kisiselVeriOnerileriniOkuma(),
+        beklenenIslemler,
+        "Önizleme kişisel veri uyarısı");
+    Assert.assertTrue(
+        openDataPage.kolonMaskelendiMi(ELLE_MASKELENECEK_ALAN),
+        ELLE_MASKELENECEK_ALAN + " önizlemede Maskelendi değil.");
+
+    ReportManager.step(ONERISI_UYGULANACAK_ALAN + " için önerilen maskeleme uygulanıyor.");
+    openDataPage.kisiselVeriOnerisiniUygulama(
+        ONERISI_UYGULANACAK_ALAN, KURAL_BUTONU.get("Maskeleme"));
+
+    SoftAssert oneri = new SoftAssert();
+    Map<String, String> kalanlar = openDataPage.kisiselVeriOnerileriniOkuma();
+    oneri.assertFalse(
+        kalanlar.containsKey(ONERISI_UYGULANACAK_ALAN),
+        ONERISI_UYGULANACAK_ALAN + " uyarıdan düşmedi.");
+    oneri.assertEquals(kalanlar.size(), isaretliAlanSayisi - 2, "Kalan işaretli alan sayısı");
+    oneri.assertTrue(
+        openDataPage.kolonMaskelendiMi(ONERISI_UYGULANACAK_ALAN),
+        ONERISI_UYGULANACAK_ALAN + " önizlemede Maskelendi olmadı.");
+    oneri.assertAll();
+
+    ReportManager.info("KİŞİSEL VERİ TESPİTİ VE ÖNERİ KONTROLÜ BAŞARILI");
   }
 
   // =====================================================================

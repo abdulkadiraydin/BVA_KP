@@ -14,6 +14,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Açık Veri Portalı (kapalı portal) kaynak listesi ve veri seti oluşturma ekranı. */
 public class OpenDataPage extends BasePage {
@@ -591,5 +593,109 @@ public class OpenDataPage extends BasePage {
     }
 
     return kayitlar;
+  }
+
+  /** Yetki hatası uyarısının metni (SECURITY.ACCESS_DENIED); uyarı yoksa boş metin. */
+  public String yetkiHatasiOkuma() {
+    Locator uyari =
+        page.getByRole(AriaRole.ALERT)
+            .filter(new Locator.FilterOptions().setHasText("SECURITY.ACCESS_DENIED"));
+    return gorunurMu(uyari) ? uyari.innerText().trim() : "";
+  }
+
+  // =====================================================================
+  // Kişisel veri tespiti (Alan Seçimi ve Önizleme adımları)
+  // =====================================================================
+
+  /** Alan Seçimi'ndeki "N alanı gözden geçirin" uyarısı. */
+  private Locator gozdenGecirUyarisi() {
+    return page.getByRole(AriaRole.ALERT)
+        .filter(new Locator.FilterOptions().setHasText("alanı gözden geçirin"));
+  }
+
+  /** Uyarıda listelenen alanlar; uyarı yoksa boş liste. */
+  public List<String> gozdenGecirilecekAlanlariOkuma() {
+    if (!gorunurMu(gozdenGecirUyarisi())) {
+      return List.of();
+    }
+    return gozdenGecirUyarisi().locator("li").allInnerTexts().stream().map(String::trim).toList();
+  }
+
+  /**
+   * Uyarı "N alanı gözden geçirin" olana kadar bekler. Kural seçilince uyarı kendiliğinden
+   * güncellenir; hemen okunursa eski sayı gelebilir.
+   */
+  public boolean uyariAlanSayisiBekleme(int sayi) {
+    return gorunurMu(
+        gozdenGecirUyarisi()
+            .filter(new Locator.FilterOptions().setHasText(sayi + " alanı gözden geçirin")));
+  }
+
+  /** "İşaretli alanlar (N)" sekmesindeki N. */
+  public int isaretliAlanSayisiOkuma() {
+    Locator sekme =
+        page.getByRole(
+            AriaRole.TAB,
+            new Page.GetByRoleOptions().setName(Pattern.compile("^İşaretli alanlar \\(\\d+\\)$")));
+    Matcher sayi = Pattern.compile("\\((\\d+)\\)").matcher(sekme.innerText());
+    return sayi.find() ? Integer.parseInt(sayi.group(1)) : 0;
+  }
+
+  /** Alan satırındaki öneri ("Öneri: Maskeleme" → "Maskeleme"); öneri yoksa boş metin. */
+  public String alanOnerisiOkuma(String alan) {
+    Locator satir =
+        page.getByRole(AriaRole.ROW)
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(
+                        page.getByPlaceholder(
+                            alan, new Page.GetByPlaceholderOptions().setExact(true))));
+    Locator oneri = satir.getByText(Pattern.compile("^Öneri: "));
+    return gorunurMu(oneri) ? oneri.innerText().replace("Öneri:", "").trim() : "";
+  }
+
+  /** Önizleme'deki "Kişisel veri içerebilecek alanlar var" tablosu. */
+  private Locator kisiselVeriTablosu() {
+    return page.getByRole(
+        AriaRole.TABLE,
+        new Page.GetByRoleOptions().setName("Kişisel veri içerebilecek alanlar var"));
+  }
+
+  /** Önizleme uyarısındaki alanlar ve önerilen işlemleri (alan → "Alanı maskele" gibi). */
+  public Map<String, String> kisiselVeriOnerileriniOkuma() {
+    Map<String, String> oneriler = new LinkedHashMap<>();
+    if (!gorunurMu(kisiselVeriTablosu())) {
+      return oneriler;
+    }
+    for (Locator satir : kisiselVeriTablosu().locator("tbody tr").all()) {
+      oneriler.put(
+          satir.locator("td").nth(0).innerText().trim(),
+          satir.locator("td").nth(2).innerText().trim());
+    }
+    return oneriler;
+  }
+
+  /**
+   * Önizleme uyarısındaki önerilen işlemi uygular (ör. "yolcu_adi: Alanı maskele"). Sayfa
+   * yenilendiği için buton kalkana kadar beklenir.
+   */
+  public void kisiselVeriOnerisiniUygulama(String alan, String islem) {
+    Locator buton =
+        page.getByRole(
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName(alan + ": " + islem).setExact(true));
+    buton.click();
+    buton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+  }
+
+  /** Önizleme tablosunda kolon başlığında "Maskelendi" etiketi varsa true. */
+  public boolean kolonMaskelendiMi(String kolon) {
+    Locator baslik =
+            page.getByRole(AriaRole.COLUMNHEADER)
+                    .filter(
+                            new Locator.FilterOptions()
+                                    .setHas(page.getByText(kolon, new Page.GetByTextOptions().setExact(true))));
+    return gorunurMu(
+            baslik.getByText("Maskelendi", new Locator.GetByTextOptions().setExact(true)));
   }
 }

@@ -3,7 +3,6 @@ package com.bvakp.automation.pages;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
-import com.microsoft.playwright.options.AriaRole;
 
 /** Keycloak giriş ekranı ve giriş sonrası oturum durumu. */
 public class LoginPage extends BasePage {
@@ -44,8 +43,8 @@ public class LoginPage extends BasePage {
     // Breadcrumb'daki "Gösterge Panosu" yeni sürümde buton değil metin (<p aria-current="page">);
     // rolüne değil yazısına bakılır, ikisinde de çalışır.
     this.gostergePanosu =
-            page.getByLabel("breadcrumb")
-                    .getByText("Gösterge Panosu", new Locator.GetByTextOptions().setExact(true));
+        page.getByLabel("breadcrumb")
+            .getByText("Gösterge Panosu", new Locator.GetByTextOptions().setExact(true));
   }
 
   // =====================================================================
