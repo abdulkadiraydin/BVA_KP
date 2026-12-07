@@ -45,14 +45,30 @@ public class OpenDataPublishFlow {
   // KVKK ve yayın onay süreçleri
   // =====================================================================
 
-  /** Veri setine KVKK onayı verir ve bildirimi bekler. */
+  /** Veri setine açıklamalı KVKK onayı verir ve bildirimi bekler. */
   public void kvkkOnayiVerme(String veriSetiAdi) {
+    kvkkOnayi(veriSetiAdi, "Otomasyon testi kapsamında KVKK onayı verilmiştir.");
+  }
 
-    ReportManager.step("KVKK onayı veriliyor: " + veriSetiAdi);
+  /** Açıklama alanını boş bırakarak KVKK onayı verir ve bildirimi bekler. */
+  public void aciklamasizKvkkOnayiVerme(String veriSetiAdi) {
+    kvkkOnayi(veriSetiAdi, null);
+  }
+
+  /** KVKK onay penceresini açar; açıklama null ise alanın boş geldiğini doğrulayıp boş bırakır. */
+  private void kvkkOnayi(String veriSetiAdi, String aciklama) {
+
+    ReportManager.step(
+        "KVKK onayı veriliyor" + (aciklama == null ? " (açıklamasız): " : ": ") + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
     publishPage.kvkkOnaylaTiklama(veriSetiAdi);
-    publishPage.popupAciklamaGirme("Otomasyon testi kapsamında KVKK onayı verilmiştir.");
+    if (aciklama == null) {
+      Assert.assertEquals(
+          publishPage.popupAciklamaAlma(), "", "Ön koşul: KVKK onay açıklaması boş gelmedi.");
+    } else {
+      publishPage.popupAciklamaGirme(aciklama);
+    }
     publishPage.popupOnaylaTiklama();
     publishPage.bildirimBekleme("Veri seti yayın onay kuyruğuna gönderildi");
   }

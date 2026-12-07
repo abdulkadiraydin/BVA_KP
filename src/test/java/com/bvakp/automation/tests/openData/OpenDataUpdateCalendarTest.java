@@ -507,7 +507,10 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
     ReportManager.pass("Veri setine git doğru detay sayfasını açıyor.");
   }
 
-  /** Veri seti detayının Versiyonlar sekmesinde v2'nin Aktif, v1'in Arşiv olduğunu doğrular. */
+  /**
+   * Veri seti detayının Versiyonlar sekmesinde v2'nin Aktif, v1'in Arşiv olduğunu ve arşivdeki v1
+   * verilerinin görüntülenebildiğini doğrular.
+   */
   @Test
   public void guncellemeYeniVersiyonOlusturur() {
     TestContext ctx = testHazirligi();
@@ -526,9 +529,17 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
     soft.assertEquals(ctx.calendarPage().versiyonDurumuAlma("v2"), "Aktif", "v2 Aktif değil.");
     soft.assertEquals(
         ctx.calendarPage().versiyonDurumuAlma("v1"), "Arşiv", "v1 Arşiv durumuna geçmedi.");
+
+    ReportManager.step("Arşivdeki v1 verileri açılıyor.");
+    ctx.calendarPage().versiyonVerileriniGoruntuleme("v1");
+    Assert.assertTrue(
+        ctx.calendarPage().versiyonVerileriAcikMi("v1"), "Arşivdeki v1 verileri açılmadı.");
+    int satirSayisi = ctx.calendarPage().versiyonOnizlemeSatirSayisi();
+    ReportManager.info("v1 önizlemesindeki satır sayısı: " + satirSayisi);
+    soft.assertTrue(satirSayisi > 0, "Arşivdeki v1 verilerinde kayıt görünmüyor.");
     soft.assertAll();
 
-    ReportManager.pass("Güncelleme yeni versiyon oluşturmuş: v2 Aktif, v1 Arşiv.");
+    ReportManager.pass("v2 Aktif, v1 Arşiv ve arşivdeki v1 verileri görüntülenebiliyor.");
   }
 
   /** Güncelleme Ayrıntısı çekmecesinin kapatılabildiğini doğrular. */

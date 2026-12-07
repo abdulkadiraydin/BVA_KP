@@ -404,15 +404,39 @@ public class OpenDataUpdateCalendarPage extends BasePage {
 
   /** Versiyonlar tablosunda verilen versiyonun durumunu döndürür (ör. Aktif). */
   public String versiyonDurumuAlma(String versiyon) {
+    return versiyonSatiri(versiyon).locator("td").nth(1).innerText().trim();
+  }
+
+  /** Versiyonlar tablosunda verilen versiyonun "Verileri Görüntüle" butonuna tıklar. */
+  public void versiyonVerileriniGoruntuleme(String versiyon) {
+    versiyonSatiri(versiyon)
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Verileri Görüntüle"))
+        .click();
+  }
+
+  /** "v1 Verileri" gibi versiyon önizlemesi açıldıysa true döner. */
+  public boolean versiyonVerileriAcikMi(String versiyon) {
+    return gorunurMu(
+        page.getByText(versiyon + " Verileri", new Page.GetByTextOptions().setExact(true)));
+  }
+
+  /** Açılan versiyon önizlemesindeki kayıt satırı sayısı; Versiyon Geçmişi tablosu sayılmaz. */
+  public int versiyonOnizlemeSatirSayisi() {
+    Locator satirlar =
+        page.locator("table")
+            .filter(new Locator.FilterOptions().setHasNotText("Oluşma Nedeni"))
+            .locator("tbody tr");
+    satirlar.first().waitFor();
+    return satirlar.count();
+  }
+
+  /** Versiyonlar tablosunda ilk hücresi verilen versiyon (ör. "v1") olan satır. */
+  private Locator versiyonSatiri(String versiyon) {
     return page.locator("tbody tr")
         .filter(
             new Locator.FilterOptions()
                 .setHas(
                     page.locator("td")
-                        .getByText(versiyon, new Locator.GetByTextOptions().setExact(true))))
-        .locator("td")
-        .nth(1)
-        .innerText()
-        .trim();
+                        .getByText(versiyon, new Locator.GetByTextOptions().setExact(true))));
   }
 }

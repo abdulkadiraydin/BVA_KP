@@ -6,11 +6,14 @@ import com.bvakp.automation.core.auth.PortalRol;
 import com.bvakp.automation.core.config.TestDataConfig;
 import com.bvakp.automation.flows.avpFlows.OpenDataCreateFlow;
 import com.bvakp.automation.flows.avpFlows.OpenDataPublishFlow;
+import com.bvakp.automation.model.YayinAyarlari;
 import com.bvakp.automation.pages.openData.OpenDataPage;
 import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.TestDataUtil;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -29,6 +32,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
   /** Kamuya açık portala yansıma süresi (arama indeksi birkaç saniye geride kalabilir). */
   private static final int PORTAL_BEKLEME_SN = 60;
+
+  /** Yayınla penceresindeki indirilebilir formatlar; hepsi varsayılan olarak seçili gelir. */
+  private static final List<String> TANIMLI_FORMATLAR =
+      List.of("CSV", "TSV", "JSON", "XML", "XLSX");
 
   /** Tek bir testin kullandığı sayfa ve flow nesneleri. */
   private record TestContext(
@@ -52,17 +59,20 @@ public class OpenDataPublishTest extends AvpBaseTest {
   // KVKK
   // =====================================================================
 
-  /** KVKK onayı verilen veri setinin Yayın Onayında durumuna geçtiğini doğrular. */
+  /**
+   * Açıklama girilmeden verilen KVKK onayının tamamlandığını ve veri setinin Yayın Onayında
+   * durumuna geçtiğini doğrular.
+   */
   @Test
   public void veriSetiKvkkOnaylama() {
 
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_kvkk_onay");
 
-    ctx.publishFlow().kvkkOnayiVerme(veriSeti);
+    ctx.publishFlow().aciklamasizKvkkOnayiVerme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayın Onayında");
 
-    ReportManager.pass("KVKK onayı sonrası veri seti Yayın Onayında: " + veriSeti);
+    ReportManager.pass("Açıklamasız KVKK onayı sonrası veri seti Yayın Onayında: " + veriSeti);
   }
 
   /** KVKK onayı reddedilen veri setinin Düzenleme Bekliyor durumuna geçtiğini doğrular. */
@@ -114,8 +124,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
   // =====================================================================
 
   /**
-   * KVKK onayından geçen veri setinin yayınlandığını, portala aktarıldığını ve kamuya açık portalda
-   * göründüğünü doğrular.
+   * Yayınla penceresinde tanımlı çıktı formatlarının seçili geldiğini; veri setinin yayınlandığını,
+   * portala aktarıldığını ve kamuya açık portalda göründüğünü doğrular.
    */
   @Test
   public void veriSetiYayinlama() {
@@ -124,7 +134,19 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayinlama");
     yayinOnayinaKadarGetirme(ctx, veriSeti);
 
-    ctx.publishFlow().veriSetiYayinlama(veriSeti);
+    YayinAyarlari ayarlar = ctx.publishFlow().veriSetiYayinlama(veriSeti);
+    ReportManager.info("Yayınla penceresinde seçili formatlar: " + ayarlar.formatlar());
+    Assert.assertEquals(
+        Set.copyOf(ayarlar.formatlar()),
+        Set.copyOf(TANIMLI_FORMATLAR),
+        "Yayınla penceresinde tanımlı formatlar seçili gelmedi.");
+    for (String format : ayarlar.formatlar()) {
+      Assert.assertTrue(
+          TANIMLI_FORMATLAR.stream()
+              .anyMatch(tanimli -> format.toUpperCase(Locale.ROOT).contains(tanimli)),
+          "Tanımlı olmayan format seçili geldi: " + format);
+    }
+
     durumDogrulama(ctx, veriSeti, "Yayında");
     portalAktarimiDogrulama(ctx, veriSeti);
     Assert.assertTrue(
@@ -385,6 +407,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
         "Ret Nedeni boşken ret işlemi tamamlandı, pencere kapandı.");
 
     publishPage.popupIptalTiklama();
+    Assert.assertFalse(
+        publishPage.popupAcikKaldiMi(), "İptal'e basıldığı halde pencere kapanmadı.");
     durumDogrulama(ctx, veriSeti, durum);
   }
 
