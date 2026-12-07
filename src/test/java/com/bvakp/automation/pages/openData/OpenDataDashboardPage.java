@@ -317,6 +317,19 @@ public class OpenDataDashboardPage extends BasePage {
   private static String regexKacis(String metin) {
     return metin.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0");
   }
+  /**
+   * Trend grafiğinde verilen serinin (İndirme, API Çağrısı) legend'ı ve çizimi görünüyorsa true
+   * döner. Çizim, grafiğin seri adını taşıyan path'idir; içi boşsa seri çizilmemiş sayılır.
+   */
+  public boolean trendSerisiCiziliMi(String seriAdi) {
+    Locator legend = page.locator("svg[aria-label='" + seriAdi + " legend icon']");
+    Locator cizim = page.locator("svg path[name='" + seriAdi + "']").first();
+    if (!gorunurMu(legend, DASHBOARD_TIMEOUT_MS) || !gorunurMu(cizim, DASHBOARD_TIMEOUT_MS)) {
+      return false;
+    }
+    String d = cizim.getAttribute("d");
+    return d != null && d.startsWith("M");
+  }
 
   // =====================================================================
   // En çok indirilen / sorgulanan, kategori dağılımı

@@ -149,6 +149,12 @@ public class OpenDataDashboardTest extends AvpBaseTest {
     Assert.assertTrue(
             dashboardPage.donemSatiriGorunurMu(baslangic, bitis),
             donem + ": dönem satırı " + baslangic + " – " + bitis + " olmalıydı.");
+    for (String seri : List.of("İndirme", "API Çağrısı")) {
+      Assert.assertTrue(
+              dashboardPage.trendSerisiCiziliMi(seri),
+              donem + ": trend grafiğinde " + seri + " serisi çizilmedi.");
+    }
+    ReportManager.info(donem + " trend grafiği: İndirme ve API Çağrısı serileri çizili.");
 
     alanlariCercevele(dashboardPage.indirmeApiTrendiBasligi());
 
