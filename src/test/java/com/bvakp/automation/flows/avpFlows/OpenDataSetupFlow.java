@@ -37,17 +37,22 @@ public class OpenDataSetupFlow {
    * testler içindir (ör. Güncelleme Takvimi).
    */
   public String yayindaVeriSetiOlusturma(String adOnEki) {
-    return yayindaVeriSetiTanimiOlusturma(adOnEki, null).ad();
+    return yayindaVeriSetiTanimiOlusturma(adOnEki, null, null).ad();
   }
 
   /** Verilen periyodik güncelleme planıyla yayında bir veri seti hazırlar ve adını döndürür. */
   public String yayindaVeriSetiOlusturma(String adOnEki, GuncellemePlani plan) {
-    return yayindaVeriSetiTanimiOlusturma(adOnEki, plan).ad();
+    return yayindaVeriSetiTanimiOlusturma(adOnEki, plan, null).ad();
   }
 
-  /** Manuel güncelleme planıyla yayında bir veri seti hazırlar. */
+  /** Manuel güncelleme planıyla, bütün formatlar seçili olarak yayında bir veri seti hazırlar. */
   public VeriSetiTanimi yayindaVeriSetiTanimiOlusturma(String adOnEki) {
-    return yayindaVeriSetiTanimiOlusturma(adOnEki, null);
+    return yayindaVeriSetiTanimiOlusturma(adOnEki, null, null);
+  }
+
+  /** Verilen güncelleme planıyla, bütün formatlar seçili olarak yayında bir veri seti hazırlar. */
+  public VeriSetiTanimi yayindaVeriSetiTanimiOlusturma(String adOnEki, GuncellemePlani plan) {
+    return yayindaVeriSetiTanimiOlusturma(adOnEki, plan, null);
   }
 
   /**
@@ -56,9 +61,11 @@ public class OpenDataSetupFlow {
    *
    * @param adOnEki veri seti adının ön eki; "otomasyon_" ile başlamalıdır
    * @param plan periyodik güncelleme planı; null ise Manuel
+   * @param haricFormat yayınlarken işareti kaldırılacak format (ör. "TSV"); null ise hepsi seçili
    * @return kamuya açık portalda karşılaştırılacak beklenen değerler
    */
-  public VeriSetiTanimi yayindaVeriSetiTanimiOlusturma(String adOnEki, GuncellemePlani plan) {
+  public VeriSetiTanimi yayindaVeriSetiTanimiOlusturma(
+      String adOnEki, GuncellemePlani plan, String haricFormat) {
 
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_kaynak");
     String veriSetiAdi = TestDataUtil.dinamikAdOlusturma(adOnEki);
@@ -87,7 +94,7 @@ public class OpenDataSetupFlow {
         publishPage.durumaGectiMi(veriSetiAdi, "Yayın Onayında"),
         "Ön koşul: veri seti Yayın Onayında olmadı.");
 
-    YayinAyarlari yayinAyarlari = publishFlow.veriSetiYayinlama(veriSetiAdi);
+    YayinAyarlari yayinAyarlari = publishFlow.veriSetiYayinlama(veriSetiAdi, haricFormat);
     Assert.assertTrue(
         publishPage.durumaGectiMi(veriSetiAdi, "Yayında"), "Ön koşul: veri seti Yayında olmadı.");
     Assert.assertTrue(

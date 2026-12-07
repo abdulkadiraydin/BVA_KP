@@ -41,6 +41,9 @@ public class PublicOpenDataTest extends AvpBaseTest {
   /** Portaldaki toplam kayıt sayısı; API'den bütün kayıtları almak için kullanılır. */
   private int portalKayitSayisi;
 
+  /** Ortak veri seti yayınlanırken işareti kaldırılan format; portalda bulunmamalıdır. */
+  private static final String HARIC_FORMAT = "TSV";
+
   /**
    * @BeforeClass'ta yazılır, testler yalnızca okur.
    */
@@ -80,7 +83,8 @@ public class PublicOpenDataTest extends AvpBaseTest {
       OpenDataSetupFlow setupFlow =
           new OpenDataSetupFlow(new OpenDataCreateFlow(page()), publishPage, publishFlow);
 
-      tanim = setupFlow.yayindaVeriSetiTanimiOlusturma("otomasyon_public_portal");
+      tanim =
+          setupFlow.yayindaVeriSetiTanimiOlusturma("otomasyon_public_portal", null, HARIC_FORMAT);
 
       JsonNode paket =
           PublicPortalApi.portaldan()
@@ -228,6 +232,10 @@ public class PublicOpenDataTest extends AvpBaseTest {
         Set.copyOf(linkler.keySet()),
         Set.copyOf(tanim.yayin().formatlar()),
         "İndirilebilir formatlar yayın ayarlarıyla aynı değil.");
+
+    Assert.assertFalse(
+        linkler.containsKey(HARIC_FORMAT),
+        "Yayından çıkarılan " + HARIC_FORMAT + " formatı portalda indirilebiliyor.");
 
     ReportManager.step("Dosyalar indirilip içerikleri kontrol ediliyor: " + linkler.keySet());
     SoftAssert soft = new SoftAssert();

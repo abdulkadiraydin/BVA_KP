@@ -315,6 +315,15 @@ public class OpenDataPublishPage extends BasePage {
     return popup.isVisible();
   }
 
+  /** Yayınla penceresinde verilen formatın (ör. "TSV") işaretini kaldırır. */
+  public void yayinFormatiKaldirma(String format) {
+    popup
+        .locator("label")
+        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + format + "$")))
+        .locator("input[type='checkbox']")
+        .uncheck();
+  }
+
   /** Popup içindeki butona tıklar; arka plandaki aynı adlı satır butonlarıyla karışmaz. */
   private void popupButonunaTikla(String butonAdi) {
     popup
@@ -398,6 +407,73 @@ public class OpenDataPublishPage extends BasePage {
     return gorunurMu(
         page.getByRole(
             AriaRole.HEADING, new Page.GetByRoleOptions().setName("Veri Seti Yönetimi")));
+  }
+
+  /** Veri seti detayında adı verilen sekmeye geçer (ör. "İşlem Geçmişi"). */
+  public void detaySekmesineGecme(String sekmeAdi) {
+    page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(sekmeAdi)).click();
+  }
+
+  /** İşlem Geçmişi'ndeki tek bir durum değişikliği. */
+  public record IslemKaydi(String oncekiDurum, String yeniDurum, String tarih, String kullanici) {}
+
+  /** İşlem Geçmişi sekmesindeki kayıtları ekrandaki sırayla (eskiden yeniye) okur. */
+  public List<IslemKaydi> islemGecmisiniOkuma() {
+
+    Locator kullaniciSatirlari = page.getByText("İşlemi yapan:");
+    kullaniciSatirlari.first().waitFor();
+
+    List<IslemKaydi> kayitlar = new ArrayList<>();
+    for (Locator kullaniciSatiri : kullaniciSatirlari.all()) {
+      Locator kayit = kullaniciSatiri.locator("xpath=..");
+      List<String> durumlar =
+          kayit.locator(".MuiChip-label").allInnerTexts().stream().map(String::trim).toList();
+      String tarih =
+          kayit
+              .locator("p")
+              .filter(
+                  new Locator.FilterOptions()
+                      .setHasText(Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}$")))
+              .first()
+              .innerText()
+              .trim();
+      String kullanici = kullaniciSatiri.locator("strong").innerText().trim();
+
+      kayitlar.add(
+          new IslemKaydi(
+              durumlar.isEmpty() ? "" : durumlar.get(0),
+              durumlar.size() < 2 ? "" : durumlar.get(1),
+              tarih,
+              kullanici));
+    }
+
+    ReportManager.info("İşlem geçmişi: " + kayitlar);
+    return kayitlar;
+  }
+
+  /** Versiyon Geçmişi tablosundaki tek bir versiyon (durum hariç; arşivlemeyle değişebilir). */
+  public record VersiyonKaydi(
+      String versiyon, String olusmaNedeni, String yayinTarihi, String kayitSayisi) {}
+
+  /** Versiyonlar sekmesindeki Versiyon Geçmişi tablosunu ekrandaki sırayla okur. */
+  public List<VersiyonKaydi> versiyonGecmisiniOkuma() {
+
+    Locator satirlar =
+        page.locator("table")
+            .filter(new Locator.FilterOptions().setHasText("Oluşma Nedeni"))
+            .locator("tbody tr");
+    satirlar.first().waitFor();
+
+    List<VersiyonKaydi> versiyonlar = new ArrayList<>();
+    for (Locator satir : satirlar.all()) {
+      List<String> hucreler =
+          satir.locator("td").allInnerTexts().stream().map(String::trim).toList();
+      versiyonlar.add(
+          new VersiyonKaydi(hucreler.get(0), hucreler.get(2), hucreler.get(3), hucreler.get(4)));
+    }
+
+    ReportManager.info("Versiyon geçmişi: " + versiyonlar);
+    return versiyonlar;
   }
 
   // =====================================================================

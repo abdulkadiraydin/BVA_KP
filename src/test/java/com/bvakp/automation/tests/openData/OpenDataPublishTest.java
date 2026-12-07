@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import org.testng.asserts.SoftAssert;
 
 /**
  * Veri Seti Yönetimi yaşam döngüsü testleri.
@@ -60,8 +61,9 @@ public class OpenDataPublishTest extends AvpBaseTest {
   // =====================================================================
 
   /**
-   * Açıklama girilmeden verilen KVKK onayının tamamlandığını ve veri setinin Yayın Onayında
-   * durumuna geçtiğini doğrular.
+   * Açıklama girilmeden verilen KVKK onayının tamamlandığını, veri setinin Yayın Onayında durumuna
+   * geçtiğini ve bu değişikliğin İşlem Geçmişi'nde önceki/yeni durum, tarih ve kullanıcıyla
+   * göründüğünü doğrular.
    */
   @Test
   public void veriSetiKvkkOnaylama() {
@@ -72,7 +74,32 @@ public class OpenDataPublishTest extends AvpBaseTest {
     ctx.publishFlow().aciklamasizKvkkOnayiVerme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayın Onayında");
 
-    ReportManager.pass("Açıklamasız KVKK onayı sonrası veri seti Yayın Onayında: " + veriSeti);
+    ReportManager.step("İşlem Geçmişi kontrol ediliyor.");
+    ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
+    ctx.publishPage().detaySekmesineGecme("İşlem Geçmişi");
+    List<OpenDataPublishPage.IslemKaydi> gecmis = ctx.publishPage().islemGecmisiniOkuma();
+
+    Assert.assertFalse(gecmis.isEmpty(), "İşlem Geçmişi'nde kayıt yok.");
+    OpenDataPublishPage.IslemKaydi son = gecmis.get(gecmis.size() - 1);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(son.oncekiDurum(), "KVKK Onayında", "Son kaydın önceki durumu yanlış.");
+    soft.assertEquals(son.yeniDurum(), "Yayın Onayında", "Son kaydın yeni durumu yanlış.");
+    soft.assertTrue(
+        son.tarih().matches("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"),
+        "Son kaydın tarih-saati okunamadı: " + son.tarih());
+    soft.assertFalse(son.kullanici().isBlank(), "Son kaydı yapan kullanıcı görünmüyor.");
+    soft.assertAll();
+
+    ReportManager.pass(
+        "KVKK onayı İşlem Geçmişi'nde görünüyor: "
+            + son.oncekiDurum()
+            + " → "
+            + son.yeniDurum()
+            + " | "
+            + son.tarih()
+            + " | "
+            + son.kullanici());
   }
 
   /** KVKK onayı reddedilen veri setinin Düzenleme Bekliyor durumuna geçtiğini doğrular. */
@@ -236,7 +263,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
   // Arşivleme ve silme
   // =====================================================================
 
-  /** Yayındaki veri setinin arşivlendiğini ve kamuya açık portaldan kalktığını doğrular. */
+  /**
+   * Birden fazla versiyonu olan yayındaki veri setinin arşivlendiğini, kamuya açık portaldan
+   * kalktığını ve arşivlemeden sonra versiyon geçmişinin eksiksiz korunduğunu doğrular.
+   */
   @Test
   public void veriSetiArsiveAlma() {
 
@@ -244,13 +274,33 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_arsivleme");
     yayinaKadarGetirme(ctx, veriSeti);
 
+    ReportManager.step("Ön koşul: ikinci versiyon için manuel güncelleme yapılıyor.");
+    ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
+    Assert.assertTrue(
+        ctx.publishPage().versiyonaGectiMi(veriSeti, 2), "Ön koşul: veri seti v2 olmadı.");
+    portalAktarimiDogrulama(ctx, veriSeti);
+
+    List<OpenDataPublishPage.VersiyonKaydi> oncekiVersiyonlar = versiyonGecmisiOkuma(ctx, veriSeti);
+    Assert.assertTrue(
+        oncekiVersiyonlar.size() >= 2,
+        "Ön koşul: arşivlemeden önce birden fazla versiyon yok: " + oncekiVersiyonlar);
+
     ctx.publishFlow().veriSetiArsivleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Arşivlendi");
     Assert.assertTrue(
         PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
         "Arşivlenen veri seti hâlâ kamuya açık portalda: " + veriSeti);
 
-    ReportManager.pass("Veri seti arşivlendi: " + veriSeti);
+    List<OpenDataPublishPage.VersiyonKaydi> sonrakiVersiyonlar =
+        versiyonGecmisiOkuma(ctx, veriSeti);
+    Assert.assertEquals(
+        sonrakiVersiyonlar, oncekiVersiyonlar, "Arşivlemeden sonra versiyon geçmişi korunmadı.");
+
+    ReportManager.pass(
+        "Veri seti arşivlendi, versiyon geçmişi korundu ("
+            + sonrakiVersiyonlar.size()
+            + " versiyon): "
+            + veriSeti);
   }
 
   /** KVKK Onayındaki (yayınlanmamış) veri setinin silinip listeden kalktığını doğrular. */
@@ -410,6 +460,17 @@ public class OpenDataPublishTest extends AvpBaseTest {
     Assert.assertFalse(
         publishPage.popupAcikKaldiMi(), "İptal'e basıldığı halde pencere kapanmadı.");
     durumDogrulama(ctx, veriSeti, durum);
+  }
+
+  /** Veri setinin detayını açar, Versiyonlar sekmesini okur ve listeye geri döner. */
+  private List<OpenDataPublishPage.VersiyonKaydi> versiyonGecmisiOkuma(
+      TestContext ctx, String veriSeti) {
+    ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
+    ctx.publishPage().detaySekmesineGecme("Versiyonlar");
+    List<OpenDataPublishPage.VersiyonKaydi> versiyonlar =
+        ctx.publishPage().versiyonGecmisiniOkuma();
+    ctx.publishPage().geriDonTiklama();
+    return versiyonlar;
   }
 
   /** Veri setinin beklenen statüye geçtiğini doğrular; son görülen değer logdadır. */

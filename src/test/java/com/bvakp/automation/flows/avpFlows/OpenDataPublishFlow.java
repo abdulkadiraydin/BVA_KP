@@ -254,6 +254,14 @@ public class OpenDataPublishFlow {
    * KVKK notu) okuyup döndürür.
    */
   public YayinAyarlari veriSetiYayinlama(String veriSetiAdi) {
+    return veriSetiYayinlama(veriSetiAdi, null);
+  }
+
+  /**
+   * Veri setini yayınlar; haricFormat verilmişse önce o formatın işaretini kaldırır. Ayarlar işaret
+   * kaldırıldıktan sonra okunur, böylece dönen formatlar portalda beklenen formatlardır.
+   */
+  public YayinAyarlari veriSetiYayinlama(String veriSetiAdi, String haricFormat) {
 
     ReportManager.step("Veri seti yayınlanıyor: " + veriSetiAdi);
 
@@ -261,7 +269,17 @@ public class OpenDataPublishFlow {
     publishPage.yayinlaTiklama(veriSetiAdi);
     publishPage.popupAciklamaGirme(YAYIN_ACIKLAMASI);
 
+    if (haricFormat != null) {
+      ReportManager.info("Yayından çıkarılan format: " + haricFormat);
+      publishPage.yayinFormatiKaldirma(haricFormat);
+    }
+
     YayinAyarlari ayarlar = publishPage.yayinAyarlariniOkuma(YAYIN_ACIKLAMASI);
+    if (haricFormat != null) {
+      Assert.assertFalse(
+          ayarlar.formatlar().contains(haricFormat),
+          "Ön koşul: " + haricFormat + " formatının işareti kaldırılamadı.");
+    }
 
     publishPage.popupYayinlaTiklama();
     publishPage.bildirimBekleme("Veri seti yayınlandı");
