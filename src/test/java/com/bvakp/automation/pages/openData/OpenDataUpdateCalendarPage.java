@@ -62,6 +62,11 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     return gorunurMu(guncellemeTakvimiSekmesi().and(page.locator("[aria-selected='true']")));
   }
 
+  /** Güncelleme Takvimi sekmesi görünüyorsa true döner (yetkisiz kullanıcıda görünmemeli). */
+  public boolean takvimSekmesiGorunurMu() {
+    return guncellemeTakvimiSekmesi().isVisible();
+  }
+
   // =====================================================================
   // Dönem seçici ve özet kartları
   // =====================================================================
@@ -180,6 +185,18 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Plan tablosunda veri setinin son çalışma durumunu döndürür (ör. "Henüz güncellenmedi"). */
   public String planSonCalismaDurumuAlma(String veriSetiAdi) {
     return planSatiri(veriSetiAdi).locator("[data-field='latestRun']").innerText().trim();
+  }
+
+  /** Plan tablosunda veri setinin son güncelleme zamanı (ör. "Bugün 00:42"); sürüm hariç. */
+  public String planSonGuncellemeZamaniAlma(String veriSetiAdi) {
+    return planSatiri(veriSetiAdi).locator("[data-field='lastUpdatedAt'] p").innerText().trim();
+  }
+
+  /** Plan satırındaki "Veri setine git" butonuna tıklar. */
+  public void planSatirindanVeriSetineGitme(String veriSetiAdi) {
+    planSatiri(veriSetiAdi)
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Veri setine git"))
+        .click();
   }
 
   // =====================================================================
@@ -307,6 +324,40 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     return gorunurMu(page.locator("li p[title='" + veriSetiAdi + "']"), SATIR_TIMEOUT_MS);
   }
 
+  /** Takvim başlığındaki ay (ör. "Aralık 2026"); geçiş animasyonunda yeni başlık sondadır. */
+  public String takvimAyiAlma() {
+    return page.locator(".MuiPickersCalendarHeader-label").last().innerText().trim();
+  }
+
+  /** Önceki (false) ya da sonraki (true) aya geçer ve başlığın değişmesini bekler. */
+  public void takvimAyiDegistirme(boolean sonraki) {
+    String onceki = takvimAyiAlma();
+    page.getByRole(
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName(sonraki ? "Next month" : "Previous month"))
+        .click();
+    page.waitForCondition(
+        () ->
+            page.locator(".MuiPickersCalendarHeader-label").count() == 1
+                && !takvimAyiAlma().equals(onceki));
+  }
+
+  /**
+   * Takvimde kaydı olan günlerin etiketleri (ör. "2 Aralık 2026: 0 planlı, 2 başarılı, ...").
+   * Takvim ilk ve son haftayı komşu ayların günleriyle doldurduğu için o günler de gelir. Geçiş
+   * animasyonunda kalan eski takvim okunmaz.
+   */
+  public List<String> takvimGunEtiketleriniOkuma() {
+    return page
+        .locator(".MuiDayCalendar-root")
+        .last()
+        .locator("button.MuiPickersDay-root[aria-label]")
+        .all()
+        .stream()
+        .map(gun -> gun.getAttribute("aria-label"))
+        .toList();
+  }
+
   // =====================================================================
   // İşlem Geçmişi
   // =====================================================================
@@ -426,6 +477,16 @@ public class OpenDataUpdateCalendarPage extends BasePage {
             + " | Son görülen: "
             + sonDurum);
     return false;
+  }
+
+  /** İşlem Geçmişi tablosunda görünen satırların veri seti adları. */
+  public List<String> gecmisVeriSetleriniOkuma() {
+    return gecmisBolumu()
+        .locator("[role='row'] [data-field='datasetName'] p")
+        .allInnerTexts()
+        .stream()
+        .map(String::trim)
+        .toList();
   }
 
   // =====================================================================

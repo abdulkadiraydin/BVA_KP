@@ -17,11 +17,7 @@ import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.pages.openData.OpenDataUpdateCalendarPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +84,9 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   /** Ortak veri setinin güncelleme sonrası portaldaki DataStore kaynağı; @BeforeClass'ta okunur. */
   private String portalKaynakId;
 
+  /** Ortak veri setinin manuel güncellemesinin tamamlandığı an; @BeforeClass'ta yazılır. */
+  private LocalDateTime guncellemeAni;
+
   /** Tek bir testin kullandığı takvim, yayın ve hazırlık nesneleri. */
   private record TestContext(
       OpenDataUpdateCalendarPage calendarPage,
@@ -148,6 +147,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
       Assert.assertTrue(
           ctx.calendarPage().gecmisteSonucaUlastiMi(hazirVeriSeti, "Başarılı"),
           "Ön koşul: manuel güncelleme geçmişte Başarılı olmadı.");
+      guncellemeAni = LocalDateTime.now(ISTANBUL);
 
       // Takvimdeki kayıt sayıları portaldaki gerçek kayıt sayısıyla karşılaştırılır.
       PublicPortalApi api = PublicPortalApi.portaldan();
@@ -307,6 +307,48 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
         "Seçili günün listesinde güncelleme kaydı yok: " + hazirVeriSeti);
 
     ReportManager.pass("Seçili günün listesinde güncelleme kaydı görünüyor.");
+  }
+
+  /**
+   * Takvimde önceki aya geçilince o ayın kayıtlarının gösterildiğini; bu aydan başlayarak 12 ay
+   * ileriye kadar her geçişte doğru ayın açıldığını doğrular.
+   */
+  @Test
+  public void takvimdeAyGecisiCalisir() {
+    TestContext ctx = testHazirligi();
+    OpenDataUpdateCalendarPage takvim = ctx.calendarPage();
+    DateTimeFormatter ayBicimi = DateTimeFormatter.ofPattern("MMMM yyyy", TR);
+    YearMonth buAy = YearMonth.now(ISTANBUL);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(takvim.takvimAyiAlma(), buAy.format(ayBicimi), "Takvim bu ayla açılmadı.");
+
+    ReportManager.step("Önceki aya geçiliyor.");
+    takvim.takvimAyiDegistirme(false);
+    String oncekiAy = buAy.minusMonths(1).format(ayBicimi);
+    soft.assertEquals(takvim.takvimAyiAlma(), oncekiAy, "Önceki ay açılmadı.");
+    // Takvim ilk ve son haftayı komşu ayların günleriyle doldurur; o günler de etiketlidir.
+    List<String> izinliAylar =
+        List.of(buAy.minusMonths(2).format(ayBicimi), oncekiAy, buAy.format(ayBicimi));
+    List<String> gunler = takvim.takvimGunEtiketleriniOkuma();
+    long oAyaAit = gunler.stream().filter(gun -> gun.contains(oncekiAy)).count();
+    ReportManager.info(
+        oncekiAy + " görünümü | Kayıtlı gün: " + oAyaAit + " | Bütün etiketler: " + gunler);
+    soft.assertTrue(
+        gunler.stream().allMatch(gun -> izinliAylar.stream().anyMatch(gun::contains)),
+        "Önceki ay görünümünde ilgisiz bir aya ait kayıt var: " + gunler);
+
+    ReportManager.step("Bu aya dönülüp 12 ay ileri gidiliyor.");
+    takvim.takvimAyiDegistirme(true);
+    for (int ay = 1; ay <= 12; ay++) {
+      takvim.takvimAyiDegistirme(true);
+      soft.assertEquals(
+          takvim.takvimAyiAlma(), buAy.plusMonths(ay).format(ayBicimi), ay + ". ileri ay");
+    }
+    ReportManager.info("12 ay sonrası: " + takvim.takvimAyiAlma());
+    soft.assertAll();
+
+    ReportManager.pass("Takvimde önceki aya ve 12 ay ileriye geçiş çalışıyor.");
   }
 
   // ------------------------------------------------------------------
@@ -494,6 +536,52 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
         "Güncel verinin " + sonuc.kayitlar().size() + " kaydında " + kolon + " maskeli.");
   }
 
+  /** Plan listesindeki "Veri setine git" aksiyonunun veri seti detayını açtığını doğrular. */
+  @Test
+  public void planListesindenDetayAcilir() {
+    TestContext ctx = testHazirligi();
+
+    ctx.calendarFlow().planAramaYapma(hazirVeriSeti);
+    Assert.assertTrue(
+        ctx.calendarPage().planListesindeVarMi(hazirVeriSeti), "Veri seti plan tablosunda yok.");
+
+    ReportManager.step("Plan satırında 'Veri setine git' tıklanıyor.");
+    ctx.calendarPage().planSatirindanVeriSetineGitme(hazirVeriSeti);
+    Assert.assertTrue(
+        ctx.calendarPage().detayBasligiDogruMu(hazirVeriSeti),
+        "Plan listesinden açılan detay farklı veri setine ait: " + hazirVeriSeti);
+
+    ReportManager.pass("Plan listesinden veri seti detayı açılıyor.");
+  }
+
+  /**
+   * Plan listesindeki son güncelleme zamanının, ortak veri setinin manuel güncellemesinin
+   * tamamlandığı zamanla (dakika hassasiyetinde, en fazla 5 dk fark) aynı olduğunu doğrular.
+   */
+  @Test
+  public void sonGuncellemeZamaniGuncellenir() {
+    TestContext ctx = testHazirligi();
+
+    ctx.calendarFlow().planAramaYapma(hazirVeriSeti);
+    Assert.assertTrue(
+        ctx.calendarPage().planListesindeVarMi(hazirVeriSeti), "Veri seti plan tablosunda yok.");
+
+    String metin = ctx.calendarPage().planSonGuncellemeZamaniAlma(hazirVeriSeti);
+    LocalDateTime sonGuncelleme = planTarihiCozme(metin);
+    long farkDakika = Math.abs(Duration.between(sonGuncelleme, guncellemeAni).toMinutes());
+    ReportManager.info(
+        "Son güncelleme: "
+            + metin
+            + " | Güncellemenin bittiği an: "
+            + guncellemeAni.format(PLAN_TARIH_SAAT));
+
+    Assert.assertTrue(
+        farkDakika <= 5,
+        "Son güncelleme zamanı manuel güncellemeyle uyuşmuyor (" + farkDakika + " dk fark).");
+
+    ReportManager.pass("Son güncelleme zamanı güncellemenin tamamlandığı zamanı gösteriyor.");
+  }
+
   // ------------------------------------------------------------------
   // İşlem Geçmişi
   // ------------------------------------------------------------------
@@ -513,6 +601,10 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
         ctx.calendarPage().gecmisteVarMi(hazirVeriSeti), "Güncelleme geçmişte görünmüyor.");
 
     SoftAssert soft = new SoftAssert();
+    List<String> listelenenler = ctx.calendarPage().gecmisVeriSetleriniOkuma();
+    soft.assertTrue(
+        !listelenenler.isEmpty() && listelenenler.stream().allMatch(hazirVeriSeti::equals),
+        "Veri seti filtresi başka veri setlerini de gösteriyor: " + listelenenler);
     soft.assertEquals(
         ctx.calendarPage().gecmisSonucuAlma(hazirVeriSeti),
         "Başarılı",
@@ -706,6 +798,9 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   private static LocalDateTime planTarihiCozme(String metin) {
     String deger = metin.trim();
     LocalDate bugun = LocalDate.now(ISTANBUL);
+    if (deger.startsWith("Dün ")) {
+      return bugun.minusDays(1).atTime(LocalTime.parse(deger.substring("Dün ".length())));
+    }
     if (deger.startsWith("Bugün ")) {
       return bugun.atTime(LocalTime.parse(deger.substring("Bugün ".length())));
     }
