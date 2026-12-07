@@ -1,8 +1,10 @@
 package com.bvakp.automation.pages.openData;
 
 import com.bvakp.automation.pages.BasePage;
+import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -18,6 +20,7 @@ import java.util.regex.Pattern;
 public class OpenDataDashboardPage extends BasePage {
 
   private static final int DASHBOARD_TIMEOUT_MS = 15_000;
+  private static final double INDIRME_TIMEOUT_MS = 30_000;
 
   /** Format legend satırı: "CSV: 119 (78%)" → 119. */
   private static final Pattern FORMAT_SATIRI = Pattern.compile("^[A-Z]+: ([\\d.]+) \\(\\d+%\\)$");
@@ -43,6 +46,45 @@ public class OpenDataDashboardPage extends BasePage {
     @Override
     public String toString() {
       return secenekAdi;
+    }
+  }
+
+  /** "Rapor İndir" menüsündeki formatlar. */
+  public enum RaporFormati {
+    PDF("PDF olarak indir", ".pdf", "%PDF", "PDF"),
+    EXCEL("Excel olarak indir", ".xlsx", "PK", "Excel");
+
+    private final String menuAdi;
+    private final String uzanti;
+    private final String imza;
+    private final String gorunenAd;
+
+    RaporFormati(String menuAdi, String uzanti, String imza, String gorunenAd) {
+      this.menuAdi = menuAdi;
+      this.uzanti = uzanti;
+      this.imza = imza;
+      this.gorunenAd = gorunenAd;
+    }
+
+    /** Menüdeki seçeneğin adı. */
+    public String menuAdi() {
+      return menuAdi;
+    }
+
+    /** İndirilen dosyanın beklenen uzantısı. */
+    public String uzanti() {
+      return uzanti;
+    }
+
+    /** Dosyanın ilk baytları: PDF "%PDF", xlsx (zip) "PK". */
+    public String imza() {
+      return imza;
+    }
+
+    /** Raporda ve test adında EXCEL yerine Excel görünsün diye. */
+    @Override
+    public String toString() {
+      return gorunenAd;
     }
   }
 
@@ -74,21 +116,21 @@ public class OpenDataDashboardPage extends BasePage {
     super(page);
 
     portalDashboardSekmesi =
-        page.getByRole(
-            AriaRole.TAB, new Page.GetByRoleOptions().setName("Portal Dashboard").setExact(true));
+            page.getByRole(
+                    AriaRole.TAB, new Page.GetByRoleOptions().setName("Portal Dashboard").setExact(true));
     portalIstatistikleriBasligi = tamMetin("Portal İstatistikleri ve Raporlama");
 
     toplamVeriSetiKarti = tamMetin("Yayındaki Veri Seti");
     toplamIndirmeKarti = tamMetin("Toplam İndirme");
     // "API Çağrısı" metni grafik legend'ında da geçtiği için kart etiketi (p) ayrıca hedeflenir.
     apiCagrisiKarti =
-        page.locator("p")
-            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^API Çağrısı$")));
+            page.locator("p")
+                    .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^API Çağrısı$")));
     portalZiyaretciKarti = tamMetin("Portal Ziyaretçi Sayısı");
 
     formatDagilimiBasligi = tamMetin("Format Dağılımı");
     formatDagilimiGrafikAlani =
-        page.locator("svg").filter(new Locator.FilterOptions().setHasText("İNDİRME"));
+            page.locator("svg").filter(new Locator.FilterOptions().setHasText("İNDİRME"));
     csvLegend = page.getByText("CSV:");
     tsvLegend = page.getByText("TSV:");
     xlsxLegend = page.getByText("XLSX:");
@@ -164,8 +206,8 @@ public class OpenDataDashboardPage extends BasePage {
    */
   public boolean formatLegendleriGorunurMu() {
     return gorunurMu(csvLegend, DASHBOARD_TIMEOUT_MS)
-        && tsvLegend.isVisible()
-        && xlsxLegend.isVisible();
+            && tsvLegend.isVisible()
+            && xlsxLegend.isVisible();
   }
 
   /** Yayındaki Veri Seti kartındaki sayı. */
@@ -194,11 +236,11 @@ public class OpenDataDashboardPage extends BasePage {
    */
   private int kartDegeri(Locator etiket) {
     String deger =
-        page.locator(".MuiCard-root")
-            .filter(new Locator.FilterOptions().setHas(etiket))
-            .locator("p")
-            .first()
-            .textContent();
+            page.locator(".MuiCard-root")
+                    .filter(new Locator.FilterOptions().setHas(etiket))
+                    .locator("p")
+                    .first()
+                    .textContent();
     return sayiyaCevir(deger);
   }
 
@@ -233,24 +275,24 @@ public class OpenDataDashboardPage extends BasePage {
   public void trendDonemiSecme(TrendDonemi donem) {
     donemSecici().click();
     page.getByRole(
-            AriaRole.OPTION, new Page.GetByRoleOptions().setName(donem.secenekAdi()).setExact(true))
-        .click();
+                    AriaRole.OPTION, new Page.GetByRoleOptions().setName(donem.secenekAdi()).setExact(true))
+            .click();
   }
 
   /** "Dönem" listesinde verilen dönem görünene kadar bekler; süre içinde görünmezse false döner. */
   public boolean trendDonemiSeciliMi(TrendDonemi donem) {
     return gorunurMu(
-        donemSecici()
-            .filter(
-                new Locator.FilterOptions()
-                    .setHasText(Pattern.compile("^" + donem.secenekAdi() + "$"))),
-        DASHBOARD_TIMEOUT_MS);
+            donemSecici()
+                    .filter(
+                            new Locator.FilterOptions()
+                                    .setHasText(Pattern.compile("^" + donem.secenekAdi() + "$"))),
+            DASHBOARD_TIMEOUT_MS);
   }
 
   /** "Dönem" açılır listesi; erişilebilir adı seçili değeri de içerir ("Dönem Aylık"). */
   private Locator donemSecici() {
     return page.getByRole(
-        AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(Pattern.compile("^Dönem")));
+            AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(Pattern.compile("^Dönem")));
   }
 
   /**
@@ -259,12 +301,12 @@ public class OpenDataDashboardPage extends BasePage {
    */
   public boolean donemSatiriGorunurMu(String baslangic, String bitis) {
     Pattern satir =
-        Pattern.compile(
-            "^Dönem: "
-                + regexKacis(baslangic)
-                + "( \\d{2}:\\d{2})? – "
-                + regexKacis(bitis)
-                + "( \\d{2}:\\d{2})?$");
+            Pattern.compile(
+                    "^Dönem: "
+                            + regexKacis(baslangic)
+                            + "( \\d{2}:\\d{2})? – "
+                            + regexKacis(bitis)
+                            + "( \\d{2}:\\d{2})?$");
     return gorunurMu(page.getByText(satir), DASHBOARD_TIMEOUT_MS);
   }
 
@@ -327,8 +369,8 @@ public class OpenDataDashboardPage extends BasePage {
       return List.of();
     }
     return satirlar.locator("p:nth-of-type(2)").allTextContents().stream()
-        .map(metin -> sayiyaCevir(metin.trim().split(" ")[0]))
-        .toList();
+            .map(metin -> sayiyaCevir(metin.trim().split(" ")[0]))
+            .toList();
   }
 
   // =====================================================================
@@ -378,5 +420,31 @@ public class OpenDataDashboardPage extends BasePage {
   /** Kategori Dağılımı başlığı. */
   public Locator kategoriDagilimiBasligi() {
     return kategoriDagilimiBasligi;
+  }
+
+  // =====================================================================
+  // Rapor indirme
+  // =====================================================================
+
+  /**
+   * "Rapor İndir" menüsünden verilen formatı seçer ve inen dosyayı döndürür. İndirme süre içinde
+   * başlamazsa IllegalStateException fırlatır.
+   */
+  public Download raporIndirme(RaporFormati format) {
+    page.getByRole(
+                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Rapor İndir").setExact(true))
+            .click();
+    Locator secenek =
+            page.getByRole(
+                    AriaRole.MENUITEM,
+                    new Page.GetByRoleOptions().setName(format.menuAdi()).setExact(true));
+    try {
+      return page.waitForDownload(
+              new Page.WaitForDownloadOptions().setTimeout(INDIRME_TIMEOUT_MS), secenek::click);
+    } catch (PlaywrightException e) {
+      throw new IllegalStateException(
+              format + " raporu: indirme " + (int) (INDIRME_TIMEOUT_MS / 1000) + " sn içinde başlamadı.",
+              e);
+    }
   }
 }
