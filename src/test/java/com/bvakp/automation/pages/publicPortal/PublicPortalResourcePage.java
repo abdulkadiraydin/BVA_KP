@@ -1,6 +1,7 @@
 package com.bvakp.automation.pages.publicPortal;
 
 import com.bvakp.automation.reporting.ReportManager;
+import com.microsoft.playwright.FrameLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
@@ -105,5 +106,58 @@ public class PublicPortalResourcePage extends PublicPortalBasePage {
           alan.locator(".bvakp-api-field-type").textContent().trim());
     }
     return alanlar;
+  }
+
+  // =====================================================================
+  // Tablo önizlemesi (iframe)
+  // =====================================================================
+
+  /** Tablo önizlemesinin iframe'i. */
+  private FrameLocator tabloCercevesi() {
+    return page.frameLocator("iframe[title='Data viewer']");
+  }
+
+  private Locator onizlemeSatirlari() {
+    return tabloCercevesi().locator("table tbody tr");
+  }
+
+  /**
+   * Önizleme sayfa geçiş düğmeleri; tablodaki sayılarla karışmaması için yalnız sayfalama alanı.
+   */
+  private Locator sayfalamaDugmeleri() {
+    return tabloCercevesi().locator(".dt-paging, .dataTables_paginate, ul.pagination").first();
+  }
+
+  /** Önizlemenin bu sayfasındaki satır sayısı (sayfa boyu). */
+  public int onizlemeSatirSayisi() {
+    onizlemeSatirlari().first().waitFor();
+    return onizlemeSatirlari().count();
+  }
+
+  /** Önizlemenin ilk satırındaki sıra numarası (ilk sütun). */
+  public String onizlemeIlkSatirNo() {
+    Locator ilkHucre = onizlemeSatirlari().first().locator("td").first();
+    ilkHucre.waitFor();
+    return ilkHucre.innerText().trim();
+  }
+
+  /** Sayfalamadaki en büyük sayfa numarası. */
+  public int onizlemeSonSayfaNo() {
+    return sayfalamaDugmeleri().locator("a, button").allInnerTexts().stream()
+        .map(String::trim)
+        .filter(metin -> metin.matches("\\d+"))
+        .mapToInt(Integer::parseInt)
+        .max()
+        .orElse(1);
+  }
+
+  /** Verilen sayfa numarasına geçer ve ilk satır değişene kadar bekler. */
+  public void onizlemeSayfasinaGecme(int sayfaNo) {
+    String oncekiIlkSatir = onizlemeIlkSatirNo();
+    sayfalamaDugmeleri()
+        .getByText(String.valueOf(sayfaNo), new Locator.GetByTextOptions().setExact(true))
+        .click();
+    page.waitForCondition(() -> !onizlemeIlkSatirNo().equals(oncekiIlkSatir));
+    ReportManager.info("Önizleme sayfası: " + sayfaNo);
   }
 }

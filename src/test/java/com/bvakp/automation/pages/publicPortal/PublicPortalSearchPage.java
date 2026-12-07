@@ -6,7 +6,10 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -87,6 +90,134 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
             AriaRole.LINK, new Locator.GetByRoleOptions().setName(veriSetiAdi).setExact(true))
         .click();
     ReportManager.info("Veri seti detayı açıldı: " + veriSetiAdi);
+  }
+
+  // =====================================================================
+  // Veri Setleri listesi, kategoriler ve filtreler
+  // =====================================================================
+
+  /** Veri Setleri sayfasını (/dataset/) filtresiz açar. */
+  public void veriSetleriSayfasiniAcma() {
+    adresAcma("/dataset/");
+  }
+
+  /** Ana sayfadaki "Kategoriler" kartları: kategori adı → veri seti sayısı (sayfadaki sırayla). */
+  public Map<String, Integer> anaSayfaKategorileriniOkuma() {
+    Locator kartlar = page.locator(".bvakp-cat-card");
+    kartlar.first().waitFor();
+
+    Map<String, Integer> kategoriler = new LinkedHashMap<>();
+    for (Locator kart : kartlar.all()) {
+      kategoriler.put(
+          kart.locator(".bvakp-cat-name").innerText().trim(),
+          sayiOkuma(kart.locator(".bvakp-cat-count").innerText()));
+    }
+    ReportManager.info("Ana sayfa kategorileri: " + kategoriler);
+    return kategoriler;
+  }
+
+  /** Ana sayfadaki kategori kartına tıklar ve filtrelenmiş listenin açılmasını bekler. */
+  public void anaSayfaKategorisiAcma(String kategori) {
+    page.locator(".bvakp-cat-card")
+        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(kategori).setExact(true))
+        .click();
+    page.waitForURL(url -> url.contains("groups="));
+  }
+
+  /** Soldaki filtre bölümünün (ör. "Kategori") seçenekleri: ad → veri seti sayısı. */
+  public Map<String, Integer> filtreSecenekleriniOkuma(String filtreBasligi) {
+    Locator secenekler = filtreBolumu(filtreBasligi).locator(".bvakp-facet-item");
+    secenekler.first().waitFor();
+
+    Map<String, Integer> sonuc = new LinkedHashMap<>();
+    for (Locator secenek : secenekler.all()) {
+      sonuc.put(
+          secenek.locator(".bvakp-facet-label").innerText().trim(),
+          sayiOkuma(secenek.locator(".bvakp-facet-count").innerText()));
+    }
+    ReportManager.info(filtreBasligi + " filtresi: " + sonuc);
+    return sonuc;
+  }
+
+  /** Filtre bölümünde seçeneğe tıklar ve listenin yenilenmesini bekler. */
+  public void filtreSecme(String filtreBasligi, String secenek) {
+    String oncekiAdres = page.url();
+    filtreBolumu(filtreBasligi)
+        .locator(".bvakp-facet-item a")
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.locator(".bvakp-facet-label")
+                        .getByText(secenek, new Locator.GetByTextOptions().setExact(true))))
+        .click();
+    page.waitForURL(url -> !url.equals(oncekiAdres));
+    ReportManager.info("Filtre seçildi: " + filtreBasligi + " = " + secenek);
+  }
+
+  /** Sonuç listesinde görünen kartların kategorileri (bu sayfadaki kartlar). */
+  public List<String> sonucKategorileriniOkuma() {
+    return page.locator(".bvakp-result-list .bvakp-card-cat").allInnerTexts().stream()
+        .map(String::trim)
+        .toList();
+  }
+
+  /** Sonuç listesindeki kart sayısı (bu sayfadaki). */
+  public int sonucKartiSayisi() {
+    return page.locator(".bvakp-result-list li.bvakp-card").count();
+  }
+
+  /** "Aramanızla eşleşen veri seti bulunamadı." mesajı görünüyorsa true döner. */
+  public boolean sonucBulunamadiMesajiVarMi() {
+    return gorunurMu(
+        page.locator(".bvakp-empty")
+            .filter(
+                new Locator.FilterOptions()
+                    .setHasText("Aramanızla eşleşen veri seti bulunamadı.")));
+  }
+
+  /** Başlığı birebir eşleşen filtre bölümü (ör. "Kategori", "Format"). */
+  private Locator filtreBolumu(String baslik) {
+    return page.locator("section.bvakp-facet")
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.locator(".bvakp-facet-title")
+                        .getByText(baslik, new Locator.GetByTextOptions().setExact(true))));
+  }
+
+  /** "38 veri seti", "1.234" gibi metinden sayıyı alır. */
+  private static int sayiOkuma(String metin) {
+    return Integer.parseInt(metin.replaceAll("\\D", ""));
+  }
+
+  /** Sonuç listesindeki bir kartta görünen değerler. */
+  public record SonucKarti(
+      String baslik, String kategori, String organizasyon, List<String> formatlar) {}
+
+  /** Sonuç listesindeki kartları (bu sayfadaki) okur. */
+  public List<SonucKarti> sonucKartlariniOkuma() {
+    List<SonucKarti> kartlar = new ArrayList<>();
+    for (Locator kart : page.locator(".bvakp-result-list li.bvakp-card").all()) {
+      kartlar.add(
+          new SonucKarti(
+              kart.locator(".bvakp-card-title").innerText().trim(),
+              kart.locator(".bvakp-card-cat").innerText().trim(),
+              kart.locator(".bvakp-card-org > span:nth-child(2)").innerText().trim(),
+              kart.locator(".bvakp-formats .bvakp-fmt").allInnerTexts().stream()
+                  .map(String::trim)
+                  .toList()));
+    }
+    return kartlar;
+  }
+
+  /** Sırala menüsünden seçenek seçer (ör. "Ada Göre (A-Z)") ve listenin yenilenmesini bekler. */
+  public void siralamaSecme(String secenek) {
+    String oncekiAdres = page.url();
+    page.locator(".bvakp-sort .bvakp-pill-button").click();
+    page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(secenek).setExact(true))
+        .click();
+    page.waitForURL(url -> !url.equals(oncekiAdres) && url.contains("sort="));
+    ReportManager.info("Sıralama seçildi: " + secenek);
   }
 
   /**

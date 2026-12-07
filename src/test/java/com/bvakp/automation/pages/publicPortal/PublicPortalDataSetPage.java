@@ -156,6 +156,17 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
     ReportManager.info("Kaynak önizleme sayfası açıldı");
   }
 
+  /**
+   * "Veri ve Kaynaklar"daki "API ile kullanın" bağlantısına tıklar (kaynak sayfasının API bölümü).
+   */
+  public void apiBaglantisinaTiklama() {
+    bolum("Veri ve Kaynaklar")
+        .getByRole(
+            AriaRole.LINK,
+            new Locator.GetByRoleOptions().setName("API ile kullanın").setExact(true))
+        .click();
+  }
+
   /** Özet satırındaki "<strong>3.529</strong> satır" gibi değerden sayıyı alır. */
   private int ozetSayisiOkuma(String birim) {
     String metin = ozetBilgiler.filter(new Locator.FilterOptions().setHasText(birim)).innerText();

@@ -496,4 +496,64 @@ public class PublicOpenDataTest extends AvpBaseTest {
       soft.assertEquals(acikDeger, 0L, "JSON dosyasında maskelenmemiş " + kolon + " değeri sayısı");
     }
   }
+
+  /** Detay sayfasındaki API bağlantısının veri setinin kaynak API bölümünü açtığını doğrular. */
+  @Test
+  public void apiBaglantisiApiBolumunuAcar() {
+    TestContext ctx = detaySayfasiAcikHazirlik();
+
+    ReportManager.step("'API ile kullanın' bağlantısına tıklanıyor.");
+    ctx.veriSetiPage().apiBaglantisinaTiklama();
+
+    Assert.assertTrue(
+        ctx.kaynakPage().kaynakSayfasiGoruntulendiMi(tanim.ad()), "Kaynak sayfası açılmadı.");
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(page().url().endsWith("#api"), "API bölümüne gidilmedi: " + page().url());
+    soft.assertEquals(ctx.kaynakPage().apiKaynakIdOkuma(), kaynakId, "API resource_id");
+    soft.assertTrue(
+        ctx.kaynakPage().apiAdresiOkuma().endsWith("/api/3/action/datastore_search"),
+        "API adresi beklenen uç nokta değil: " + ctx.kaynakPage().apiAdresiOkuma());
+    soft.assertAll();
+
+    ReportManager.pass("API bağlantısı veri setinin API bölümünü açıyor.");
+  }
+
+  /**
+   * Önizleme tablosunun sayfalara bölündüğünü, sayfa sayısının kayıt sayısıyla tutarlı olduğunu ve
+   * ikinci sayfanın sonraki kayıtları gösterdiğini doğrular.
+   */
+  @Test
+  public void onizlemeSayfalamaCalisir() {
+    TestContext ctx = kaynakSayfasiAcikHazirlik();
+    PublicPortalResourcePage kaynak = ctx.kaynakPage();
+
+    int sayfaBoyu = kaynak.onizlemeSatirSayisi();
+    int sonSayfa = kaynak.onizlemeSonSayfaNo();
+    ReportManager.info(
+        "Önizleme | Sayfa boyu: "
+            + sayfaBoyu
+            + " | Son sayfa: "
+            + sonSayfa
+            + " | Toplam kayıt: "
+            + portalKayitSayisi);
+    Assert.assertTrue(
+        sayfaBoyu > 0 && sayfaBoyu < portalKayitSayisi,
+        "Ön koşul: kayıtlar tek sayfaya sığıyor ya da tablo boş (sayfa boyu " + sayfaBoyu + ").");
+
+    ReportManager.step("Önizlemede 2. sayfaya geçiliyor.");
+    kaynak.onizlemeSayfasinaGecme(2);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+        sonSayfa,
+        (portalKayitSayisi + sayfaBoyu - 1) / sayfaBoyu,
+        "Sayfa sayısı kayıt sayısıyla tutarlı değil.");
+    soft.assertEquals(
+        kaynak.onizlemeIlkSatirNo(),
+        String.valueOf(sayfaBoyu + 1),
+        "2. sayfa sonraki kayıtlarla başlamıyor.");
+    soft.assertAll();
+
+    ReportManager.pass("Önizleme " + sonSayfa + " sayfaya bölünüyor ve sayfa geçişi çalışıyor.");
+  }
 }
