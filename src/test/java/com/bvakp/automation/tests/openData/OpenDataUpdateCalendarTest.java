@@ -1,8 +1,11 @@
 package com.bvakp.automation.tests.openData;
 
+import com.bvakp.automation.api.publicportal.DatastoreSonuc;
 import com.bvakp.automation.api.publicportal.PublicPortalApi;
+import com.bvakp.automation.base.ApiTesti;
 import com.bvakp.automation.base.AvpBaseTest;
 import com.bvakp.automation.core.auth.PortalRol;
+import com.bvakp.automation.core.config.TestDataConfig;
 import com.bvakp.automation.core.playwright.PlaywrightManager;
 import com.bvakp.automation.flows.avpFlows.OpenDataCreateFlow;
 import com.bvakp.automation.flows.avpFlows.OpenDataPublishFlow;
@@ -23,6 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
 import org.testng.Assert;
@@ -54,6 +58,9 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   /** Periyodik plan testinde girilen güncelleme planı. */
   private static final GuncellemePlani PERIYODIK_PLAN = new GuncellemePlani("2", "Hafta");
 
+  /** Plan düzenleme testinde periyodik planın değiştirileceği yeni plan. */
+  private static final GuncellemePlani DUZENLENEN_PLAN = new GuncellemePlani("3", "Ay");
+
   /** Plan tablosundaki Sonraki Çalışma biçimi: "21.12.2026 03:00". */
   private static final DateTimeFormatter PLAN_TARIH_SAAT =
       DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
@@ -77,6 +84,9 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
    * Ortak veri setinin kamuya açık portaldaki (API) toplam kayıt sayısı; @BeforeClass'ta okunur.
    */
   private int portalKayitSayisi;
+
+  /** Ortak veri setinin güncelleme sonrası portaldaki DataStore kaynağı; @BeforeClass'ta okunur. */
+  private String portalKaynakId;
 
   /** Tek bir testin kullandığı takvim, yayın ve hazırlık nesneleri. */
   private record TestContext(
@@ -142,8 +152,8 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
       // Takvimdeki kayıt sayıları portaldaki gerçek kayıt sayısıyla karşılaştırılır.
       PublicPortalApi api = PublicPortalApi.portaldan();
       JsonNode paket = api.paketHazirOlanaKadarBekleme(hazirVeriSeti, PORTAL_BEKLEME_SN);
-      String kaynakId = PublicPortalApi.datastoreKaynakId(paket).orElseThrow();
-      portalKayitSayisi = portalKayitSayisiniBekleme(api, kaynakId);
+      portalKaynakId = PublicPortalApi.datastoreKaynakId(paket).orElseThrow();
+      portalKayitSayisi = portalKayitSayisiniBekleme(api, portalKaynakId);
 
       ReportManager.info(
           "Ortak veri seti hazır: "
@@ -194,7 +204,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   /**
    * Dönem seçicide her seçimin seçili olduğunu ve verileri değiştirdiğini doğrular: dönem uzadıkça
    * Başarılı Güncelleme sayısı azalamaz; son 7 günde bugünkü güncelleme olduğu için en az 1
-   * olmalıdır.
+   * olmalıdır. Önümüzdeki 7 Gün kartı ise dönemden bağımsızdır, her dönemde aynı kalır.
    */
   @Test
   public void donemSeciciCalisir() {
@@ -203,6 +213,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
     Assert.assertTrue(ctx.calendarPage().donemSeciliMi("30d"), "Varsayılan dönem 30 gün değil.");
 
     List<Integer> basarililar = new ArrayList<>();
+    List<Integer> onumuzdekiYediGun = new ArrayList<>();
 
     for (String donem : DONEMLER) {
       ctx.calendarFlow().donemSecme(donem);
@@ -213,9 +224,15 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
           ctx.calendarPage().ozetKartiSayisalMi("Başarılı Güncelleme"),
           donem + ": Başarılı Güncelleme sayısal değil.");
       basarililar.add(ctx.calendarPage().ozetKartiSayisiAlma("Başarılı Güncelleme"));
+      onumuzdekiYediGun.add(ctx.calendarPage().ozetKartiSayisiAlma("Önümüzdeki 7 Gün"));
     }
 
     ReportManager.info("Başarılı Güncelleme (7g, 30g, 90g, 1y): " + basarililar);
+    ReportManager.info("Önümüzdeki 7 Gün (7g, 30g, 90g, 1y): " + onumuzdekiYediGun);
+    Assert.assertEquals(
+        Set.copyOf(onumuzdekiYediGun).size(),
+        1,
+        "Önümüzdeki 7 Gün kartı dönem değişince değişti: " + onumuzdekiYediGun);
 
     Assert.assertTrue(basarililar.get(0) >= 1, "Son 7 günde başarılı güncelleme görünmüyor.");
     for (int i = 1; i < basarililar.size(); i++) {
@@ -331,7 +348,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
 
     String veriSeti =
         ctx.setupFlow().yayindaVeriSetiOlusturma("otomasyon_takvim_periyodik", PERIYODIK_PLAN);
-    LocalDate yayinGunu = LocalDate.now(ISTANBUL);
+    LocalDateTime yayinAni = LocalDateTime.now(ISTANBUL);
 
     ReportManager.step("Güncelleme Takvimi sekmesi açılıyor.");
     ctx.calendarPage().takvimSekmesineGecme();
@@ -342,8 +359,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
     String siklik = ctx.calendarPage().planSikligiAlma(veriSeti);
     String sonrakiCalisma = ctx.calendarPage().planSonrakiCalismaAlma(veriSeti);
     String durum = ctx.calendarPage().planSonCalismaDurumuAlma(veriSeti);
-    String beklenenSonraki =
-        beklenenSonrakiCalisma(yayinGunu, PERIYODIK_PLAN).format(PLAN_TARIH_SAAT);
+    LocalDateTime beklenenSonraki = beklenenSonrakiCalisma(yayinAni, PERIYODIK_PLAN);
     ReportManager.info(
         "Plan | Sıklık: "
             + siklik
@@ -361,17 +377,121 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
             && kucukSiklik.contains(PERIYODIK_PLAN.aralik().toLowerCase(TR)),
         "Plan sıklığı seçilen periyodu göstermiyor: " + siklik);
     soft.assertEquals(
-        sonrakiCalisma,
+        planTarihiCozme(sonrakiCalisma),
         beklenenSonraki,
-        "Sonraki çalışma yayın günü + "
-            + PERIYODIK_PLAN.siklik()
-            + " "
-            + PERIYODIK_PLAN.aralik()
-            + " değil.");
+        "Sonraki çalışma plan kuralına uymuyor (ekranda: " + sonrakiCalisma + ").");
     soft.assertEquals(durum, HENUZ_GUNCELLENMEDI, "Yeni yayınlanan veri setinin durumu farklı.");
     soft.assertAll();
 
     ReportManager.pass("Periyodik plan Güncelleme Planında doğru görünüyor: " + siklik);
+  }
+
+  /**
+   * Güncelleme planı düzenleme penceresinin mevcut planla açıldığını; plan değiştirilip
+   * kaydedilince yeni planın saklandığını, listede göründüğünü ve sonraki çalışma zamanının yeni
+   * plana göre güncellendiğini doğrular. Planı değiştirdiği için kendi veri setini oluşturur.
+   */
+  @Test
+  public void periyodikPlanDuzenlenir() {
+    TestContext ctx = nesneleriOlusturma();
+    OpenDataUpdateCalendarPage takvim = ctx.calendarPage();
+
+    String veriSeti =
+        ctx.setupFlow().yayindaVeriSetiOlusturma("otomasyon_takvim_duzenleme", PERIYODIK_PLAN);
+
+    ReportManager.step("Güncelleme Takvimi sekmesi açılıyor.");
+    takvim.takvimSekmesineGecme();
+    ctx.calendarFlow().planAramaYapma(veriSeti);
+    Assert.assertTrue(takvim.planListesindeVarMi(veriSeti), "Veri seti plan tablosunda yok.");
+    String eskiSiklik = takvim.planSikligiAlma(veriSeti);
+    String eskiSonraki = takvim.planSonrakiCalismaAlma(veriSeti);
+
+    SoftAssert soft = new SoftAssert();
+
+    ReportManager.step("Planı düzenle açılıyor; mevcut plan kontrol ediliyor.");
+    takvim.planDuzenlemeAcma(veriSeti);
+    String mevcutBilgi = takvim.planDuzenlemeMevcutBilgiAlma();
+    ReportManager.info("Penceredeki mevcut bilgi: " + mevcutBilgi);
+    soft.assertEquals(takvim.planDuzenlemeSiklikAlma(), PERIYODIK_PLAN.siklik(), "Mevcut sıklık");
+    soft.assertEquals(takvim.planDuzenlemeAralikAlma(), PERIYODIK_PLAN.aralik(), "Mevcut aralık");
+    soft.assertTrue(mevcutBilgi.contains(eskiSiklik), "Şu anki plan listedekiyle aynı değil.");
+    // Pencere de liste gibi göreli ("Bugün 03:00") ya da tam tarih yazabilir.
+    soft.assertTrue(
+        mevcutBilgi.contains("Sonraki çalışma: " + eskiSonraki)
+            || mevcutBilgi.contains(planTarihiCozme(eskiSonraki).format(PLAN_TARIH_SAAT)),
+        "Penceredeki sonraki çalışma listedekiyle aynı değil: " + eskiSonraki);
+    soft.assertFalse(takvim.planDuzenlemeKaydetAktifMi(), "Değişiklik yokken Kaydet aktif.");
+
+    ReportManager.step(
+        "Plan değiştiriliyor: " + DUZENLENEN_PLAN.siklik() + " " + DUZENLENEN_PLAN.aralik());
+    takvim.planDuzenlemeSiklikGirme(DUZENLENEN_PLAN.siklik());
+    takvim.planDuzenlemeAralikSecme(DUZENLENEN_PLAN.aralik());
+    List<String> siradakiler = aylikOnizlemeBekleme(takvim, DUZENLENEN_PLAN);
+    ReportManager.info("Sıradaki çalışmalar: " + siradakiler);
+    Assert.assertTrue(siradakiler.size() >= 2, "Önizlemede en az iki çalışma bekleniyordu.");
+    LocalDateTime beklenenSonraki = LocalDateTime.parse(siradakiler.get(0), PLAN_TARIH_SAAT);
+    LocalDateTime ikinciCalisma = LocalDateTime.parse(siradakiler.get(1), PLAN_TARIH_SAAT);
+    soft.assertEquals(
+        ikinciCalisma,
+        beklenenSonraki.plusMonths(Integer.parseInt(DUZENLENEN_PLAN.siklik())),
+        "Önizlemede çalışmalar arası yeni plan kadar (3 ay) değil: " + siradakiler);
+    takvim.planDuzenlemeKaydetme();
+
+    ReportManager.step("Plan listesi kontrol ediliyor.");
+    Assert.assertTrue(
+        takvim.planSikligiDegistiMi(veriSeti, eskiSiklik), "Plan listesinde sıklık değişmedi.");
+    String yeniSiklik = takvim.planSikligiAlma(veriSeti).toLowerCase(TR);
+    String yeniSonraki = takvim.planSonrakiCalismaAlma(veriSeti);
+    ReportManager.info(
+        "Plan | " + eskiSiklik + " → " + yeniSiklik + " | " + eskiSonraki + " → " + yeniSonraki);
+    soft.assertTrue(
+        yeniSiklik.contains(DUZENLENEN_PLAN.siklik())
+            && yeniSiklik.contains(DUZENLENEN_PLAN.aralik().toLowerCase(TR)),
+        "Listedeki sıklık yeni planı göstermiyor: " + yeniSiklik);
+    soft.assertEquals(
+        planTarihiCozme(yeniSonraki),
+        beklenenSonraki,
+        "Listedeki sonraki çalışma yeni planın ilk çalışması değil (ekranda: "
+            + yeniSonraki
+            + ").");
+
+    ReportManager.step("Pencere tekrar açılıyor; yeni planın saklandığı kontrol ediliyor.");
+    takvim.planDuzenlemeAcma(veriSeti);
+    soft.assertEquals(
+        takvim.planDuzenlemeSiklikAlma(), DUZENLENEN_PLAN.siklik(), "Saklanan sıklık");
+    soft.assertEquals(
+        takvim.planDuzenlemeAralikAlma(), DUZENLENEN_PLAN.aralik(), "Saklanan aralık");
+    takvim.planDuzenlemeIptal();
+    soft.assertAll();
+
+    ReportManager.pass("Güncelleme planı düzenlendi: " + eskiSiklik + " → " + yeniSiklik);
+  }
+
+  /**
+   * Manuel güncellemeden sonra (v2) portaldaki verinin maskelenen kolonunda bütün değerlerin hâlâ
+   * maskeli olduğunu doğrular; anonimleştirme kuralı güncel veriye de uygulanıyor.
+   */
+  @ApiTesti
+  @Test
+  public void guncelVeriMaskelidir() {
+    String kolon = TestDataConfig.maskelenecekKolon();
+
+    ReportManager.step("Güncel (v2) kayıtlar API'den alınıyor | Maskeli kolon: " + kolon);
+    DatastoreSonuc sonuc =
+        PublicPortalApi.portaldan().kayitlariGetir(portalKaynakId, portalKayitSayisi);
+    Assert.assertEquals(
+        sonuc.kayitlar().size(), portalKayitSayisi, "Ön koşul: bütün kayıtlar alınamadı.");
+
+    List<String> acikDegerler =
+        sonuc.degerler(kolon).stream()
+            .filter(deger -> deger == null || !deger.contains("*"))
+            .toList();
+    Assert.assertTrue(
+        acikDegerler.isEmpty(),
+        "Güncel veride maskelenmemiş " + kolon + " değeri var: " + acikDegerler);
+
+    ReportManager.pass(
+        "Güncel verinin " + sonuc.kayitlar().size() + " kaydında " + kolon + " maskeli.");
   }
 
   // ------------------------------------------------------------------
@@ -560,18 +680,65 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
   // Yardımcılar
   // ------------------------------------------------------------------
 
-  /** İlk zamanlanmış çalışma: yayın günü + sıklık × aralık, saat 03:00. */
-  private static LocalDateTime beklenenSonrakiCalisma(LocalDate yayinGunu, GuncellemePlani plan) {
+  /**
+   * İlk zamanlanmış çalışma: plan yayın gününden başlar, çalışmalar 03:00'te olur. Yayın gününün
+   * 03:00'ü henüz geçmediyse ilk çalışma o gün; geçtiyse yayın günü + sıklık × aralık.
+   */
+  private static LocalDateTime beklenenSonrakiCalisma(
+      LocalDateTime yayinAni, GuncellemePlani plan) {
+    LocalDateTime ayniGun = yayinAni.toLocalDate().atTime(PLAN_CALISMA_SAATI);
+    if (ayniGun.isAfter(yayinAni)) {
+      return ayniGun;
+    }
     int adet = Integer.parseInt(plan.siklik());
     LocalDate gun =
         switch (plan.aralik()) {
-          case "Gün" -> yayinGunu.plusDays(adet);
-          case "Hafta" -> yayinGunu.plusWeeks(adet);
-          case "Ay" -> yayinGunu.plusMonths(adet);
-          case "Yıl" -> yayinGunu.plusYears(adet);
+          case "Gün" -> yayinAni.toLocalDate().plusDays(adet);
+          case "Hafta" -> yayinAni.toLocalDate().plusWeeks(adet);
+          case "Ay" -> yayinAni.toLocalDate().plusMonths(adet);
+          case "Yıl" -> yayinAni.toLocalDate().plusYears(adet);
           default -> throw new IllegalArgumentException("Bilinmeyen aralık: " + plan.aralik());
         };
     return gun.atTime(PLAN_CALISMA_SAATI);
+  }
+
+  /** Plan tablosundaki tarihi çözer: "Bugün 03:00", "Yarın 03:00" ya da "21.12.2026 03:00". */
+  private static LocalDateTime planTarihiCozme(String metin) {
+    String deger = metin.trim();
+    LocalDate bugun = LocalDate.now(ISTANBUL);
+    if (deger.startsWith("Bugün ")) {
+      return bugun.atTime(LocalTime.parse(deger.substring("Bugün ".length())));
+    }
+    if (deger.startsWith("Yarın ")) {
+      return bugun.plusDays(1).atTime(LocalTime.parse(deger.substring("Yarın ".length())));
+    }
+    return LocalDateTime.parse(deger, PLAN_TARIH_SAAT);
+  }
+
+  /**
+   * Sıradaki çalışmalar önizlemesi alan değişikliğinden sonra gecikmeli yenilenir; ilk iki çalışma
+   * arası planın ay sayısı kadar olana kadar (en fazla 5 sn) bekler ve son listeyi döndürür. Süre
+   * dolarsa son okunan liste döner; doğrulama testte yapılır.
+   */
+  private static List<String> aylikOnizlemeBekleme(
+      OpenDataUpdateCalendarPage takvim, GuncellemePlani plan) {
+    int ay = Integer.parseInt(plan.siklik());
+    try {
+      return Awaitility.await("Sıradaki çalışmalar önizlemesi")
+          .atMost(Duration.ofSeconds(5))
+          .pollInSameThread()
+          .pollDelay(Duration.ZERO)
+          .pollInterval(Duration.ofMillis(250))
+          .until(
+              takvim::planDuzenlemeSiradakiCalismalar,
+              liste ->
+                  liste.size() >= 2
+                      && LocalDateTime.parse(liste.get(1), PLAN_TARIH_SAAT)
+                          .equals(
+                              LocalDateTime.parse(liste.get(0), PLAN_TARIH_SAAT).plusMonths(ay)));
+    } catch (ConditionTimeoutException e) {
+      return takvim.planDuzenlemeSiradakiCalismalar();
+    }
   }
 
   /** Ekrandaki Türkçe biçimli sayıyı çevirir: "3.529" → 3529. */

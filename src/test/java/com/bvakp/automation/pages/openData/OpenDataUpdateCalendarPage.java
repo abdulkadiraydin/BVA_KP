@@ -7,6 +7,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.options.WaitForSelectorState;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -178,6 +180,106 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Plan tablosunda veri setinin son çalışma durumunu döndürür (ör. "Henüz güncellenmedi"). */
   public String planSonCalismaDurumuAlma(String veriSetiAdi) {
     return planSatiri(veriSetiAdi).locator("[data-field='latestRun']").innerText().trim();
+  }
+
+  // =====================================================================
+  // Güncelleme Planını Düzenle penceresi
+  // =====================================================================
+
+  private Locator planDuzenlemePenceresi() {
+    return page.getByRole(AriaRole.DIALOG)
+        .filter(new Locator.FilterOptions().setHasText("Güncelleme Planını Düzenle"));
+  }
+
+  /** Plan tablosunda veri setinin "Planı düzenle" butonuna tıklar ve pencereyi bekler. */
+  public void planDuzenlemeAcma(String veriSetiAdi) {
+    planSatiri(veriSetiAdi)
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Planı düzenle"))
+        .click();
+    planDuzenlemePenceresi().waitFor();
+  }
+
+  /** Penceredeki "Şu anki plan: …" ve "Sonraki çalışma: …" satırları, tek metin olarak. */
+  public String planDuzenlemeMevcutBilgiAlma() {
+    return planDuzenlemePenceresi()
+        .locator("p")
+        .filter(
+            new Locator.FilterOptions()
+                .setHasText(Pattern.compile("^(Şu anki plan|Sonraki çalışma):")))
+        .allInnerTexts()
+        .stream()
+        .map(String::trim)
+        .collect(java.util.stream.Collectors.joining(" | "));
+  }
+
+  /** Penceredeki Sıklık değeri. */
+  public String planDuzenlemeSiklikAlma() {
+    return planDuzenlemePenceresi().getByLabel("Sıklık").inputValue().trim();
+  }
+
+  /** Penceredeki Aralık değeri (ör. "Hafta"). */
+  public String planDuzenlemeAralikAlma() {
+    return aralikKutusu().innerText().trim();
+  }
+
+  /** Sıklık alanına değer yazar. */
+  public void planDuzenlemeSiklikGirme(String siklik) {
+    planDuzenlemePenceresi().getByLabel("Sıklık").fill(siklik);
+  }
+
+  /** Aralık listesinden seçer (ör. "Ay"). */
+  public void planDuzenlemeAralikSecme(String aralik) {
+    aralikKutusu().click();
+    page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(aralik).setExact(true))
+        .click();
+  }
+
+  /** "Sıradaki çalışmalar" önizlemesindeki tarihler ("08.12.2026 03:00"; gün adı atılır). */
+  public List<String> planDuzenlemeSiradakiCalismalar() {
+    return planDuzenlemePenceresi().locator("ol li").allInnerTexts().stream()
+        .map(metin -> metin.split(",")[0].trim())
+        .toList();
+  }
+
+  /** Kaydet butonu aktifse true döner (değişiklik yokken pasiftir). */
+  public boolean planDuzenlemeKaydetAktifMi() {
+    return planDuzenlemeButonu("Kaydet").isEnabled();
+  }
+
+  /** Kaydet'e basar ve pencerenin kapanmasını bekler. */
+  public void planDuzenlemeKaydetme() {
+    planDuzenlemeButonu("Kaydet").click();
+    planDuzenlemePenceresi()
+        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+  }
+
+  /** İptal ile pencereyi kapatır. */
+  public void planDuzenlemeIptal() {
+    planDuzenlemeButonu("İptal").click();
+    planDuzenlemePenceresi()
+        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+  }
+
+  /** Plan tablosunda veri setinin sıklığı eski değerden farklı olana kadar bekler (10 sn). */
+  public boolean planSikligiDegistiMi(String veriSetiAdi, String eskiSiklik) {
+    try {
+      page.waitForCondition(
+          () -> !planSikligiAlma(veriSetiAdi).equals(eskiSiklik),
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+      return true;
+    } catch (PlaywrightException e) {
+      return false;
+    }
+  }
+
+  private Locator aralikKutusu() {
+    return planDuzenlemePenceresi()
+        .getByRole(AriaRole.COMBOBOX, new Locator.GetByRoleOptions().setName("Aralık"));
+  }
+
+  private Locator planDuzenlemeButonu(String ad) {
+    return planDuzenlemePenceresi()
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(ad).setExact(true));
   }
 
   // =====================================================================
