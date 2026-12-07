@@ -166,7 +166,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     Sayac sayac = new Sayac();
 
     aktifPage.navigate(acikVeriAdresi());
-    publishPage.clickPublishTab();
+    publishPage.veriSetiYonetimiSekmesineGecme();
 
     List<VeriSetiSatiri> bulunanlar = publishPage.veriSetleriniListeleme(onEk);
     adlariRaporla("Veri seti", bulunanlar.stream().map(VeriSetiSatiri::ad).toList());

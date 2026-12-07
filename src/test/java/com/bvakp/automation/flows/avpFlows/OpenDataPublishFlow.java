@@ -38,7 +38,7 @@ public class OpenDataPublishFlow {
     if (AvpOturum.rolIleGirisYapma(publishPage.getPage(), rol)) {
       new OpenDataPage(publishPage.getPage()).acikVeriPortalinaGitme();
     }
-    publishPage.clickPublishTab();
+    publishPage.veriSetiYonetimiSekmesineGecme();
   }
 
   // =====================================================================
@@ -46,39 +46,57 @@ public class OpenDataPublishFlow {
   // =====================================================================
 
   /** Veri setine KVKK onayı verir ve bildirimi bekler. */
-  public void approveKvkk(String dataSetName) {
+  public void kvkkOnayiVerme(String veriSetiAdi) {
 
-    ReportManager.step("KVKK onayı veriliyor: " + dataSetName);
+    ReportManager.step("KVKK onayı veriliyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
-    publishPage.clickKvkkOnayla(dataSetName);
-    publishPage.enterKvkkAciklama("Otomasyon testi kapsamında KVKK onayı verilmiştir.");
-    publishPage.confirmKvkkOnay();
+    publishPage.kvkkOnaylaTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme("Otomasyon testi kapsamında KVKK onayı verilmiştir.");
+    publishPage.popupOnaylaTiklama();
     publishPage.bildirimBekleme("Veri seti yayın onay kuyruğuna gönderildi");
   }
 
   /** Veri setinin KVKK onayını reddeder ve bildirimi bekler. */
-  public void rejectKvkk(String dataSetName) {
+  public void kvkkReddetme(String veriSetiAdi) {
 
-    ReportManager.step("KVKK reddediliyor: " + dataSetName);
+    ReportManager.step("KVKK reddediliyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
-    publishPage.clickKvkkReddet(dataSetName);
-    publishPage.enterKvkkRedAciklama("Otomasyon testi kapsamında KVKK reddi verilmiştir.");
-    publishPage.confirmKvkkRed();
+    publishPage.kvkkReddetTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme("Otomasyon testi kapsamında KVKK reddi verilmiştir.");
+    publishPage.popupReddetTiklama();
     publishPage.bildirimBekleme("Veri seti düzenlenmek üzere geri gönderildi");
   }
 
   /** Veri setinin yayınını reddeder ve bildirimi bekler. */
-  public void rejectPublication(String dataSetName) {
+  public void yayiniReddetme(String veriSetiAdi) {
 
-    ReportManager.step("Yayın reddediliyor: " + dataSetName);
+    ReportManager.step("Yayın reddediliyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
-    publishPage.clickYayinReddet(dataSetName);
-    publishPage.enterYayinRedAciklama("Otomasyon testi kapsamında yayın reddedilmiştir.");
-    publishPage.confirmYayinRed();
+    publishPage.yayiniReddetTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme("Otomasyon testi kapsamında yayın reddedilmiştir.");
+    publishPage.popupReddetTiklama();
     publishPage.bildirimBekleme("Veri seti düzenlenmek üzere geri gönderildi");
+  }
+
+  /** KVKK rolüyle veri setinin KVKK Reddet penceresini açar; işlemi tamamlamaz. */
+  public void kvkkRedPenceresiniAcma(String veriSetiAdi) {
+
+    ReportManager.step("KVKK Reddet penceresi açılıyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
+    publishPage.kvkkReddetTiklama(veriSetiAdi);
+  }
+
+  /** Yayın rolüyle veri setinin Yayını Reddet penceresini açar; işlemi tamamlamaz. */
+  public void yayinRedPenceresiniAcma(String veriSetiAdi) {
+
+    ReportManager.step("Yayını Reddet penceresi açılıyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
+    publishPage.yayiniReddetTiklama(veriSetiAdi);
   }
 
   // =====================================================================
@@ -89,18 +107,18 @@ public class OpenDataPublishFlow {
    * KVKK reddi sonrası "Düzenleme Bekliyor" durumundaki veri setini düzenleyip tekrar onaya
    * gönderir.
    */
-  public void editKvkkPendingDataSet(String dataSetName) {
+  public void kvkkRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-        dataSetName, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
+        veriSetiAdi, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
   }
 
   /**
    * Yayın reddi sonrası "Düzenleme Bekliyor" durumundaki veri setini düzenleyip tekrar onaya
    * gönderir.
    */
-  public void editPublicationPendingDataSet(String dataSetName) {
+  public void yayinRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-        dataSetName,
+        veriSetiAdi,
         "Yayın reddi sonrası güncellenmiş test veri seti açıklaması",
         PortalRol.HAZIRLAYAN);
   }
@@ -110,33 +128,33 @@ public class OpenDataPublishFlow {
    * değerleri doğrular, değişikliği onaya gönderir ve listeye geri döner.
    */
   private void veriSetiniDuzenleVeOnayaGonder(
-      String dataSetName, String yeniAciklama, PortalRol rol) {
+      String veriSetiAdi, String yeniAciklama, PortalRol rol) {
 
-    ReportManager.step("Veri seti düzenleniyor: " + dataSetName);
+    ReportManager.step("Veri seti düzenleniyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(rol);
-    publishPage.clickDuzenle(dataSetName);
+    publishPage.duzenleTiklama(veriSetiAdi);
 
     String yeniSorumluBirim =
         publishPage.farkliSecenekSecme("Sorumlu Birim", TestDataConfig.duzenlemeSorumluBirim());
     String yeniKategori =
         publishPage.farkliSecenekSecme("Kategori", TestDataConfig.duzenlemeKategori());
-    publishPage.enterDuzenlemeAciklama(yeniAciklama);
+    publishPage.duzenlemeAciklamasiGirme(yeniAciklama);
 
-    publishPage.clickDuzenlemeKaydet();
+    publishPage.duzenlemeKaydetTiklama();
     publishPage.bildirimBekleme("Veri seti güncellendi");
 
     Assert.assertTrue(
         publishPage.kaydedilenDegerlerGorunuyorMu(yeniSorumluBirim, yeniKategori, yeniAciklama),
         "Ön koşul: düzenlenen değerler (sorumlu birim, kategori, açıklama) ekranda görünmedi.");
 
-    ReportManager.step("Değişiklikler onaya gönderiliyor: " + dataSetName);
+    ReportManager.step("Değişiklikler onaya gönderiliyor: " + veriSetiAdi);
 
-    publishPage.clickDegisiklikOnayaGonder();
-    publishPage.confirmDegisiklikOnayaGonder();
+    publishPage.onayaGonderTiklama();
+    publishPage.popupOnayaGonderTiklama();
     publishPage.bildirimBekleme("Veri seti onay kuyruğuna gönderildi.");
 
-    publishPage.clickGeriDon();
+    publishPage.geriDonTiklama();
     Assert.assertTrue(
         publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
   }
@@ -146,39 +164,39 @@ public class OpenDataPublishFlow {
   // =====================================================================
 
   /** Yayındaki veri setini yayın rolüyle arşivler ve bildirimi bekler. */
-  public void archiveDataSet(String dataSetName) {
-    archiveDataSet(dataSetName, PortalRol.YAYIN);
+  public void veriSetiArsivleme(String veriSetiAdi) {
+    veriSetiArsivleme(veriSetiAdi, PortalRol.YAYIN);
   }
 
   /** Yayındaki veri setini verilen rolün kullanıcısıyla arşivler ve bildirimi bekler. */
-  public void archiveDataSet(String dataSetName, PortalRol rol) {
+  public void veriSetiArsivleme(String veriSetiAdi, PortalRol rol) {
 
-    ReportManager.step("Veri seti arşivleniyor: " + dataSetName);
+    ReportManager.step("Veri seti arşivleniyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(rol);
-    publishPage.clickArsivle(dataSetName);
-    publishPage.confirmArsivle();
+    publishPage.arsivleTiklama(veriSetiAdi);
+    publishPage.popupArsivleTiklama();
     publishPage.bildirimBekleme("Veri seti arşivlendi");
   }
 
   /** Yayınlanmadan önce (KVKK Onayında) veri setini siler. */
-  public void deleteBeforePublication(String dataSetName) {
-    deleteDataSet(dataSetName, PortalRol.KVKK);
+  public void yayinOncesiSilme(String veriSetiAdi) {
+    veriSetiSilme(veriSetiAdi, PortalRol.KVKK);
   }
 
   /** Arşivlendikten sonra veri setini siler. */
-  public void deleteAfterPublication(String dataSetName) {
-    deleteDataSet(dataSetName, PortalRol.YAYIN);
+  public void yayinSonrasiSilme(String veriSetiAdi) {
+    veriSetiSilme(veriSetiAdi, PortalRol.YAYIN);
   }
 
   /** Veri setini verilen rolün kullanıcısıyla siler ve bildirimi bekler. */
-  public void deleteDataSet(String dataSetName, PortalRol rol) {
+  public void veriSetiSilme(String veriSetiAdi, PortalRol rol) {
 
-    ReportManager.step("Veri seti siliniyor: " + dataSetName);
+    ReportManager.step("Veri seti siliniyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(rol);
-    publishPage.clickSil(dataSetName);
-    publishPage.confirmSil();
+    publishPage.silTiklama(veriSetiAdi);
+    publishPage.popupSilTiklama();
     publishPage.bildirimBekleme("Veri seti silindi");
   }
 
@@ -187,31 +205,31 @@ public class OpenDataPublishFlow {
   // =====================================================================
 
   /** Veri setinin detay ekranını açar. */
-  public void viewDataSet(String dataSetName) {
+  public void veriSetiDetayiAcma(String veriSetiAdi) {
 
-    ReportManager.step("Veri seti detayı açılıyor: " + dataSetName);
+    ReportManager.step("Veri seti detayı açılıyor: " + veriSetiAdi);
 
-    publishPage.clickPublishTab();
-    publishPage.clickGoruntule(dataSetName);
+    publishPage.veriSetiYonetimiSekmesineGecme();
+    publishPage.goruntuleTiklama(veriSetiAdi);
   }
 
   /** Veri Seti Yönetimi listesinde veri setini arar. */
-  public void searchDataSet(String dataSetName) {
+  public void veriSetiAramaYapma(String veriSetiAdi) {
 
-    ReportManager.step("Veri seti aranıyor: " + dataSetName);
+    ReportManager.step("Veri seti aranıyor: " + veriSetiAdi);
 
-    publishPage.clickPublishTab();
-    publishPage.searchDataSet(dataSetName);
+    publishPage.veriSetiYonetimiSekmesineGecme();
+    publishPage.veriSetiArama(veriSetiAdi);
   }
 
   /** Veri setinin manuel güncellemesini başlatır ve bildirimi bekler. */
-  public void manuallyUpdateDataSet(String dataSetName) {
+  public void manuelGuncellemeBaslatma(String veriSetiAdi) {
 
-    ReportManager.step("Veri seti manuel güncelleniyor: " + dataSetName);
+    ReportManager.step("Veri seti manuel güncelleniyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
-    publishPage.clickGuncelle(dataSetName);
-    publishPage.confirmGuncelle();
+    publishPage.guncelleTiklama(veriSetiAdi);
+    publishPage.popupGuncelleTiklama();
     publishPage.bildirimBekleme("Güncelleme başlatıldı");
   }
 
@@ -219,17 +237,17 @@ public class OpenDataPublishFlow {
    * Veri setini yayınlar; yayınla butonuna basmadan önce penceredeki ayarları (formatlar, Data API,
    * KVKK notu) okuyup döndürür.
    */
-  public YayinAyarlari publishDataSet(String dataSetName) {
+  public YayinAyarlari veriSetiYayinlama(String veriSetiAdi) {
 
-    ReportManager.step("Veri seti yayınlanıyor: " + dataSetName);
+    ReportManager.step("Veri seti yayınlanıyor: " + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
-    publishPage.clickYayinla(dataSetName);
-    publishPage.enterYayinAciklama(YAYIN_ACIKLAMASI);
+    publishPage.yayinlaTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme(YAYIN_ACIKLAMASI);
 
     YayinAyarlari ayarlar = publishPage.yayinAyarlariniOkuma(YAYIN_ACIKLAMASI);
 
-    publishPage.confirmYayinla();
+    publishPage.popupYayinlaTiklama();
     publishPage.bildirimBekleme("Veri seti yayınlandı");
 
     return ayarlar;

@@ -41,7 +41,7 @@ public class OpenDataPublishPage extends BasePage {
   private static final String KAYIT_BULUNAMADI = "Kayıt bulunamadı";
   private static final String DATA_API_ETIKETI = "Data API";
 
-  private final Locator publishTab;
+  private final Locator veriSetiYonetimiSekmesi;
   private final Locator aramaAlani;
   private final Locator kayitBulunamadiMesaji;
 
@@ -54,7 +54,7 @@ public class OpenDataPublishPage extends BasePage {
 
     super(page);
 
-    this.publishTab =
+    this.veriSetiYonetimiSekmesi =
         page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Veri Seti Yönetimi"));
     this.aramaAlani = page.getByPlaceholder("Veri seti ara");
     this.kayitBulunamadiMesaji = page.getByText(KAYIT_BULUNAMADI);
@@ -68,30 +68,30 @@ public class OpenDataPublishPage extends BasePage {
   // =====================================================================
 
   /** Veri Seti Yönetimi sekmesine geçer. */
-  public void clickPublishTab() {
-    publishTab.click();
+  public void veriSetiYonetimiSekmesineGecme() {
+    veriSetiYonetimiSekmesi.click();
   }
 
   /** Veri seti adının tam eşleştiği satır. */
-  public Locator getDataSetRow(String dataSetName) {
+  public Locator veriSetiSatiri(String veriSetiAdi) {
     return page.locator("[role='row']")
         .filter(
             new Locator.FilterOptions()
                 .setHas(
                     page.locator("[role='gridcell'][data-field='name']")
-                        .getByText(dataSetName, new Locator.GetByTextOptions().setExact(true))));
+                        .getByText(veriSetiAdi, new Locator.GetByTextOptions().setExact(true))));
   }
 
   /**
    * Arama alanına veri seti adını yazar ve sonucun (eşleşen satır veya "Kayıt bulunamadı")
    * gelmesini bekler.
    */
-  public void searchDataSet(String dataSetName) {
+  public void veriSetiArama(String veriSetiAdi) {
 
-    aramaAlani.fill(dataSetName);
+    aramaAlani.fill(veriSetiAdi);
 
     try {
-      getDataSetRow(dataSetName)
+      veriSetiSatiri(veriSetiAdi)
           .or(kayitBulunamadiMesaji)
           .first()
           .waitFor(new Locator.WaitForOptions().setTimeout(ARAMA_SONUCU_TIMEOUT_MS));
@@ -150,32 +150,32 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Arama alanı veri seti adını içeriyor ve tabloda tam eşleşen satır varsa true. */
-  public boolean isDataSetNameMatching(String dataSetName) {
+  public boolean aramaSonucuEslesiyorMu(String veriSetiAdi) {
 
     String aramaDegeri = aramaAlani.inputValue().trim();
 
-    if (!dataSetName.equals(aramaDegeri)) {
+    if (!veriSetiAdi.equals(aramaDegeri)) {
       ReportManager.warn(
-          "Arama alanı eşleşmiyor. Beklenen: " + dataSetName + " | Gerçek: " + aramaDegeri);
+          "Arama alanı eşleşmiyor. Beklenen: " + veriSetiAdi + " | Gerçek: " + aramaDegeri);
       return false;
     }
 
-    return gorunurMu(getDataSetRow(dataSetName), SATIR_TIMEOUT_MS);
+    return gorunurMu(veriSetiSatiri(veriSetiAdi), SATIR_TIMEOUT_MS);
   }
 
   /**
    * Satırdaki butona tıklar ve onay penceresinin açılmasını bekler. Tablo arama sonrası yeniden
    * çizilirken yapılan tıklama boşa gidebildiği için pencere açılmazsa bir kez daha tıklanır.
    */
-  private void satirButonunaTiklaVePencereyiBekle(String dataSetName, String butonAdi) {
+  private void satirButonunaTiklaVePencereyiBekle(String veriSetiAdi, String butonAdi) {
     for (int deneme = 1; deneme <= 2; deneme++) {
-      satirButonunaTikla(dataSetName, butonAdi);
+      satirButonunaTikla(veriSetiAdi, butonAdi);
       if (gorunurMu(popup, POPUP_TIMEOUT_MS)) {
         return;
       }
-      ReportManager.warn("'" + butonAdi + "' penceresi açılmadı, tekrar deneniyor: " + dataSetName);
+      ReportManager.warn("'" + butonAdi + "' penceresi açılmadı, tekrar deneniyor: " + veriSetiAdi);
     }
-    throw new IllegalStateException("'" + butonAdi + "' penceresi açılmadı: " + dataSetName);
+    throw new IllegalStateException("'" + butonAdi + "' penceresi açılmadı: " + veriSetiAdi);
   }
 
   // =====================================================================
@@ -183,60 +183,60 @@ public class OpenDataPublishPage extends BasePage {
   // =====================================================================
 
   /** Veri setinin satırındaki Görüntüle butonuna tıklar. */
-  public void clickGoruntule(String dataSetName) {
-    satirButonunaTikla(dataSetName, "Görüntüle");
+  public void goruntuleTiklama(String veriSetiAdi) {
+    satirButonunaTikla(veriSetiAdi, "Görüntüle");
   }
 
   /** Veri setinin satırındaki KVKK Onayla butonuna tıklar. */
-  public void clickKvkkOnayla(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "KVKK Onayla");
+  public void kvkkOnaylaTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "KVKK Onayla");
   }
 
   /** Veri setinin satırındaki KVKK Reddet butonuna tıklar. */
-  public void clickKvkkReddet(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "KVKK Reddet");
+  public void kvkkReddetTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "KVKK Reddet");
   }
 
   /** Veri setinin satırındaki Yayınla butonuna tıklar. */
-  public void clickYayinla(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "Yayınla");
+  public void yayinlaTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "Yayınla");
   }
 
   /** Veri setinin satırındaki Yayını Reddet butonuna tıklar. */
-  public void clickYayinReddet(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "Yayını Reddet");
+  public void yayiniReddetTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "Yayını Reddet");
   }
 
   /** Veri setinin satırındaki Arşivle butonuna tıklar. */
-  public void clickArsivle(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "Arşivle");
+  public void arsivleTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "Arşivle");
   }
 
   /** Veri setinin satırındaki Sil butonuna tıklar. */
-  public void clickSil(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "Sil");
+  public void silTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "Sil");
   }
 
   /** Veri setinin satırındaki Güncelle butonuna tıklar. */
-  public void clickGuncelle(String dataSetName) {
-    satirButonunaTiklaVePencereyiBekle(dataSetName, "Güncelle");
+  public void guncelleTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "Güncelle");
   }
 
   /** Veri setinin satırındaki Düzenle butonuna tıklar. */
-  public void clickDuzenle(String dataSetName) {
-    satirButonunaTikla(dataSetName, "Düzenle");
+  public void duzenleTiklama(String veriSetiAdi) {
+    satirButonunaTikla(veriSetiAdi, "Düzenle");
   }
 
   /** Veri setini arar, satırın görünmesini bekler ve satırdaki butona tıklar. */
-  private void satirButonunaTikla(String dataSetName, String butonAdi) {
+  private void satirButonunaTikla(String veriSetiAdi, String butonAdi) {
 
-    searchDataSet(dataSetName);
+    veriSetiArama(veriSetiAdi);
 
-    Locator satir = getDataSetRow(dataSetName);
+    Locator satir = veriSetiSatiri(veriSetiAdi);
     if (!gorunurMu(satir, SATIR_TIMEOUT_MS)) {
       throw new IllegalStateException(
           "Veri seti listede bulunamadı: "
-              + dataSetName
+              + veriSetiAdi
               + " ('"
               + butonAdi
               + "' işlemi yapılamadı)");
@@ -249,89 +249,70 @@ public class OpenDataPublishPage extends BasePage {
   // Onay popup'ları
   // =====================================================================
 
-  /** KVKK onay penceresindeki açıklamayı doldurur. */
-  public void enterKvkkAciklama(String aciklama) {
+  /** Açık onay penceresindeki açıklama (ret nedeni) alanını doldurur. */
+  public void popupAciklamaGirme(String aciklama) {
     popupAciklamaInput.fill(aciklama);
   }
 
-  /** KVKK red penceresindeki açıklamayı doldurur. */
-  public void enterKvkkRedAciklama(String aciklama) {
-    popupAciklamaInput.fill(aciklama);
-  }
-
-  /** Yayınla penceresindeki açıklamayı doldurur. */
-  public void enterYayinAciklama(String aciklama) {
-    popupAciklamaInput.fill(aciklama);
-  }
-
-  /** Yayın red penceresindeki açıklamayı doldurur. */
-  public void enterYayinRedAciklama(String aciklama) {
-    popupAciklamaInput.fill(aciklama);
-  }
-
-  /** Arşivle penceresindeki açıklamayı doldurur. */
-  public void enterArsivAciklama(String aciklama) {
-    popupAciklamaInput.fill(aciklama);
+  /** Açık onay penceresindeki açıklama (ret nedeni) alanının değeri. */
+  public String popupAciklamaAlma() {
+    return popupAciklamaInput.inputValue();
   }
 
   /** KVKK onay penceresinde Onayla'ya tıklar. */
-  public void confirmKvkkOnay() {
+  public void popupOnaylaTiklama() {
     popupButonunaTikla("Onayla");
   }
 
-  /** KVKK red penceresinde Reddet'e tıklar. */
-  public void confirmKvkkRed() {
+  /** KVKK red ve yayın red pencerelerinde Reddet'e tıklar. */
+  public void popupReddetTiklama() {
     popupButonunaTikla("Reddet");
   }
 
   /** Yayınla penceresinde Yayınla'ya tıklar. */
-  public void confirmYayinla() {
+  public void popupYayinlaTiklama() {
     popupButonunaTikla("Yayınla");
   }
 
-  /** Yayın red penceresinde Reddet'e tıklar. */
-  public void confirmYayinRed() {
-    popupButonunaTikla("Reddet");
-  }
-
   /** Arşivle penceresinde Arşivle'ye tıklar. */
-  public void confirmArsivle() {
+  public void popupArsivleTiklama() {
     popupButonunaTikla("Arşivle");
   }
 
   /** Sil penceresinde Sil'e tıklar. */
-  public void confirmSil() {
+  public void popupSilTiklama() {
     popupButonunaTikla("Sil");
   }
 
   /** Güncelle penceresinde Güncelle'ye tıklar. */
-  public void confirmGuncelle() {
+  public void popupGuncelleTiklama() {
     popupButonunaTikla("Güncelle");
   }
 
   /** Düzenleme sonrası çıkan pencerede Onaya Gönder'e tıklar. */
-  public void confirmDegisiklikOnayaGonder() {
+  public void popupOnayaGonderTiklama() {
     popupButonunaTikla("Onaya Gönder");
   }
 
-  /** KVKK onay penceresini İptal ile kapatır. */
-  public void cancelKvkkOnay() {
+  /** Açık pencereyi İptal ile kapatır. */
+  public void popupIptalTiklama() {
     popupButonunaTikla("İptal");
   }
 
-  /** KVKK red penceresini İptal ile kapatır. */
-  public void cancelKvkkRed() {
-    popupButonunaTikla("İptal");
+  /** Ret penceresinde "Ret nedeni zorunludur." uyarısı görünüyorsa true döner. */
+  public boolean retNedeniZorunluMesajiVarMi() {
+    return gorunurMu(
+        popup.getByText("Ret nedeni zorunludur.", new Locator.GetByTextOptions().setExact(true)),
+        POPUP_TIMEOUT_MS);
   }
 
-  /** Arşivle penceresini İptal ile kapatır. */
-  public void cancelArsivle() {
-    popupButonunaTikla("İptal");
-  }
-
-  /** Sil penceresini İptal ile kapatır. */
-  public void cancelSil() {
-    popupButonunaTikla("İptal");
+  /**
+   * Onay penceresi açık kaldıysa true döner. İşlem tamamlansaydı pencere kapanacağı için istek ve
+   * kapanma animasyonu kadar kısa süre beklenir.
+   */
+  public boolean popupAcikKaldiMi() {
+    page.waitForTimeout(2_000);
+    return popup.isVisible();
   }
 
   /** Popup içindeki butona tıklar; arka plandaki aynı adlı satır butonlarıyla karışmaz. */
@@ -344,14 +325,6 @@ public class OpenDataPublishPage extends BasePage {
   // =====================================================================
   // Düzenleme ekranı
   // =====================================================================
-
-  /** Adı verilen açılır listeden seçeneği seçer. */
-  public void selectDropdown(String dropdownName, String option) {
-    page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(dropdownName)).click();
-    page.locator("li[role='option']")
-        .filter(new Locator.FilterOptions().setHasText(option))
-        .click();
-  }
 
   /**
    * Düzenleme ekranındaki açılır listede mevcut değerden farklı bir seçenek seçer ve seçilen metni
@@ -379,24 +352,24 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Düzenleme ekranındaki açıklamayı doldurur. */
-  public void enterDuzenlemeAciklama(String aciklama) {
+  public void duzenlemeAciklamasiGirme(String aciklama) {
     page.locator("textarea[name='description']").fill(aciklama);
   }
 
   /** Düzenleme ekranında Kaydet'e tıklar. */
-  public void clickDuzenlemeKaydet() {
+  public void duzenlemeKaydetTiklama() {
     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Kaydet")).click();
   }
 
   /** Düzenleme ekranındaki "Onaya Gönder" butonu (onay popup'ını açar). */
-  public void clickDegisiklikOnayaGonder() {
+  public void onayaGonderTiklama() {
     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Onaya Gönder"))
         .first()
         .click();
   }
 
   /** Detay ekranında Geri Dön'e tıklar. */
-  public void clickGeriDon() {
+  public void geriDonTiklama() {
     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Geri Dön")).click();
   }
 
@@ -405,11 +378,11 @@ public class OpenDataPublishPage extends BasePage {
   // =====================================================================
 
   /** Veri seti detay ekranı ("Genel Bilgi" sekmesi ve veri seti adı) açıldıysa true döner. */
-  public boolean detayEkraniAcikMi(String dataSetName) {
+  public boolean detayEkraniAcikMi(String veriSetiAdi) {
     Locator genelBilgi =
         page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Genel Bilgi"));
-    Locator veriSetiAdi = page.getByText(dataSetName, new Page.GetByTextOptions().setExact(true));
-    return gorunurMu(genelBilgi) && gorunurMu(veriSetiAdi);
+    Locator baslik = page.getByText(veriSetiAdi, new Page.GetByTextOptions().setExact(true));
+    return gorunurMu(genelBilgi) && gorunurMu(baslik);
   }
 
   /** Detay ekranında etiketi verilen alan (ör. "Kategori") görünüyorsa true döner. */
@@ -432,9 +405,9 @@ public class OpenDataPublishPage extends BasePage {
   // =====================================================================
 
   /** Veri setinin statüsü beklenen değere ulaşırsa true; süre dolarsa false döner. */
-  public boolean durumaGectiMi(String dataSetName, String beklenenDurum) {
+  public boolean durumaGectiMi(String veriSetiAdi, String beklenenDurum) {
     return listedeBekle(
-        dataSetName,
+        veriSetiAdi,
         "state",
         Locator::innerText,
         beklenenDurum::equals,
@@ -444,9 +417,9 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Veri setinin portal aktarım durumu beklenen değere ulaşırsa true döner (ör. "Aktarıldı"). */
-  public boolean portalDurumunaGectiMi(String dataSetName, String beklenenDurum) {
+  public boolean portalDurumunaGectiMi(String veriSetiAdi, String beklenenDurum) {
     return listedeBekle(
-        dataSetName,
+        veriSetiAdi,
         "ckanSyncStatus",
         Locator::innerText,
         beklenenDurum::equals,
@@ -456,9 +429,9 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Veri setinin versiyonu beklenen numaraya ulaşırsa true döner. */
-  public boolean versiyonaGectiMi(String dataSetName, int beklenenVersiyon) {
+  public boolean versiyonaGectiMi(String veriSetiAdi, int beklenenVersiyon) {
     return listedeBekle(
-        dataSetName,
+        veriSetiAdi,
         "currentVersionNo",
         hucre -> hucre.getAttribute("title"),
         versiyon ->
@@ -470,12 +443,12 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Veri setini arar ve listedeki güncel versiyon numarasını döndürür. */
-  public String getCurrentVersion(String dataSetName) {
+  public String guncelVersiyonAlma(String veriSetiAdi) {
 
-    searchDataSet(dataSetName);
+    veriSetiArama(veriSetiAdi);
 
     Locator versiyonHucresi =
-        getDataSetRow(dataSetName).locator("[role='gridcell'][data-field='currentVersionNo']");
+        veriSetiSatiri(veriSetiAdi).locator("[role='gridcell'][data-field='currentVersionNo']");
     String versiyon = versiyonHucresi.getAttribute("title");
 
     ReportManager.info("Veri seti versiyonu okundu: " + versiyon);
@@ -487,9 +460,9 @@ public class OpenDataPublishPage extends BasePage {
    * Arşivleme gibi işlemlerden sonra statü değişip Sil butonu gelene kadar beklemek için
    * kullanılır.
    */
-  public boolean silinebilirMi(String dataSetName, int timeoutMs) {
+  public boolean silinebilirMi(String veriSetiAdi, int timeoutMs) {
     return listedeBekle(
-        dataSetName,
+        veriSetiAdi,
         "actions",
         hucre -> silButonuVarMi(hucre) ? "Sil var" : "Sil yok",
         "Sil var"::equals,
@@ -507,17 +480,17 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Silinen veri seti listeden kalkarsa ("Kayıt bulunamadı") true; süre dolarsa false döner. */
-  public boolean listedenKalktiMi(String dataSetName) {
+  public boolean listedenKalktiMi(String veriSetiAdi) {
 
-    ReportManager.info("Veri setinin listeden kalkması bekleniyor: " + dataSetName);
+    ReportManager.info("Veri setinin listeden kalkması bekleniyor: " + veriSetiAdi);
 
     long bitis = System.currentTimeMillis() + SILINME_TIMEOUT_MS;
 
     while (System.currentTimeMillis() < bitis) {
-      listeyiYenileVeAra(dataSetName);
+      listeyiYenileVeAra(veriSetiAdi);
 
       if (gorunurMu(kayitBulunamadiMesaji, 3_000)) {
-        ReportManager.info("Veri seti listeden kalktı: " + dataSetName);
+        ReportManager.info("Veri seti listeden kalktı: " + veriSetiAdi);
         return true;
       }
 
@@ -525,7 +498,7 @@ public class OpenDataPublishPage extends BasePage {
     }
 
     ReportManager.warn(
-        "Veri seti " + SILINME_TIMEOUT_MS / 1000 + " sn içinde listeden kalkmadı: " + dataSetName);
+        "Veri seti " + SILINME_TIMEOUT_MS / 1000 + " sn içinde listeden kalkmadı: " + veriSetiAdi);
     return false;
   }
 
@@ -537,7 +510,7 @@ public class OpenDataPublishPage extends BasePage {
    * diğer testleri yavaşlatır.
    */
   private boolean listedeBekle(
-      String dataSetName,
+      String veriSetiAdi,
       String sutun,
       Function<Locator, String> degerOku,
       Predicate<String> kosul,
@@ -545,24 +518,24 @@ public class OpenDataPublishPage extends BasePage {
       int timeoutMs,
       int yenilemeAraligiMs) {
 
-    ReportManager.info("Bekleniyor | " + dataSetName + " | " + beklenenAciklama);
+    ReportManager.info("Bekleniyor | " + veriSetiAdi + " | " + beklenenAciklama);
 
     long bitis = System.currentTimeMillis() + timeoutMs;
     String sonDeger = "veri seti listede bulunamadı";
 
     while (System.currentTimeMillis() < bitis) {
 
-      listeyiYenileVeAra(dataSetName);
+      listeyiYenileVeAra(veriSetiAdi);
 
       Locator hucre =
-          getDataSetRow(dataSetName).locator("[role='gridcell'][data-field='" + sutun + "']");
+          veriSetiSatiri(veriSetiAdi).locator("[role='gridcell'][data-field='" + sutun + "']");
 
       if (hucre.count() > 0) {
         String deger = degerOku.apply(hucre.first());
         sonDeger = deger == null ? "boş" : deger.trim();
 
         if (kosul.test(sonDeger)) {
-          ReportManager.info("Doğrulandı | " + dataSetName + " | " + beklenenAciklama);
+          ReportManager.info("Doğrulandı | " + veriSetiAdi + " | " + beklenenAciklama);
           return true;
         }
       }
@@ -574,7 +547,7 @@ public class OpenDataPublishPage extends BasePage {
         "Beklenen değere "
             + timeoutMs / 1000
             + " sn içinde ulaşılamadı | "
-            + dataSetName
+            + veriSetiAdi
             + " | Beklenen: "
             + beklenenAciklama
             + " | Son görülen: "
@@ -583,10 +556,10 @@ public class OpenDataPublishPage extends BasePage {
   }
 
   /** Sayfayı yenileyip sekmeye döner ve veri setini tekrar arar. */
-  private void listeyiYenileVeAra(String dataSetName) {
+  private void listeyiYenileVeAra(String veriSetiAdi) {
     page.reload();
-    clickPublishTab();
-    searchDataSet(dataSetName);
+    veriSetiYonetimiSekmesineGecme();
+    veriSetiArama(veriSetiAdi);
   }
 
   /**

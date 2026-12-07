@@ -59,7 +59,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_kvkk_onay");
 
-    ctx.publishFlow().approveKvkk(veriSeti);
+    ctx.publishFlow().kvkkOnayiVerme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayın Onayında");
 
     ReportManager.pass("KVKK onayı sonrası veri seti Yayın Onayında: " + veriSeti);
@@ -72,7 +72,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_kvkk_red");
 
-    ctx.publishFlow().rejectKvkk(veriSeti);
+    ctx.publishFlow().kvkkReddetme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Düzenleme Bekliyor");
 
     ReportManager.pass("KVKK reddi sonrası veri seti Düzenleme Bekliyor: " + veriSeti);
@@ -87,13 +87,26 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_kvkk_duzenleme");
 
-    ctx.publishFlow().rejectKvkk(veriSeti);
+    ctx.publishFlow().kvkkReddetme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Düzenleme Bekliyor");
 
-    ctx.publishFlow().editKvkkPendingDataSet(veriSeti);
+    ctx.publishFlow().kvkkRedSonrasiDuzenleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "KVKK Onayında");
 
     ReportManager.pass("Düzenleme sonrası veri seti tekrar KVKK Onayında: " + veriSeti);
+  }
+
+  /** Ret nedeni girilmeden KVKK reddinin tamamlanmadığını ve durumun korunduğunu doğrular. */
+  @Test
+  public void kvkkRedRetNedeniZorunlu() {
+
+    TestContext ctx = testHazirligi();
+    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_kvkk_red_bos");
+
+    ctx.publishFlow().kvkkRedPenceresiniAcma(veriSeti);
+    retNedeniBosReddetmeDenemesi(ctx, veriSeti, "KVKK Onayında");
+
+    ReportManager.pass("Ret nedeni boşken KVKK reddi tamamlanmadı: " + veriSeti);
   }
 
   // =====================================================================
@@ -111,7 +124,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayinlama");
     yayinOnayinaKadarGetirme(ctx, veriSeti);
 
-    ctx.publishFlow().publishDataSet(veriSeti);
+    ctx.publishFlow().veriSetiYayinlama(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayında");
     portalAktarimiDogrulama(ctx, veriSeti);
     Assert.assertTrue(
@@ -129,10 +142,24 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_red");
     yayinOnayinaKadarGetirme(ctx, veriSeti);
 
-    ctx.publishFlow().rejectPublication(veriSeti);
+    ctx.publishFlow().yayiniReddetme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Düzenleme Bekliyor");
 
     ReportManager.pass("Yayın reddi sonrası veri seti Düzenleme Bekliyor: " + veriSeti);
+  }
+
+  /** Ret nedeni girilmeden yayın reddinin tamamlanmadığını ve durumun korunduğunu doğrular. */
+  @Test
+  public void yayinRedRetNedeniZorunlu() {
+
+    TestContext ctx = testHazirligi();
+    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_red_bos");
+    yayinOnayinaKadarGetirme(ctx, veriSeti);
+
+    ctx.publishFlow().yayinRedPenceresiniAcma(veriSeti);
+    retNedeniBosReddetmeDenemesi(ctx, veriSeti, "Yayın Onayında");
+
+    ReportManager.pass("Ret nedeni boşken yayın reddi tamamlanmadı: " + veriSeti);
   }
 
   /**
@@ -145,10 +172,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_duzenleme");
     yayinOnayinaKadarGetirme(ctx, veriSeti);
 
-    ctx.publishFlow().rejectPublication(veriSeti);
+    ctx.publishFlow().yayiniReddetme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Düzenleme Bekliyor");
 
-    ctx.publishFlow().editPublicationPendingDataSet(veriSeti);
+    ctx.publishFlow().yayinRedSonrasiDuzenleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "KVKK Onayında");
 
     ReportManager.pass(
@@ -167,10 +194,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
     yayinaKadarGetirme(ctx, veriSeti);
 
     int eskiVersiyon =
-        Integer.parseInt(ctx.publishPage().getCurrentVersion(veriSeti).replace("v", "").trim());
+        Integer.parseInt(ctx.publishPage().guncelVersiyonAlma(veriSeti).replace("v", "").trim());
     int yeniVersiyon = eskiVersiyon + 1;
 
-    ctx.publishFlow().manuallyUpdateDataSet(veriSeti);
+    ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
     Assert.assertTrue(
         ctx.publishPage().versiyonaGectiMi(veriSeti, yeniVersiyon),
         veriSeti + " manuel güncelleme sonrası v" + yeniVersiyon + " olmadı.");
@@ -195,7 +222,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_arsivleme");
     yayinaKadarGetirme(ctx, veriSeti);
 
-    ctx.publishFlow().archiveDataSet(veriSeti);
+    ctx.publishFlow().veriSetiArsivleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Arşivlendi");
     Assert.assertTrue(
         PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
@@ -211,7 +238,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_oncesi_silme");
 
-    ctx.publishFlow().deleteBeforePublication(veriSeti);
+    ctx.publishFlow().yayinOncesiSilme(veriSeti);
     Assert.assertTrue(
         ctx.publishPage().listedenKalktiMi(veriSeti),
         "Silinen veri seti listeden kalkmadı: " + veriSeti);
@@ -231,10 +258,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
     yayinaKadarGetirme(ctx, veriSeti);
 
     // Yayındaki veri seti doğrudan silinemez; önce arşivlenir.
-    ctx.publishFlow().archiveDataSet(veriSeti);
+    ctx.publishFlow().veriSetiArsivleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Arşivlendi");
 
-    ctx.publishFlow().deleteAfterPublication(veriSeti);
+    ctx.publishFlow().yayinSonrasiSilme(veriSeti);
     Assert.assertTrue(
         ctx.publishPage().listedenKalktiMi(veriSeti),
         "Silinen veri seti listeden kalkmadı: " + veriSeti);
@@ -259,7 +286,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_goruntuleme");
 
-    ctx.publishFlow().viewDataSet(veriSeti);
+    ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
     Assert.assertTrue(
         ctx.publishPage().detayEkraniAcikMi(veriSeti),
         "Veri seti detay ekranı açılmadı: " + veriSeti);
@@ -269,7 +296,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
           "Detay ekranında '" + alan + "' alanı görüntülenmedi.");
     }
 
-    ctx.publishPage().clickGeriDon();
+    ctx.publishPage().geriDonTiklama();
     Assert.assertTrue(
         ctx.publishPage().veriSetiYonetimiAcikMi(), "Veri Seti Yönetimi ekranına dönülemedi.");
 
@@ -283,10 +310,10 @@ public class OpenDataPublishTest extends AvpBaseTest {
     TestContext ctx = testHazirligi();
     String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_arama");
 
-    ctx.publishFlow().searchDataSet(veriSeti);
+    ctx.publishFlow().veriSetiAramaYapma(veriSeti);
 
     Assert.assertTrue(
-        ctx.publishPage().isDataSetNameMatching(veriSeti),
+        ctx.publishPage().aramaSonucuEslesiyorMu(veriSeti),
         "Aranan veri seti listede bulunamadı: " + veriSeti);
 
     ReportManager.pass("Aranan veri seti listede bulundu: " + veriSeti);
@@ -324,16 +351,41 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
   /** KVKK onayı verir ve Yayın Onayında durumunu doğrular. */
   private void yayinOnayinaKadarGetirme(TestContext ctx, String veriSeti) {
-    ctx.publishFlow().approveKvkk(veriSeti);
+    ctx.publishFlow().kvkkOnayiVerme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayın Onayında");
   }
 
   /** KVKK onayı verip yayınlar; Yayında durumunu ve portala aktarımı doğrular. */
   private void yayinaKadarGetirme(TestContext ctx, String veriSeti) {
     yayinOnayinaKadarGetirme(ctx, veriSeti);
-    ctx.publishFlow().publishDataSet(veriSeti);
+    ctx.publishFlow().veriSetiYayinlama(veriSeti);
     durumDogrulama(ctx, veriSeti, "Yayında");
     portalAktarimiDogrulama(ctx, veriSeti);
+  }
+
+  /**
+   * Açık ret penceresinde ret nedeni boşken Reddet'e basar; zorunlu alan uyarısının çıktığını,
+   * pencerenin açık kaldığını ve pencere kapatılınca durumun değişmediğini doğrular.
+   */
+  private void retNedeniBosReddetmeDenemesi(TestContext ctx, String veriSeti, String durum) {
+
+    OpenDataPublishPage publishPage = ctx.publishPage();
+
+    Assert.assertEquals(
+        publishPage.popupAciklamaAlma(), "", "Ön koşul: Ret Nedeni alanı boş gelmedi.");
+
+    ReportManager.step("Ret Nedeni boşken Reddet'e basılıyor.");
+    publishPage.popupReddetTiklama();
+
+    Assert.assertTrue(
+        publishPage.retNedeniZorunluMesajiVarMi(),
+        "Ret Nedeni boşken 'Ret nedeni zorunludur.' uyarısı görüntülenmedi.");
+    Assert.assertTrue(
+        publishPage.popupAcikKaldiMi(),
+        "Ret Nedeni boşken ret işlemi tamamlandı, pencere kapandı.");
+
+    publishPage.popupIptalTiklama();
+    durumDogrulama(ctx, veriSeti, durum);
   }
 
   /** Veri setinin beklenen statüye geçtiğini doğrular; son görülen değer logdadır. */

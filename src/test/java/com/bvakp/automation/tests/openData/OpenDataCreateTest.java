@@ -754,7 +754,7 @@ public class OpenDataCreateTest extends AvpBaseTest {
             + " durumunda görünmüyor: "
             + veriSetiAdi);
 
-    publishPage.clickGoruntule(veriSetiAdi);
+    publishPage.goruntuleTiklama(veriSetiAdi);
     Assert.assertTrue(
         publishPage.detayEkraniAcikMi(veriSetiAdi), "Taslağın detay ekranı açılmadı.");
     Assert.assertTrue(
