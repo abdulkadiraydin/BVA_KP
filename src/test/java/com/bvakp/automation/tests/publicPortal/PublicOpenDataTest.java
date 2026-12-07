@@ -20,11 +20,17 @@ import com.bvakp.automation.reporting.ReportManager;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 
 /**
  * Kapalı portalda yayınlanan veri setinin kamuya açık portalda (UI ve API) doğru göründüğünü
@@ -37,6 +43,12 @@ import org.testng.asserts.SoftAssert;
 public class PublicOpenDataTest extends AvpBaseTest {
 
   private static final int PORTAL_INDEKS_BEKLEME_SN = 240;
+
+  /** CKAN datastore_search'te limit verilmezse dönen kayıt sayısı. */
+  private static final int VARSAYILAN_LIMIT = 100;
+
+  /** Sayfalama testinde bir istekte alınan kayıt sayısı. */
+  private static final int SAYFA_BOYU = 50;
 
   /** Portaldaki toplam kayıt sayısı; API'den bütün kayıtları almak için kullanılır. */
   private int portalKayitSayisi;
@@ -219,8 +231,9 @@ public class PublicOpenDataTest extends AvpBaseTest {
   }
 
   /**
-   * İndirme linklerinin yayın formatlarıyla aynı olduğunu ve her birinin dolu dosya döndürdüğünü
-   * doğrular.
+   * İndirme linklerinin yayın formatlarıyla aynı olduğunu, yayından çıkarılan formatın olmadığını
+   * ve her dosyanın makinece okunabilir olduğunu doğrular (CSV başlığı, JSON maskesi, XML
+   * ayrıştırma).
    */
   @Test
   public void indirmeLinkleriCalisir() {
@@ -254,6 +267,9 @@ public class PublicOpenDataTest extends AvpBaseTest {
           }
           if ("JSON".equals(format) && yanit.basariliMi()) {
             jsonMaskeKontrolu(yanit.govde(), soft);
+          }
+          if ("XML".equals(format) && yanit.basariliMi()) {
+            xmlKontrolu(yanit.govde(), soft);
           }
         });
     soft.assertAll();
@@ -317,6 +333,66 @@ public class PublicOpenDataTest extends AvpBaseTest {
     soft.assertAll();
 
     ReportManager.pass("Kayıt sayıları tutarlı: " + apiToplam);
+  }
+
+  /** Detay sayfasındaki API bağlantısının veri setinin kaynak API bölümünü açtığını doğrular. */
+  @Test
+  public void apiBaglantisiApiBolumunuAcar() {
+    TestContext ctx = detaySayfasiAcikHazirlik();
+
+    ReportManager.step("'API ile kullanın' bağlantısına tıklanıyor.");
+    ctx.veriSetiPage().apiBaglantisinaTiklama();
+
+    Assert.assertTrue(
+        ctx.kaynakPage().kaynakSayfasiGoruntulendiMi(tanim.ad()), "Kaynak sayfası açılmadı.");
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(page().url().endsWith("#api"), "API bölümüne gidilmedi: " + page().url());
+    soft.assertEquals(ctx.kaynakPage().apiKaynakIdOkuma(), kaynakId, "API resource_id");
+    soft.assertTrue(
+        ctx.kaynakPage().apiAdresiOkuma().endsWith("/api/3/action/datastore_search"),
+        "API adresi beklenen uç nokta değil: " + ctx.kaynakPage().apiAdresiOkuma());
+    soft.assertAll();
+
+    ReportManager.pass("API bağlantısı veri setinin API bölümünü açıyor.");
+  }
+
+  /**
+   * Önizleme tablosunun sayfalara bölündüğünü, sayfa sayısının kayıt sayısıyla tutarlı olduğunu ve
+   * ikinci sayfanın sonraki kayıtları gösterdiğini doğrular.
+   */
+  @Test
+  public void onizlemeSayfalamaCalisir() {
+    TestContext ctx = kaynakSayfasiAcikHazirlik();
+    PublicPortalResourcePage kaynak = ctx.kaynakPage();
+
+    int sayfaBoyu = kaynak.onizlemeSatirSayisi();
+    int sonSayfa = kaynak.onizlemeSonSayfaNo();
+    ReportManager.info(
+        "Önizleme | Sayfa boyu: "
+            + sayfaBoyu
+            + " | Son sayfa: "
+            + sonSayfa
+            + " | Toplam kayıt: "
+            + portalKayitSayisi);
+    Assert.assertTrue(
+        sayfaBoyu > 0 && sayfaBoyu < portalKayitSayisi,
+        "Ön koşul: kayıtlar tek sayfaya sığıyor ya da tablo boş (sayfa boyu " + sayfaBoyu + ").");
+
+    ReportManager.step("Önizlemede 2. sayfaya geçiliyor.");
+    kaynak.onizlemeSayfasinaGecme(2);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+        sonSayfa,
+        (portalKayitSayisi + sayfaBoyu - 1) / sayfaBoyu,
+        "Sayfa sayısı kayıt sayısıyla tutarlı değil.");
+    soft.assertEquals(
+        kaynak.onizlemeIlkSatirNo(),
+        String.valueOf(sayfaBoyu + 1),
+        "2. sayfa sonraki kayıtlarla başlamıyor.");
+    soft.assertAll();
+
+    ReportManager.pass("Önizleme " + sonSayfa + " sayfaya bölünüyor ve sayfa geçişi çalışıyor.");
   }
 
   // ------------------------------------------------------------------
@@ -413,6 +489,182 @@ public class PublicOpenDataTest extends AvpBaseTest {
   }
 
   /**
+   * datastore_search'te limit, offset, sıralama ve filtre parametrelerinin uygulandığını doğrular.
+   */
+  @ApiTesti
+  @Test
+  public void apiSorguParametreleriCalisir() throws JsonProcessingException {
+    PublicPortalApi api = PublicPortalApi.portaldan();
+
+    ReportManager.step("Karşılaştırma için bütün kayıtlar _id sırasıyla alınıyor.");
+    List<JsonNode> tumu =
+        kayitlar(sorgula(api, Map.of("limit", portalKayitSayisi, "sort", "_id asc")));
+    List<Integer> tumIdler = tumu.stream().map(kayit -> kayit.path("_id").asInt()).toList();
+    Assert.assertEquals(tumu.size(), portalKayitSayisi, "Ön koşul: bütün kayıtlar alınamadı.");
+
+    SoftAssert soft = new SoftAssert();
+
+    ReportManager.step("limit=5");
+    ApiYanit limitli = sorgula(api, Map.of("limit", 5, "sort", "_id asc"));
+    soft.assertEquals(kayitlar(limitli).size(), 5, "limit=5 kayıt sayısı");
+    soft.assertEquals(
+        limitli.alan("/result/total").asInt(), portalKayitSayisi, "limit toplamı değiştirmemeli");
+
+    ReportManager.step("offset=5, limit=5");
+    soft.assertEquals(
+        idler(sorgula(api, Map.of("limit", 5, "offset", 5, "sort", "_id asc"))),
+        tumIdler.subList(5, 10),
+        "offset=5 sonraki 5 kaydı getirmedi.");
+
+    ReportManager.step("sort=_id desc");
+    List<Integer> sonBes = new ArrayList<>(tumIdler.subList(tumIdler.size() - 5, tumIdler.size()));
+    Collections.reverse(sonBes);
+    soft.assertEquals(
+        idler(sorgula(api, Map.of("limit", 5, "sort", "_id desc"))),
+        sonBes,
+        "Azalan sıralama son kayıtlarla başlamadı.");
+
+    // Filtre için ilk kaydın maskesiz ve dolu ilk kolonu kullanılır.
+    JsonNode ilkKayit = tumu.get(0);
+    String kolon =
+        tanim.kolonAdlari().stream()
+            .filter(ad -> !tanim.maskelenenKolonlar().contains(ad))
+            .filter(ad -> !ilkKayit.path(ad).isNull() && !ilkKayit.path(ad).asText().isBlank())
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Filtre için dolu kolon bulunamadı."));
+    String deger = ilkKayit.path(kolon).asText();
+    long beklenen = tumu.stream().filter(kayit -> deger.equals(kayit.path(kolon).asText())).count();
+
+    ReportManager.step("filters={" + kolon + ": " + deger + "} | Beklenen: " + beklenen);
+    String filtre = new ObjectMapper().writeValueAsString(Map.of(kolon, deger));
+    ApiYanit filtreli = sorgula(api, Map.of("limit", portalKayitSayisi, "filters", filtre));
+    soft.assertEquals(filtreli.alan("/result/total").asLong(), beklenen, "Filtre toplamı");
+    soft.assertTrue(
+        kayitlar(filtreli).stream().allMatch(kayit -> deger.equals(kayit.path(kolon).asText())),
+        "Filtre sonucunda başka değer taşıyan kayıt var.");
+    soft.assertAll();
+
+    ReportManager.pass("limit, offset, sort ve filters parametreleri uygulanıyor.");
+  }
+
+  /** offset/limit ile sayfa sayfa alınan kayıtların eksiksiz ve tekrarsız olduğunu doğrular. */
+  @ApiTesti
+  @Test
+  public void apiSayfalamaEksiksizdir() {
+    PublicPortalApi api = PublicPortalApi.portaldan();
+
+    ReportManager.step("Kayıtlar " + SAYFA_BOYU + "'şer alınıyor.");
+    Set<Integer> idler = new LinkedHashSet<>();
+    int tekrar = 0;
+    int istek = 0;
+    for (int offset = 0; offset < portalKayitSayisi; offset += SAYFA_BOYU) {
+      istek++;
+      for (int id :
+          idler(sorgula(api, Map.of("limit", SAYFA_BOYU, "offset", offset, "sort", "_id asc")))) {
+        if (!idler.add(id)) {
+          tekrar++;
+        }
+      }
+    }
+    ReportManager.info(istek + " istekte " + idler.size() + " kayıt alındı.");
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+        idler.size(), portalKayitSayisi, "Sayfalarla alınan kayıt sayısı (veri kaybı)");
+    soft.assertEquals(tekrar, 0, "Sayfalar arasında tekrar eden kayıt sayısı");
+    soft.assertTrue(
+        kayitlar(sorgula(api, Map.of("limit", SAYFA_BOYU, "offset", portalKayitSayisi))).isEmpty(),
+        "Son kayıttan sonraki sayfa boş değil.");
+    soft.assertAll();
+
+    ReportManager.pass(
+        "Sayfalama eksiksiz ve tekrarsız: " + idler.size() + " kayıt, " + istek + " istek.");
+  }
+
+  /** limit verilmediğinde varsayılan limitin (100) uygulandığını doğrular. */
+  @ApiTesti
+  @Test
+  public void apiVarsayilanLimitUygulanir() {
+    PublicPortalApi api = PublicPortalApi.portaldan();
+
+    ReportManager.step("limit parametresi olmadan istek gönderiliyor.");
+    ApiYanit yanit = api.datastoreSorgula(Map.of("resource_id", kaynakId));
+    Assert.assertTrue(PublicPortalApi.apiBasariliMi(yanit), "datastore_search başarısız.");
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+        kayitlar(yanit).size(),
+        Math.min(VARSAYILAN_LIMIT, portalKayitSayisi),
+        "Dönen kayıt sayısı");
+    soft.assertEquals(yanit.alan("/result/total").asInt(), portalKayitSayisi, "Toplam kayıt");
+    soft.assertAll();
+
+    ReportManager.pass("Varsayılan limit uygulanıyor: " + kayitlar(yanit).size() + " kayıt.");
+  }
+
+  /**
+   * API'nin yazma işlemlerini (güncelleme, silme, paket güncelleme) reddettiğini ve kayıtların
+   * değişmediğini doğrular. Denemeler kabul edilse bile veriyi bozmayacak şekilde seçilmiştir.
+   */
+  @ApiTesti
+  @Test
+  public void apiYazmaIslemleriReddedilir() {
+    PublicPortalApi api = PublicPortalApi.portaldan();
+
+    Map<String, Object> denemeler = new LinkedHashMap<>();
+    denemeler.put(
+        "datastore_upsert",
+        Map.of("resource_id", kaynakId, "method", "update", "records", List.of(Map.of("_id", -1))));
+    denemeler.put(
+        "datastore_delete", Map.of("resource_id", kaynakId, "filters", Map.of("_id", -1)));
+    denemeler.put("package_patch", Map.of("id", adresAdi, "notes", tanim.aciklama()));
+
+    SoftAssert soft = new SoftAssert();
+    denemeler.forEach(
+        (action, govde) -> {
+          ReportManager.step("Yazma denemesi: " + action);
+          ApiYanit yanit = api.actionPost(action, govde);
+          ReportManager.info(action + " | Durum: " + yanit.durumKodu() + " | " + yanit.kisaGovde());
+          soft.assertEquals(yanit.durumKodu(), 403, action + " HTTP durum kodu");
+          soft.assertEquals(
+              yanit.alan("/error/code").asText(),
+              "OPEN_DATA.PORTAL.ACCESS_DENIED",
+              action + " hata kodu (yetki reddi bekleniyordu)");
+        });
+
+    soft.assertEquals(
+        api.kayitlariGetir(kaynakId, 1).toplam(),
+        portalKayitSayisi,
+        "Yazma denemelerinden sonra kayıt sayısı değişti.");
+    soft.assertAll();
+
+    ReportManager.pass("API yazma işlemlerini reddediyor; yalnız okuma destekleniyor.");
+  }
+
+  /** Ortak kaynağa datastore_search; başarısızsa test durur. */
+  private ApiYanit sorgula(PublicPortalApi api, Map<String, ?> parametreler) {
+    Map<String, Object> tum = new LinkedHashMap<>(parametreler);
+    tum.put("resource_id", kaynakId);
+    ApiYanit yanit = api.datastoreSorgula(tum);
+    Assert.assertTrue(
+        PublicPortalApi.apiBasariliMi(yanit),
+        "datastore_search başarısız | " + parametreler + " | " + yanit.kisaGovde());
+    return yanit;
+  }
+
+  /** Yanıttaki kayıtlar. */
+  private static List<JsonNode> kayitlar(ApiYanit yanit) {
+    List<JsonNode> liste = new ArrayList<>();
+    yanit.alan("/result/records").forEach(liste::add);
+    return liste;
+  }
+
+  /** Yanıttaki kayıtların _id değerleri (sırayla). */
+  private static List<Integer> idler(ApiYanit yanit) {
+    return kayitlar(yanit).stream().map(kayit -> kayit.path("_id").asInt()).toList();
+  }
+
+  /**
    * Satıra en çok kolonu tutan API kaydını bulur ve farklı kolonları "kolon: önizleme | api" olarak
    * döndürür. Eşleşmeyen satırın sebebini (biçim farkı, eksik kayıt) görmek içindir.
    */
@@ -497,63 +749,35 @@ public class PublicOpenDataTest extends AvpBaseTest {
     }
   }
 
-  /** Detay sayfasındaki API bağlantısının veri setinin kaynak API bölümünü açtığını doğrular. */
-  @Test
-  public void apiBaglantisiApiBolumunuAcar() {
-    TestContext ctx = detaySayfasiAcikHazirlik();
-
-    ReportManager.step("'API ile kullanın' bağlantısına tıklanıyor.");
-    ctx.veriSetiPage().apiBaglantisinaTiklama();
-
-    Assert.assertTrue(
-        ctx.kaynakPage().kaynakSayfasiGoruntulendiMi(tanim.ad()), "Kaynak sayfası açılmadı.");
-    SoftAssert soft = new SoftAssert();
-    soft.assertTrue(page().url().endsWith("#api"), "API bölümüne gidilmedi: " + page().url());
-    soft.assertEquals(ctx.kaynakPage().apiKaynakIdOkuma(), kaynakId, "API resource_id");
-    soft.assertTrue(
-        ctx.kaynakPage().apiAdresiOkuma().endsWith("/api/3/action/datastore_search"),
-        "API adresi beklenen uç nokta değil: " + ctx.kaynakPage().apiAdresiOkuma());
-    soft.assertAll();
-
-    ReportManager.pass("API bağlantısı veri setinin API bölümünü açıyor.");
-  }
-
   /**
-   * Önizleme tablosunun sayfalara bölündüğünü, sayfa sayısının kayıt sayısıyla tutarlı olduğunu ve
-   * ikinci sayfanın sonraki kayıtları gösterdiğini doğrular.
+   * XML indirme dosyasının makinece okunabilir (geçerli biçimde) olduğunu ve kök elemanın altındaki
+   * satır sayısının portaldaki kayıt sayısıyla aynı olduğunu kontrol eder.
    */
-  @Test
-  public void onizlemeSayfalamaCalisir() {
-    TestContext ctx = kaynakSayfasiAcikHazirlik();
-    PublicPortalResourcePage kaynak = ctx.kaynakPage();
+  private void xmlKontrolu(String govde, SoftAssert soft) {
+    Element kok;
+    try {
+      DocumentBuilderFactory fabrika = DocumentBuilderFactory.newInstance();
+      // Dışarıdan gelen dosya: DTD ve dış varlıklar kapatılır (XXE koruması).
+      fabrika.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+      fabrika.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+      fabrika.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+      kok =
+          fabrika
+              .newDocumentBuilder()
+              .parse(new ByteArrayInputStream(govde.getBytes(StandardCharsets.UTF_8)))
+              .getDocumentElement();
+    } catch (Exception e) {
+      soft.fail("XML dosyası ayrıştırılamadı: " + e.getMessage());
+      return;
+    }
 
-    int sayfaBoyu = kaynak.onizlemeSatirSayisi();
-    int sonSayfa = kaynak.onizlemeSonSayfaNo();
-    ReportManager.info(
-        "Önizleme | Sayfa boyu: "
-            + sayfaBoyu
-            + " | Son sayfa: "
-            + sonSayfa
-            + " | Toplam kayıt: "
-            + portalKayitSayisi);
-    Assert.assertTrue(
-        sayfaBoyu > 0 && sayfaBoyu < portalKayitSayisi,
-        "Ön koşul: kayıtlar tek sayfaya sığıyor ya da tablo boş (sayfa boyu " + sayfaBoyu + ").");
-
-    ReportManager.step("Önizlemede 2. sayfaya geçiliyor.");
-    kaynak.onizlemeSayfasinaGecme(2);
-
-    SoftAssert soft = new SoftAssert();
-    soft.assertEquals(
-        sonSayfa,
-        (portalKayitSayisi + sayfaBoyu - 1) / sayfaBoyu,
-        "Sayfa sayısı kayıt sayısıyla tutarlı değil.");
-    soft.assertEquals(
-        kaynak.onizlemeIlkSatirNo(),
-        String.valueOf(sayfaBoyu + 1),
-        "2. sayfa sonraki kayıtlarla başlamıyor.");
-    soft.assertAll();
-
-    ReportManager.pass("Önizleme " + sonSayfa + " sayfaya bölünüyor ve sayfa geçişi çalışıyor.");
+    int satir = 0;
+    for (Node dugum = kok.getFirstChild(); dugum != null; dugum = dugum.getNextSibling()) {
+      if (dugum.getNodeType() == Node.ELEMENT_NODE) {
+        satir++;
+      }
+    }
+    ReportManager.info("XML kök: <" + kok.getTagName() + "> | Satır: " + satir);
+    soft.assertEquals(satir, portalKayitSayisi, "XML dosyasındaki satır sayısı");
   }
 }

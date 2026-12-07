@@ -76,6 +76,18 @@ public class PublicPortalApi {
     return yanit.basariliMi() && yanit.alan("/success").asBoolean(false);
   }
 
+  /**
+   * datastore_search'ü verilen parametrelerle çağırır (resource_id, filters, sort, limit, offset).
+   */
+  public ApiYanit datastoreSorgula(Map<String, ?> parametreler) {
+    return client.get(ACTION + "datastore_search", parametreler);
+  }
+
+  /** Bir action'a JSON gövdeli POST gönderir (yazma işlemi denemeleri için). */
+  public ApiYanit actionPost(String action, Object govde) {
+    return client.post(ACTION + action, govde);
+  }
+
   // =====================================================================
   // Tipli yardımcılar
   // =====================================================================

@@ -1,6 +1,7 @@
 package com.bvakp.automation.tests.publicPortal;
 
 import com.bvakp.automation.base.AvpBaseTest;
+import com.bvakp.automation.pages.publicPortal.PublicPortalApiDocPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage.SonucKarti;
 import com.bvakp.automation.reporting.ReportManager;
@@ -43,6 +44,21 @@ public class PublicPortalSearchTest extends AvpBaseTest {
           "Kategori", kart -> List.of(kart.kategori()),
           "Organizasyon", kart -> List.of(kart.organizasyon()),
           "Format", SonucKarti::formatlar);
+
+  /** API dokümantasyonunda bulunması gereken bölümler. */
+  private static final List<String> API_DOKUMAN_BOLUMLERI =
+      List.of(
+          "Temel adres",
+          "Veri sorgulama — datastore_search",
+          "Çalışan örnekler",
+          "Yanıt şeması",
+          "Tüm veriyi indirme",
+          "Kullanım sınırları",
+          "Katalog sorgulama");
+
+  /** datastore_search için belgelenmesi gereken parametreler. */
+  private static final List<String> API_PARAMETRELERI =
+      List.of("resource_id", "limit", "offset", "sort", "filters", "q");
 
   // ------------------------------------------------------------------
   // Ana sayfa kategorileri
@@ -239,5 +255,47 @@ public class PublicPortalSearchTest extends AvpBaseTest {
   private static int karakterSirasi(char karakter) {
     int yer = TURKCE_ALFABE.indexOf(karakter);
     return yer < 0 ? karakter : 1_000 + yer;
+  }
+
+  // ------------------------------------------------------------------
+  // API dokümantasyonu
+  // ------------------------------------------------------------------
+
+  /**
+   * Üst menüden API dokümantasyonunun açıldığını; temel adres, uç nokta bölümleri, parametreler ve
+   * çalışan örneklerin görüntülendiğini doğrular.
+   */
+  @Test
+  public void apiDokumantasyonuGoruntulenir() {
+    PublicPortalApiDocPage dokuman = new PublicPortalApiDocPage(page());
+
+    ReportManager.step("Üst menüden API dokümantasyonu açılıyor.");
+    dokuman.menudenAcma();
+    Assert.assertTrue(dokuman.sayfaAcikMi(), "API Dokümantasyonu sayfası açılmadı.");
+
+    ReportManager.step("Bölümler, parametreler ve örnekler kontrol ediliyor.");
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(
+        dokuman.bolumBasliklariniOkuma().containsAll(API_DOKUMAN_BOLUMLERI),
+        "Eksik bölüm var: " + dokuman.bolumBasliklariniOkuma());
+    soft.assertTrue(
+        dokuman.temelAdresOkuma().endsWith("/api/3/action/"),
+        "Temel adres beklenen biçimde değil: " + dokuman.temelAdresOkuma());
+    soft.assertTrue(
+        dokuman.sorguParametreleriniOkuma().containsAll(API_PARAMETRELERI),
+        "Eksik parametre var: " + dokuman.sorguParametreleriniOkuma());
+    List<String> ornekler = dokuman.ornekleriOkuma();
+    soft.assertFalse(ornekler.isEmpty(), "Çalışan örnek yok.");
+    soft.assertTrue(
+        ornekler.stream().allMatch(ornek -> ornek.contains("datastore_search")),
+        "datastore_search içermeyen örnek var.");
+    soft.assertAll();
+
+    ReportManager.pass(
+        "API dokümantasyonu görüntüleniyor: "
+            + ornekler.size()
+            + " örnek, "
+            + dokuman.sorguParametreleriniOkuma().size()
+            + " parametre.");
   }
 }
