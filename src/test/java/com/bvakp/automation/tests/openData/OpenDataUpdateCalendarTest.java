@@ -132,7 +132,7 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
 
       hazirVeriSeti = ctx.setupFlow().yayindaVeriSetiOlusturma("otomasyon_takvim_ortak");
 
-      ctx.publishFlow().manuallyUpdateDataSet(hazirVeriSeti);
+      ctx.publishFlow().manuelGuncellemeBaslatma(hazirVeriSeti);
 
       // Salt okunur testler, güncelleme tamamen bitmiş haliyle çalışsın.
       Assert.assertTrue(

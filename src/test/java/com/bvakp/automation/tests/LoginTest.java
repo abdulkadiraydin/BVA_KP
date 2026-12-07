@@ -4,6 +4,7 @@ import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.config.ConfigManager;
 import com.bvakp.automation.pages.LoginPage;
 import com.bvakp.automation.pages.openData.OpenDataPage;
+import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.reporting.ReportManager;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -101,8 +102,9 @@ public class LoginTest extends BaseTest {
   }
 
   /**
-   * Açık Veri Yönetimi yetkisi olmayan kullanıcının giriş yapabildiğini ama modülde kaynaklara
-   * erişemediğini (SECURITY.ACCESS_DENIED) doğrular.
+   * Açık Veri Yönetimi yetkisi olmayan kullanıcının giriş yapabildiğini ama Veri Seti Oluşturma'da
+   * kaynaklara, Veri Seti Yönetimi'nde veri setlerine erişemediğini (SECURITY.ACCESS_DENIED)
+   * doğrular.
    */
   @Test
   public void yetkisizModulErisimi() {
@@ -124,8 +126,22 @@ public class LoginTest extends BaseTest {
     soft.assertTrue(
         uyari.contains("Bu işlem için yetkiniz bulunmuyor"), "Yetki uyarısı görünmedi: " + uyari);
     soft.assertTrue(uyari.contains("SECURITY.ACCESS_DENIED"), "Hata kodu yok: " + uyari);
+
+    ReportManager.step("Veri Seti Yönetimi sekmesi açılıyor.");
+    OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
+    publishPage.veriSetiYonetimiSekmesineGecme();
+    Assert.assertTrue(
+        publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi sekmesi açılmadı.");
+
+    String yonetimUyarisi = openDataPage.yetkiHatasiOkuma();
+    soft.assertTrue(
+        yonetimUyarisi.contains("Bu işlem için yetkiniz bulunmuyor"),
+        "Veri Seti Yönetimi'nde yetki uyarısı görünmedi: " + yonetimUyarisi);
+    soft.assertTrue(
+        yonetimUyarisi.contains("SECURITY.ACCESS_DENIED"),
+        "Veri Seti Yönetimi'nde hata kodu yok: " + yonetimUyarisi);
     soft.assertAll();
 
-    ReportManager.info("YETKİSİZ ERİŞİM KONTROLÜ BAŞARILI | SECURITY.ACCESS_DENIED");
+    ReportManager.info("YETKİSİZ ERİŞİM KONTROLÜ BAŞARILI | İki sekmede SECURITY.ACCESS_DENIED");
   }
 }

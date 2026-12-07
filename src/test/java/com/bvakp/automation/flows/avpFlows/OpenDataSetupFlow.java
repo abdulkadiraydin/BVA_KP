@@ -82,12 +82,12 @@ public class OpenDataSetupFlow {
         publishPage.durumaGectiMi(veriSetiAdi, "KVKK Onayında"),
         "Ön koşul: veri seti KVKK Onayında olmadı.");
 
-    publishFlow.approveKvkk(veriSetiAdi);
+    publishFlow.kvkkOnayiVerme(veriSetiAdi);
     Assert.assertTrue(
         publishPage.durumaGectiMi(veriSetiAdi, "Yayın Onayında"),
         "Ön koşul: veri seti Yayın Onayında olmadı.");
 
-    YayinAyarlari yayinAyarlari = publishFlow.publishDataSet(veriSetiAdi);
+    YayinAyarlari yayinAyarlari = publishFlow.veriSetiYayinlama(veriSetiAdi);
     Assert.assertTrue(
         publishPage.durumaGectiMi(veriSetiAdi, "Yayında"), "Ön koşul: veri seti Yayında olmadı.");
     Assert.assertTrue(

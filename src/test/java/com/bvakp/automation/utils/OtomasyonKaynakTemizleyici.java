@@ -184,7 +184,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
         int silButonuBekleme = SIL_BUTONU_TIMEOUT_MS;
 
         if (YAYINDA.equals(satir.durum())) {
-          publishFlow.archiveDataSet(satir.ad(), PortalRol.TEMIZLIK);
+          publishFlow.veriSetiArsivleme(satir.ad(), PortalRol.TEMIZLIK);
           silButonuBekleme = ARSIV_SONRASI_TIMEOUT_MS;
         }
 
@@ -193,7 +193,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
           continue;
         }
 
-        publishFlow.deleteDataSet(satir.ad(), PortalRol.TEMIZLIK);
+        publishFlow.veriSetiSilme(satir.ad(), PortalRol.TEMIZLIK);
         sayac.sil(satir.ad());
 
       } catch (RuntimeException e) {
