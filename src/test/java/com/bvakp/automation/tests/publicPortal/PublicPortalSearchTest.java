@@ -23,7 +23,6 @@ public class PublicPortalSearchTest extends AvpBaseTest {
   /** Hiçbir veri setiyle eşleşmeyecek arama metni. */
   private static final String ESLESMEYEN_ARAMA = "qzxwvykjh";
 
-  /** Portalın ad sıralaması: Türkçe alfabe, büyük/küçük harf ayrımı yok. */
   /** Türkçe alfabe; portal başlıkları bu sırayla dizer. */
   private static final String TURKCE_ALFABE = "abcçdefgğhıijklmnoöpqrsştuüvwxyz";
 
@@ -40,25 +39,25 @@ public class PublicPortalSearchTest extends AvpBaseTest {
    * kayıt yoktur; onlar yalnız filtre panelindeki sayıyla doğrulanır.
    */
   private static final Map<String, Function<SonucKarti, List<String>>> KARTTAKI_DEGER =
-      Map.of(
-          "Kategori", kart -> List.of(kart.kategori()),
-          "Organizasyon", kart -> List.of(kart.organizasyon()),
-          "Format", SonucKarti::formatlar);
+          Map.of(
+                  "Kategori", kart -> List.of(kart.kategori()),
+                  "Organizasyon", kart -> List.of(kart.organizasyon()),
+                  "Format", SonucKarti::formatlar);
 
   /** API dokümantasyonunda bulunması gereken bölümler. */
   private static final List<String> API_DOKUMAN_BOLUMLERI =
-      List.of(
-          "Temel adres",
-          "Veri sorgulama — datastore_search",
-          "Çalışan örnekler",
-          "Yanıt şeması",
-          "Tüm veriyi indirme",
-          "Kullanım sınırları",
-          "Katalog sorgulama");
+          List.of(
+                  "Temel adres",
+                  "Veri sorgulama — datastore_search",
+                  "Çalışan örnekler",
+                  "Yanıt şeması",
+                  "Tüm veriyi indirme",
+                  "Kullanım sınırları",
+                  "Katalog sorgulama");
 
   /** datastore_search için belgelenmesi gereken parametreler. */
   private static final List<String> API_PARAMETRELERI =
-      List.of("resource_id", "limit", "offset", "sort", "filters", "q");
+          List.of("resource_id", "limit", "offset", "sort", "filters", "q");
 
   // ------------------------------------------------------------------
   // Ana sayfa kategorileri
@@ -79,7 +78,7 @@ public class PublicPortalSearchTest extends AvpBaseTest {
 
     SoftAssert soft = new SoftAssert();
     kategoriler.forEach(
-        (ad, sayi) -> soft.assertTrue(sayi > 0, ad + " kategorisinde veri seti sayısı 0."));
+            (ad, sayi) -> soft.assertTrue(sayi > 0, ad + " kategorisinde veri seti sayısı 0."));
 
     Map.Entry<String, Integer> ilk = kategoriler.entrySet().iterator().next();
     ReportManager.step("Kategori kartı açılıyor: " + ilk.getKey());
@@ -87,9 +86,9 @@ public class PublicPortalSearchTest extends AvpBaseTest {
 
     soft.assertEquals(arama.sonucSayisiOkuma(), (int) ilk.getValue(), "Kategori sonuç sayısı");
     soft.assertTrue(
-        arama.sonucKartlariniOkuma().stream()
-            .allMatch(kart -> kart.kategori().equals(ilk.getKey())),
-        "Listede başka kategoriden veri seti var.");
+            arama.sonucKartlariniOkuma().stream()
+                    .allMatch(kart -> kart.kategori().equals(ilk.getKey())),
+            "Listede başka kategoriden veri seti var.");
     soft.assertAll();
 
     ReportManager.pass("Ana sayfada " + kategoriler.size() + " kategori listeleniyor.");
@@ -120,26 +119,26 @@ public class PublicPortalSearchTest extends AvpBaseTest {
 
     // Sayının güncellendiği görülsün diye toplamdan küçük sayılı seçenek tercih edilir.
     Map.Entry<String, Integer> secilen =
-        secenekler.entrySet().stream()
-            .filter(secenek -> secenek.getValue() < toplam)
-            .findFirst()
-            .orElse(secenekler.entrySet().iterator().next());
+            secenekler.entrySet().stream()
+                    .filter(secenek -> secenek.getValue() < toplam)
+                    .findFirst()
+                    .orElse(secenekler.entrySet().iterator().next());
 
     ReportManager.step(
-        filtre + " seçiliyor: " + secilen.getKey() + " (" + secilen.getValue() + ")");
+            filtre + " seçiliyor: " + secilen.getKey() + " (" + secilen.getValue() + ")");
     arama.filtreSecme(filtre, secilen.getKey());
 
     int sonuc = arama.sonucSayisiOkuma();
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(
-        sonuc, (int) secilen.getValue(), "Sonuç sayısı filtredeki sayıyla aynı değil.");
+            sonuc, (int) secilen.getValue(), "Sonuç sayısı filtredeki sayıyla aynı değil.");
     if (secilen.getValue() < toplam) {
       soft.assertTrue(sonuc < toplam, "Toplam veri seti sayısı güncellenmedi: " + sonuc);
     }
     soft.assertEquals(
-        arama.filtreSecenekleriniOkuma(filtre).get(secilen.getKey()),
-        Integer.valueOf(sonuc),
-        "Sonuçların hepsi seçilen " + filtre + " değerini taşımıyor.");
+            arama.filtreSecenekleriniOkuma(filtre).get(secilen.getKey()),
+            Integer.valueOf(sonuc),
+            "Sonuçların hepsi seçilen " + filtre + " değerini taşımıyor.");
 
     Function<SonucKarti, List<String>> karttaki = KARTTAKI_DEGER.get(filtre);
     if (karttaki != null) {
@@ -154,7 +153,7 @@ public class PublicPortalSearchTest extends AvpBaseTest {
     soft.assertAll();
 
     ReportManager.pass(
-        filtre + " filtresi çalışıyor: " + secilen.getKey() + " | " + toplam + " → " + sonuc);
+            filtre + " filtresi çalışıyor: " + secilen.getKey() + " | " + toplam + " → " + sonuc);
   }
 
   /** Sırala menüsünde ada göre A-Z ve Z-A seçilince listenin buna göre sıralandığını doğrular. */
@@ -198,12 +197,176 @@ public class PublicPortalSearchTest extends AvpBaseTest {
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(arama.sonucSayisiOkuma(), 0, "Sonuç sayısı 0 değil.");
     soft.assertTrue(
-        arama.sonucBulunamadiMesajiVarMi(),
-        "'Aramanızla eşleşen veri seti bulunamadı.' mesajı görünmüyor.");
+            arama.sonucBulunamadiMesajiVarMi(),
+            "'Aramanızla eşleşen veri seti bulunamadı.' mesajı görünmüyor.");
     soft.assertEquals(arama.sonucKartiSayisi(), 0, "Listede veri seti kartı var.");
     soft.assertAll();
 
     ReportManager.pass("Eşleşmeyen aramada bilgilendirme mesajı gösteriliyor.");
+  }
+
+  // ------------------------------------------------------------------
+  // Çoklu filtre
+  // ------------------------------------------------------------------
+
+  /**
+   * Kategori grubundan iki kategori seçilebildiğini ve listede yalnız bu iki kategorinin veri
+   * setlerinin, ikisinin toplamı kadar listelendiğini doğrular (aynı grupta OR).
+   */
+  @Test
+  public void cokluKategoriFiltrelenir() {
+    PublicPortalSearchPage arama = new PublicPortalSearchPage(page());
+
+    arama.veriSetleriSayfasiniAcma();
+    int toplam = arama.sonucSayisiOkuma();
+    List<Map.Entry<String, Integer>> secilenler =
+            toplamdanKucukler(arama.filtreSecenekleriniOkuma("Kategori"), toplam).stream()
+                    .sorted(Map.Entry.comparingByValue())
+                    .limit(2)
+                    .toList();
+    Assert.assertEquals(secilenler.size(), 2, "Seçilebilecek iki kategori yok.");
+
+    for (Map.Entry<String, Integer> kategori : secilenler) {
+      ReportManager.step(
+              "Kategori seçiliyor: " + kategori.getKey() + " (" + kategori.getValue() + ")");
+      arama.filtreTiklama("Kategori", kategori.getKey());
+    }
+
+    int a = secilenler.get(0).getValue();
+    int b = secilenler.get(1).getValue();
+    int sonuc = arama.sonucSayisiOkuma();
+    Set<String> kategoriler = Set.of(secilenler.get(0).getKey(), secilenler.get(1).getKey());
+    ReportManager.info("Sonuç: " + sonuc + " | Beklenen: " + Math.max(a, b) + " – " + (a + b));
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(
+            sonuc >= Math.max(a, b) && sonuc <= a + b,
+            "İki kategoride " + sonuc + " sonuç var; " + Math.max(a, b) + " – " + (a + b) + " olmalı.");
+    List<String> disarida =
+            arama.sonucKartlariniOkuma().stream()
+                    .filter(kart -> !kategoriler.contains(kart.kategori()))
+                    .map(kart -> kart.baslik() + " [" + kart.kategori() + "]")
+                    .toList();
+    soft.assertTrue(disarida.isEmpty(), "Seçilmeyen kategoriden veri setleri var: " + disarida);
+    soft.assertAll();
+
+    ReportManager.pass("İki kategori birlikte seçildi: " + sonuc + " veri seti listelendi.");
+  }
+
+  /**
+   * Farklı filtre gruplarından (Kategori ve Lisans) birlikte seçim yapılabildiğini ve seçimlerin
+   * birlikte (AND) uygulandığını doğrular: Kategori seçilince Lisans seçenekleri o kategoriye
+   * daralır, ikisi birlikte seçilince sonuç ikisini de karşılayanlar kadardır. Bir seçim
+   * kaldırılınca liste ve toplam sayı güncellenir.
+   */
+  @Test
+  public void farkliGruplarBirlikteUygulanir() {
+    PublicPortalSearchPage arama = new PublicPortalSearchPage(page());
+
+    arama.veriSetleriSayfasiniAcma();
+    int toplam = arama.sonucSayisiOkuma();
+    Map.Entry<String, Integer> kategori =
+            toplamdanKucukler(arama.filtreSecenekleriniOkuma("Kategori"), toplam).stream()
+                    .max(Map.Entry.comparingByValue())
+                    .orElseThrow(() -> new AssertionError("Seçilebilecek kategori yok."));
+
+    ReportManager.step(
+            "Kategori seçiliyor: " + kategori.getKey() + " (" + kategori.getValue() + ")");
+    arama.filtreTiklama("Kategori", kategori.getKey());
+    int kategoriSonucu = arama.sonucSayisiOkuma();
+
+    // Lisans sayıları artık yalnız seçili kategorideki veri setlerine göre (AND) gösterilir.
+    Map<String, Integer> lisanslar = arama.filtreSecenekleriniOkuma("Lisans");
+    Assert.assertFalse(lisanslar.isEmpty(), "Kategori seçilince Lisans seçeneği kalmadı.");
+    Map.Entry<String, Integer> lisans =
+            lisanslar.entrySet().stream().min(Map.Entry.comparingByValue()).orElseThrow();
+
+    ReportManager.step("Lisans seçiliyor: " + lisans.getKey() + " (" + lisans.getValue() + ")");
+    arama.filtreTiklama("Lisans", lisans.getKey());
+    int ikiFiltre = arama.sonucSayisiOkuma();
+    ReportManager.info(
+            "Kategori: " + kategoriSonucu + " | + Lisans: " + ikiFiltre + " | Tümü: " + toplam);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+            ikiFiltre,
+            (int) lisans.getValue(),
+            "İki filtrede sonuç, Lisans seçeneğinin kategori içindeki sayısı kadar olmalı.");
+    soft.assertTrue(
+            ikiFiltre <= kategoriSonucu, "İkinci filtre listeyi genişletti: " + ikiFiltre);
+    List<String> disarida =
+            arama.sonucKartlariniOkuma().stream()
+                    .filter(kart -> !kart.kategori().equals(kategori.getKey()))
+                    .map(kart -> kart.baslik() + " [" + kart.kategori() + "]")
+                    .toList();
+    soft.assertTrue(disarida.isEmpty(), "Seçilmeyen kategoriden veri setleri var: " + disarida);
+
+    ReportManager.step("Lisans seçimi kaldırılıyor: " + lisans.getKey());
+    arama.filtreTiklama("Lisans", lisans.getKey());
+    soft.assertEquals(
+            arama.sonucSayisiOkuma(),
+            kategoriSonucu,
+            "Lisans kaldırılınca sonuç yeniden kategorininki kadar olmalı.");
+    soft.assertAll();
+
+    ReportManager.pass(
+            "Farklı gruplar birlikte uygulanıyor: " + kategoriSonucu + " → " + ikiFiltre + " sonuç.");
+  }
+
+  // ------------------------------------------------------------------
+  // Sıralama ve görünüm
+  // ------------------------------------------------------------------
+
+  /** Veri Setleri sayfası açıldığında "Sırala" alanında "En Güncel" seçili olduğunu doğrular. */
+  @Test
+  public void varsayilanSiralamaEnGuncel() {
+    PublicPortalSearchPage arama = new PublicPortalSearchPage(page());
+
+    arama.veriSetleriSayfasiniAcma();
+    String siralama = arama.siralamaSecimiOkuma();
+    ReportManager.info("Varsayılan sıralama: " + siralama);
+    Assert.assertEquals(siralama, "En Güncel", "Varsayılan sıralama");
+
+    ReportManager.pass("Varsayılan sıralama En Güncel.");
+  }
+
+  /**
+   * Arama ve kategori filtresi uygulanmışken liste → ızgara (kart) → liste görünümüne geçildiğinde
+   * görünümün değiştiğini, arama/filtre kriterlerinin ve sonuçların korunduğunu doğrular.
+   */
+  @Test
+  public void gorunumDegisinceKriterKorunur() {
+    PublicPortalSearchPage arama = new PublicPortalSearchPage(page());
+
+    arama.veriSetleriSayfasiniAcma();
+    String kategori = arama.filtreSecenekleriniOkuma("Kategori").keySet().iterator().next();
+    ReportManager.step("Kategori seçiliyor ve sonuçlarda aranıyor: " + kategori + " / otomasyon");
+    arama.filtreTiklama("Kategori", kategori);
+    arama.sonuclarIcindeArama("otomasyon");
+
+    int sonuc = arama.sonucSayisiOkuma();
+    List<String> basliklar = basliklar(arama);
+    String kriterler = arama.adresParametreleri();
+    ReportManager.info("Kriterler: " + kriterler + " | Sonuç: " + sonuc);
+    Assert.assertTrue(sonuc > 0, "Arama ve filtreyle sonuç yok.");
+    Assert.assertEquals(arama.gorunumOkuma(), "list", "Varsayılan görünüm liste olmalı.");
+
+    SoftAssert soft = new SoftAssert();
+    for (String gorunum : List.of("grid", "list")) {
+      ReportManager.step("Görünüm değiştiriliyor: " + gorunum);
+      arama.gorunumSecme(gorunum);
+      soft.assertEquals(arama.gorunumOkuma(), gorunum, "Görünüm değişmedi.");
+      soft.assertTrue(
+              arama.adresParametreleri().contains("groups=")
+                      && arama.adresParametreleri().contains("q=otomasyon"),
+              gorunum + " görünümünde arama/filtre kriteri kayboldu: " + arama.adresParametreleri());
+      soft.assertEquals(arama.sonucSayisiOkuma(), sonuc, gorunum + " görünümünde sonuç sayısı");
+      soft.assertEquals(basliklar(arama), basliklar, gorunum + " görünümünde liste değişti.");
+    }
+    soft.assertAll();
+
+    ReportManager.pass(
+            "Görünüm değişti, arama ve filtre kriterleri korundu (" + sonuc + " sonuç).");
   }
 
   // ------------------------------------------------------------------
@@ -225,6 +388,12 @@ public class PublicPortalSearchTest extends AvpBaseTest {
     return "";
   }
 
+  /** Sayısı toplamdan küçük (seçilince listeyi gerçekten daraltan) filtre seçenekleri. */
+  private static List<Map.Entry<String, Integer>> toplamdanKucukler(
+          Map<String, Integer> secenekler, int toplam) {
+    return secenekler.entrySet().stream().filter(s -> s.getValue() < toplam).toList();
+  }
+
   /** İki başlığı harf harf Türkçe alfabe sırasıyla karşılaştırır. */
   private static int turkceKarsilastir(String a, String b) {
     String x = sadelestir(a);
@@ -244,11 +413,11 @@ public class PublicPortalSearchTest extends AvpBaseTest {
    */
   private static String sadelestir(String metin) {
     return metin
-        .toLowerCase(TR)
-        .replace('â', 'a')
-        .replace('î', 'i')
-        .replace('û', 'u')
-        .replaceAll("[^\\p{L}\\p{N}]", "");
+            .toLowerCase(TR)
+            .replace('â', 'a')
+            .replace('î', 'i')
+            .replace('û', 'u')
+            .replaceAll("[^\\p{L}\\p{N}]", "");
   }
 
   /** Harflerin alfabedeki yeri; harf dışı işaretler karakter koduyla harflerden önce gelir. */
@@ -276,26 +445,26 @@ public class PublicPortalSearchTest extends AvpBaseTest {
     ReportManager.step("Bölümler, parametreler ve örnekler kontrol ediliyor.");
     SoftAssert soft = new SoftAssert();
     soft.assertTrue(
-        dokuman.bolumBasliklariniOkuma().containsAll(API_DOKUMAN_BOLUMLERI),
-        "Eksik bölüm var: " + dokuman.bolumBasliklariniOkuma());
+            dokuman.bolumBasliklariniOkuma().containsAll(API_DOKUMAN_BOLUMLERI),
+            "Eksik bölüm var: " + dokuman.bolumBasliklariniOkuma());
     soft.assertTrue(
-        dokuman.temelAdresOkuma().endsWith("/api/3/action/"),
-        "Temel adres beklenen biçimde değil: " + dokuman.temelAdresOkuma());
+            dokuman.temelAdresOkuma().endsWith("/api/3/action/"),
+            "Temel adres beklenen biçimde değil: " + dokuman.temelAdresOkuma());
     soft.assertTrue(
-        dokuman.sorguParametreleriniOkuma().containsAll(API_PARAMETRELERI),
-        "Eksik parametre var: " + dokuman.sorguParametreleriniOkuma());
+            dokuman.sorguParametreleriniOkuma().containsAll(API_PARAMETRELERI),
+            "Eksik parametre var: " + dokuman.sorguParametreleriniOkuma());
     List<String> ornekler = dokuman.ornekleriOkuma();
     soft.assertFalse(ornekler.isEmpty(), "Çalışan örnek yok.");
     soft.assertTrue(
-        ornekler.stream().allMatch(ornek -> ornek.contains("datastore_search")),
-        "datastore_search içermeyen örnek var.");
+            ornekler.stream().allMatch(ornek -> ornek.contains("datastore_search")),
+            "datastore_search içermeyen örnek var.");
     soft.assertAll();
 
     ReportManager.pass(
-        "API dokümantasyonu görüntüleniyor: "
-            + ornekler.size()
-            + " örnek, "
-            + dokuman.sorguParametreleriniOkuma().size()
-            + " parametre.");
+            "API dokümantasyonu görüntüleniyor: "
+                    + ornekler.size()
+                    + " örnek, "
+                    + dokuman.sorguParametreleriniOkuma().size()
+                    + " parametre.");
   }
 }

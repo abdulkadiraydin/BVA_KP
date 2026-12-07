@@ -4,6 +4,8 @@ import com.bvakp.automation.reporting.ReportManager;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -253,4 +255,60 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
    */
   public record VeriSetiKarti(
       String kategori, String aciklama, List<String> formatlar, int satirSayisi, int kolonSayisi) {}
+  /** Filtre başlığı → panelde section'ın data-facet değeri. */
+  private static final Map<String, String> FILTRE_ALANI =
+          Map.of(
+                  "Kategori", "groups",
+                  "Etiket", "tags",
+                  "Organizasyon", "organization",
+                  "Format", "res_format",
+                  "Lisans", "license_id");
+
+  /**
+   * Filtre panelindeki seçeneğe tıklar: seçili değilse seçer, seçiliyse kaldırır. Diğer seçimler
+   * korunur (bağlantı mevcut filtreleri taşır). Sayfa yeni adresle yüklenene kadar bekler.
+   */
+  public void filtreTiklama(String filtre, String secenek) {
+    String onceki = page.url();
+    page.locator("section.bvakp-facet[data-facet='" + FILTRE_ALANI.get(filtre) + "']")
+            .locator("a[title='" + secenek + "']")
+            .click();
+    page.waitForURL(url -> !url.equals(onceki));
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** "Sırala" alanında seçili olan seçenek (ör. "En Güncel"). */
+  public String siralamaSecimiOkuma() {
+    return page.locator(".bvakp-sort .bvakp-pill-button b").textContent().trim();
+  }
+
+  /** Görünümü değiştirir: "list" (Liste görünümü) ya da "grid" (Izgara görünümü). */
+  public void gorunumSecme(String gorunum) {
+    String etiket = gorunum.equals("grid") ? "Izgara görünümü" : "Liste görünümü";
+    page.locator(".bvakp-viewswitch a[aria-label='" + etiket + "']").click();
+    page.locator(".bvakp-viewswitch[data-view='" + gorunum + "']").waitFor();
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** Seçili görünüm: "list" ya da "grid". */
+  public String gorunumOkuma() {
+    return page.locator(".bvakp-viewswitch").getAttribute("data-view");
+  }
+
+  /** Veri Setleri'ndeki "Sonuçlar içinde ara" kutusuna yazıp Enter'a basar. */
+  public void sonuclarIcindeArama(String metin) {
+    page.getByRole(
+                    AriaRole.TEXTBOX,
+                    new Page.GetByRoleOptions().setName("Sonuçlar içinde ara").setExact(true))
+            .fill(metin);
+    page.keyboard().press("Enter");
+    page.waitForURL(url -> url.contains("q=" + metin));
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** Adres çubuğundaki sorgu parametreleri, çözülmüş halde (ör. "groups=a&q=otomasyon"). */
+  public String adresParametreleri() {
+    String sorgu = URI.create(page.url()).getQuery();
+    return sorgu == null ? "" : sorgu;
+  }
 }
