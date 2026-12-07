@@ -7,7 +7,9 @@ import com.bvakp.automation.components.KaynakSilModal;
 import com.bvakp.automation.core.auth.PortalRol;
 import com.bvakp.automation.core.config.TestDataConfig;
 import com.bvakp.automation.flows.avpFlows.OpenDataCreateFlow;
+import com.bvakp.automation.model.KolonTanimi;
 import com.bvakp.automation.pages.openData.OpenDataPage;
+import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.ScreenshotUtil;
 import com.bvakp.automation.utils.TestDataUtil;
@@ -30,9 +32,14 @@ import org.testng.asserts.SoftAssert;
  */
 public class OpenDataCreateTest extends AvpBaseTest {
   // ---- Kişisel veri tespiti testi: tablo veya alanlar değişirse yalnız burası güncellenir ----
-
   private static final String KISISEL_VERI_SEMASI = "dwh";
   private static final String KISISEL_VERI_TABLOSU = "f_yolcu";
+
+  /** Alan Seçimi'nde seçimi kaldırılan alanın kural hücresinde görünen metin. */
+  private static final String HARIC_TUTULDU = "Hariç tutuldu";
+
+  /** Taslak kaydedilen veri setinin Veri Seti Yönetimi'ndeki durumu. */
+  private static final String TASLAK_DURUMU = "Taslak";
 
   /** Alan Seçimi'nde kişisel veri diye işaretlenmesi beklenen alanlar ve önerilen kural. */
   private static final Map<String, String> BEKLENEN_KURAL_ONERILERI =
@@ -531,7 +538,10 @@ public class OpenDataCreateTest extends AvpBaseTest {
   // Veri seti
   // =====================================================================
 
-  /** Maskeleme uygulanmış veri setini KVKK onay sürecine gönderir. */
+  /**
+   * Bir alanı yayından kaldırıp başka bir alana Maskele kuralı uygulanan veri setini KVKK onay
+   * sürecine gönderir; kaldırılan alanın önizlemede görünmediğini doğrular.
+   */
   @Test
   public void veriSetiOnayaGonderme() {
 
@@ -557,6 +567,23 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.veriSetiIleriGitme();
     openDataPage.kolonaMaskelemeKuraliUygulama(TestDataConfig.maskelenecekKolon());
 
+    String kaldirilacakAlan =
+        openDataPage.alanTanimlariniOkuma().stream()
+            .filter(KolonTanimi::dahil)
+            .map(KolonTanimi::ad)
+            .filter(ad -> !ad.equals(TestDataConfig.maskelenecekKolon()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Kaldırılacak seçili alan bulunamadı."));
+
+    ReportManager.step(kaldirilacakAlan + " alanının seçimi kaldırılıyor.");
+    openDataPage.alanSecimiKaldirma(kaldirilacakAlan);
+    Assert.assertFalse(
+        openDataPage.alanSeciliMi(kaldirilacakAlan),
+        "Alanın seçimi kaldırılamadı: " + kaldirilacakAlan);
+    Assert.assertEquals(
+        openDataPage.kolonKuraliAlma(kaldirilacakAlan),
+        HARIC_TUTULDU,
+        "Seçimi kaldırılan alan Hariç tutuldu olarak görünmüyor: " + kaldirilacakAlan);
     ReportManager.step("Katalog bilgileri dolduruluyor: " + veriSetiAdi);
     openDataPage.veriSetiAdiGirme(veriSetiAdi);
     Assert.assertEquals(
@@ -573,8 +600,18 @@ public class OpenDataCreateTest extends AvpBaseTest {
         veriSetiAciklamasi,
         "Veri seti açıklaması beklenenle uyuşmuyor.");
 
-    ReportManager.step("Veri seti KVKK onayına gönderiliyor.");
     openDataPage.veriSetiOnizleme();
+
+    ReportManager.step("Önizlemede kaldırılan alanın olmadığı kontrol ediliyor.");
+    List<String> basliklar = openDataPage.onizlemeBasliklariniOkuma();
+    Assert.assertTrue(
+        basliklar.contains(TestDataConfig.maskelenecekKolon()),
+        "Önizleme başlıkları okunamadı ya da maskelenen kolon yok: " + basliklar);
+    Assert.assertFalse(
+        basliklar.contains(kaldirilacakAlan),
+        "Kaldırılan alan önizlemede görünüyor: " + kaldirilacakAlan);
+
+    ReportManager.step("Veri seti KVKK onayına gönderiliyor.");
     openDataPage.veriSetiOnayaGonderme();
     openDataPage.onayaGondermeyiOnaylama();
 
@@ -637,6 +674,94 @@ public class OpenDataCreateTest extends AvpBaseTest {
     softAssert.assertAll();
 
     ReportManager.info("VERİ SETİ ZORUNLU ALAN KONTROLLERİ BAŞARILI");
+  }
+
+  /**
+   * Kaynak seçimi kaldırılınca İleri butonunun pasif olduğunu, kaynak yeniden seçilince
+   * aktifleştiğini doğrular. Yeni oluşturulan kaynak otomatik seçili geldiği için önce seçim
+   * kaldırılır.
+   */
+  @Test
+  public void ileriKaynakSecilmedenPasif() {
+
+    TestContext context = testHazirligi();
+    OpenDataPage openDataPage = context.openDataPage();
+    String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_ileri_kaynak");
+
+    context
+        .createFlow()
+        .createSource(
+            kaynakAdi,
+            TestDataConfig.kaynakTablosu(),
+            "Otomasyon İleri butonu testi - " + kaynakAdi);
+
+    ReportManager.step(
+        "Yeni kaynağın seçili geldiği ve İleri butonunun aktif olduğu kontrol ediliyor.");
+    Assert.assertTrue(
+        openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
+    Assert.assertTrue(
+        openDataPage.ileriAktifOlduMu(), "Ön koşul: kaynak seçiliyken İleri butonu aktif değil.");
+
+    ReportManager.step("Kaynak seçimi kaldırılıyor: " + kaynakAdi);
+    openDataPage.kaynakSecimiKaldirma(kaynakAdi);
+    Assert.assertFalse(openDataPage.kaynakSeciliMi(kaynakAdi), "Kaynak seçimi kaldırılamadı.");
+    Assert.assertTrue(openDataPage.ileriPasifMi(), "Kaynak seçili değilken İleri butonu aktif.");
+
+    ReportManager.step("Kaynak yeniden seçiliyor: " + kaynakAdi);
+    openDataPage.kaynakSecme(kaynakAdi);
+    Assert.assertTrue(
+        openDataPage.ileriAktifOlduMu(), "Kaynak seçildiği halde İleri butonu aktif olmadı.");
+
+    ReportManager.pass("İleri butonu kaynak seçili değilken pasif, seçilince aktif.");
+  }
+
+  /**
+   * Katalog bilgileri girilen veri setinin Taslak Olarak Kaydet ile Veri Seti Yönetimi'ne Taslak
+   * durumunda ve girilen bilgilerle kaydedildiğini doğrular.
+   */
+  @Test
+  public void veriSetiTaslakKaydetme() {
+
+    TestContext context = testHazirligi();
+    OpenDataPage openDataPage = context.openDataPage();
+    String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_taslak_kaynak");
+    String veriSetiAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_taslak_veri_seti");
+    String aciklama = "Otomasyon taslak veri seti - " + veriSetiAdi;
+
+    context
+        .createFlow()
+        .createSource(
+            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon taslak testi - " + kaynakAdi);
+
+    ReportManager.step("Yeni kaynağın seçili geldiği kontrol ediliyor ve İleri'ye geçiliyor.");
+    Assert.assertTrue(
+        openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
+    openDataPage.veriSetiIleriGitme();
+
+    ReportManager.step("Katalog bilgileri girilip taslak olarak kaydediliyor.");
+    openDataPage.veriSetiAdiGirme(veriSetiAdi);
+    String sorumluBirim = openDataPage.sorumluBirimSecme(TestDataConfig.sorumluBirim());
+    String kategori = openDataPage.kategoriSecme(TestDataConfig.kategori());
+    openDataPage.veriSetiAciklamasiGirme(aciklama);
+    openDataPage.taslakOlarakKaydetme();
+
+    ReportManager.step("Veri Seti Yönetimi'nde taslak kontrol ediliyor: " + veriSetiAdi);
+    OpenDataPublishPage publishPage = new OpenDataPublishPage(context.page());
+    Assert.assertTrue(
+        publishPage.durumaGectiMi(veriSetiAdi, TASLAK_DURUMU),
+        "Veri seti Veri Seti Yönetimi'nde "
+            + TASLAK_DURUMU
+            + " durumunda görünmüyor: "
+            + veriSetiAdi);
+
+    publishPage.clickGoruntule(veriSetiAdi);
+    Assert.assertTrue(
+        publishPage.detayEkraniAcikMi(veriSetiAdi), "Taslağın detay ekranı açılmadı.");
+    Assert.assertTrue(
+        publishPage.kaydedilenDegerlerGorunuyorMu(sorumluBirim, kategori, aciklama),
+        "Taslakta girilen Sorumlu Birim, Kategori veya Açıklama görünmüyor.");
+
+    ReportManager.pass("Veri seti girilen bilgilerle taslak olarak kaydedildi: " + veriSetiAdi);
   }
 
   /** Belirli bir kolona Maskele kuralı uygular ve önizlemedeki sonucu doğrular. */

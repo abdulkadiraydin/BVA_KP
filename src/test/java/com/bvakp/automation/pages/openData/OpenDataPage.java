@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 public class OpenDataPage extends BasePage {
 
   private static final String KAYNAK_BULUNAMADI_MESAJI =
-          "Henüz kaynak eklenmemiş. \"Kaynak Ekle\" ile başlayın.";
+      "Henüz kaynak eklenmemiş. \"Kaynak Ekle\" ile başlayın.";
 
   public OpenDataPage(Page page) {
 
@@ -36,15 +36,15 @@ public class OpenDataPage extends BasePage {
   public void acikVeriPortalinaGitme() {
 
     page.getByRole(
-                    AriaRole.BUTTON,
-                    new Page.GetByRoleOptions().setName("Açık Veri Yönetimi").setExact(true))
-            .click();
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName("Açık Veri Yönetimi").setExact(true))
+        .click();
   }
 
   /** Kaynak detayında Kaynak Tablo / Sorgu bölümü görünüyorsa true döner. */
   public boolean kaynakTabloSorguGoruntulendiMi() {
     return gorunurMu(
-            page.getByText("Kaynak Tablo / Sorgu", new Page.GetByTextOptions().setExact(true)));
+        page.getByText("Kaynak Tablo / Sorgu", new Page.GetByTextOptions().setExact(true)));
   }
 
   /** Kaynak Ekle ekranını açar. */
@@ -89,12 +89,12 @@ public class OpenDataPage extends BasePage {
     if (!kaynakAdi.startsWith("otomasyon_")) {
 
       throw new IllegalArgumentException(
-              "Otomasyon tarafından oluşturulmayan kaynak silinemez: " + kaynakAdi);
+          "Otomasyon tarafından oluşturulmayan kaynak silinemez: " + kaynakAdi);
     }
 
     kaynakSatiri(kaynakAdi)
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sil").setExact(true))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sil").setExact(true))
+        .click();
   }
 
   /** Kaynağın satırındaki Görüntüle butonuna tıklar. */
@@ -107,7 +107,7 @@ public class OpenDataPage extends BasePage {
   public void genelBilgiSekmesineTiklama() {
 
     page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Genel Bilgi").setExact(true))
-            .click();
+        .click();
   }
 
   /**
@@ -121,13 +121,13 @@ public class OpenDataPage extends BasePage {
   /** Kaynak detayında Kaynak Bilgileri ve Kayıt Bilgileri başlıkları görünüyorsa true döner. */
   public boolean genelBilgiSayfasiAcikMi() {
     Locator kaynakBilgileri =
-            page.getByRole(
-                    AriaRole.HEADING,
-                    new Page.GetByRoleOptions().setName("Kaynak Bilgileri").setExact(true));
+        page.getByRole(
+            AriaRole.HEADING,
+            new Page.GetByRoleOptions().setName("Kaynak Bilgileri").setExact(true));
     Locator kayitBilgileri =
-            page.getByRole(
-                    AriaRole.HEADING,
-                    new Page.GetByRoleOptions().setName("Kayıt Bilgileri").setExact(true));
+        page.getByRole(
+            AriaRole.HEADING,
+            new Page.GetByRoleOptions().setName("Kayıt Bilgileri").setExact(true));
 
     return gorunurMu(kaynakBilgileri) && gorunurMu(kayitBilgileri);
   }
@@ -136,16 +136,16 @@ public class OpenDataPage extends BasePage {
   public void onizlemeSekmesineTiklama() {
 
     page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Önizleme").setExact(true))
-            .click();
+        .click();
   }
 
   /** Önizleme sekmesinin açıklama metni ve en az bir veri hücresi görünüyorsa true döner. */
   public boolean onizlemeSayfasiGoruntulendiMi() {
 
     Locator aciklama =
-            page.getByText(
-                    "Kaynaktan gelen ham veridir; anonimleştirme kuralları henüz uygulanmamıştır.",
-                    new Page.GetByTextOptions().setExact(true));
+        page.getByText(
+            "Kaynaktan gelen ham veridir; anonimleştirme kuralları henüz uygulanmamıştır.",
+            new Page.GetByTextOptions().setExact(true));
 
     return gorunurMu(aciklama) && gorunurMu(page.locator("td").first());
   }
@@ -184,7 +184,7 @@ public class OpenDataPage extends BasePage {
   public boolean kaynakAramaSonuclariUygunMu(String aramaKriteri) {
 
     Locator eslesenKaynaklar =
-            page.getByText(aramaKriteri, new Page.GetByTextOptions().setExact(false));
+        page.getByText(aramaKriteri, new Page.GetByTextOptions().setExact(false));
 
     try {
 
@@ -193,16 +193,16 @@ public class OpenDataPage extends BasePage {
        * ilk eşleşen kaydın görünür olması beklenir.
        */
       eslesenKaynaklar
-              .first()
-              .waitFor(
-                      new Locator.WaitForOptions()
-                              .setState(WaitForSelectorState.VISIBLE)
-                              .setTimeout(15000));
+          .first()
+          .waitFor(
+              new Locator.WaitForOptions()
+                  .setState(WaitForSelectorState.VISIBLE)
+                  .setTimeout(15000));
 
     } catch (PlaywrightException e) {
 
       ReportManager.info(
-              "Arama kriterini içeren görünür kaynak yüklenemedi" + " | Kriter: " + aramaKriteri);
+          "Arama kriterini içeren görünür kaynak yüklenemedi" + " | Kriter: " + aramaKriteri);
 
       return false;
     }
@@ -256,11 +256,11 @@ public class OpenDataPage extends BasePage {
 
     // Arama sonucu gelene kadar eski (filtresiz) satırlar görünebilir; ad kontrolüyle beklenir.
     page.waitForCondition(
-            () ->
-                    bosListe.isVisible()
-                            || (satirlar.count() > 0
-                            && adlar.allInnerTexts().stream().allMatch(ad -> ad.contains(onEk))),
-            new Page.WaitForConditionOptions().setTimeout(15_000));
+        () ->
+            bosListe.isVisible()
+                || (satirlar.count() > 0
+                    && adlar.allInnerTexts().stream().allMatch(ad -> ad.contains(onEk))),
+        new Page.WaitForConditionOptions().setTimeout(15_000));
 
     Set<String> kaynaklar = new LinkedHashSet<>();
 
@@ -296,8 +296,8 @@ public class OpenDataPage extends BasePage {
 
     kaynakSilmeButonunaTiklama(kaynakAdi);
     page.getByRole(AriaRole.DIALOG)
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sil").setExact(true))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sil").setExact(true))
+        .click();
 
     return kaynakListedeYokMu(kaynakAdi);
   }
@@ -314,11 +314,45 @@ public class OpenDataPage extends BasePage {
     return kaynakSatiri(kaynakAdi).getByLabel("Seçim").isChecked();
   }
 
+  /** Verilen kaynağın seçimini kaldırır. */
+  public void kaynakSecimiKaldirma(String kaynakAdi) {
+
+    kaynakSatiri(kaynakAdi).getByLabel("Seçim").uncheck();
+  }
+
+  /** Veri Seti Oluşturma ekranındaki İleri butonu. */
+  private Locator ileriButonu() {
+    return page.getByRole(
+        AriaRole.BUTTON, new Page.GetByRoleOptions().setName("İleri").setExact(true));
+  }
+
   /** Veri Seti Oluşturma ekranında sonraki adıma geçer. */
   public void veriSetiIleriGitme() {
+    ileriButonu().click();
+  }
 
-    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("İleri").setExact(true))
-            .click();
+  /** İleri butonu görünür ve pasifse true döner. */
+  public boolean ileriPasifMi() {
+    return gorunurMu(ileriButonu()) && ileriButonu().isDisabled();
+  }
+
+  /** İleri butonu 10 sn içinde aktif olursa true döner. */
+  public boolean ileriAktifOlduMu() {
+    try {
+      page.waitForCondition(
+          () -> ileriButonu().isEnabled(), new Page.WaitForConditionOptions().setTimeout(10_000));
+      return true;
+    } catch (PlaywrightException e) {
+      return false;
+    }
+  }
+
+  /** Taslak Olarak Kaydet butonuna tıklar. */
+  public void taslakOlarakKaydetme() {
+    page.getByRole(
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName("Taslak Olarak Kaydet").setExact(true))
+        .click();
   }
 
   /** Veri seti adını girer. */
@@ -356,11 +390,11 @@ public class OpenDataPage extends BasePage {
     page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(alanAdi)).click();
 
     Locator secenekler =
-            page.locator("[role='listbox'] [role='option']:not([aria-disabled='true'])");
+        page.locator("[role='listbox'] [role='option']:not([aria-disabled='true'])");
     Locator secenek =
-            (deger == null || deger.isBlank())
-                    ? secenekler.first()
-                    : secenekler.filter(new Locator.FilterOptions().setHasText(deger)).first();
+        (deger == null || deger.isBlank())
+            ? secenekler.first()
+            : secenekler.filter(new Locator.FilterOptions().setHasText(deger)).first();
 
     String secilen = secenek.innerText().trim();
     secenek.click();
@@ -383,50 +417,50 @@ public class OpenDataPage extends BasePage {
   public void veriSetiOnizleme() {
 
     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Önizle").setExact(true))
-            .click();
+        .click();
   }
 
   /** Veri setini onaya gönderir. */
   public void veriSetiOnayaGonderme() {
 
     page.getByRole(
-                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Onaya Gönder").setExact(true))
-            .click();
+            AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Onaya Gönder").setExact(true))
+        .click();
   }
 
   /** Onaya gönderme işlemindeki ikinci onay butonuna tıklar. */
   public void onayaGondermeyiOnaylama() {
 
     page.getByRole(
-                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Onaya Gönder").setExact(true))
-            .click();
+            AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Onaya Gönder").setExact(true))
+        .click();
   }
 
   /** "Veri seti oluşturuldu ve KVKK..." bildirimi görünüyorsa true döner. */
   public boolean kvkkOnayinaGonderildiMi() {
     return gorunurMu(
-            page.getByText(
-                    "Veri seti oluşturuldu ve KVKK", new Page.GetByTextOptions().setExact(false)));
+        page.getByText(
+            "Veri seti oluşturuldu ve KVKK", new Page.GetByTextOptions().setExact(false)));
   }
 
   /** Veri seti adı zorunlu alan mesajı görünüyorsa true döner. */
   public boolean veriSetiAdiZorunluMesajiVarMi() {
     return gorunurMu(
-            page.getByText("Veri seti adı zorunludur.", new Page.GetByTextOptions().setExact(true)),
-            10_000);
+        page.getByText("Veri seti adı zorunludur.", new Page.GetByTextOptions().setExact(true)),
+        10_000);
   }
 
   /** Sorumlu birim zorunlu alan mesajı görünüyorsa true döner. */
   public boolean sorumluBirimZorunluMesajiVarMi() {
     return gorunurMu(
-            page.getByText("Sorumlu birim zorunludur.", new Page.GetByTextOptions().setExact(true)),
-            10_000);
+        page.getByText("Sorumlu birim zorunludur.", new Page.GetByTextOptions().setExact(true)),
+        10_000);
   }
 
   /** Kategori zorunlu alan mesajı görünüyorsa true döner. */
   public boolean kategoriZorunluMesajiVarMi() {
     return gorunurMu(
-            page.getByText("Kategori zorunludur.", new Page.GetByTextOptions().setExact(true)), 10_000);
+        page.getByText("Kategori zorunludur.", new Page.GetByTextOptions().setExact(true)), 10_000);
   }
 
   public void kolonaMaskelemeKuraliUygulama(String kolonAdi) {
@@ -437,6 +471,39 @@ public class OpenDataPage extends BasePage {
     kolonSatiri.locator("[data-field='__rule'] [role='combobox']").click();
 
     page.locator("li[role='option'][data-value='MASK']").click();
+  }
+
+  /** Alan Seçimi'nde kolonun onay kutusunu kaldırır; kolon yayından hariç tutulur. */
+  public void alanSecimiKaldirma(String kolonAdi) {
+    Locator kolonSatiri = page.locator("[role='row'][data-id='" + kolonAdi + "']");
+    kolonSayfasinaGitme(kolonSatiri);
+    kolonSatiri.locator("[data-field='__included'] input[type='checkbox']").uncheck();
+  }
+
+  /** Kolon yayına dahilse (onay kutusu işaretliyse) true döner; satır o anki sayfada olmalıdır. */
+  public boolean alanSeciliMi(String kolonAdi) {
+    return page.locator(
+            "[role='row'][data-id='"
+                + kolonAdi
+                + "'] [data-field='__included'] input[type='checkbox']")
+        .isChecked();
+  }
+
+  /**
+   * Kolonun Anonimleştirme Kuralı hücresindeki metni döndürür (ör. "Kural Yok", "Hariç tutuldu");
+   * satır o anki sayfada olmalıdır.
+   */
+  public String kolonKuraliAlma(String kolonAdi) {
+    return page.locator("[role='row'][data-id='" + kolonAdi + "'] [data-field='__rule']")
+        .innerText()
+        .trim();
+  }
+
+  /** Önizleme ve KVKK Kontrolü ekranındaki tablonun kolon başlıkları. */
+  public List<String> onizlemeBasliklariniOkuma() {
+    Locator tablo = page.locator("table:has(thead)");
+    tablo.locator("tbody tr").first().waitFor();
+    return tablo.locator("thead th p").allInnerTexts().stream().map(String::trim).toList();
   }
 
   /** Kolon tablosunu baştan başlayarak, verilen satır görünene kadar sayfa sayfa gezer. */
@@ -456,17 +523,17 @@ public class OpenDataPage extends BasePage {
   /** Kolon tablosunun önceki (true) ya da sonraki (false) sayfa düğmesi. */
   private Locator sayfaDugmesi(boolean onceki) {
     Locator dugmeler =
-            page.locator(".MuiDataGrid-footerContainer .MuiTablePagination-actions button");
+        page.locator(".MuiDataGrid-footerContainer .MuiTablePagination-actions button");
     return onceki ? dugmeler.first() : dugmeler.last();
   }
 
   /** Düğmeye basar ve tablonun ilk satırı değişene kadar bekler. */
   private void sayfaDegistirme(Locator dugme) {
     String ilkSatir =
-            page.locator("[role='grid'] [role='row'][data-id]").first().getAttribute("data-id");
+        page.locator("[role='grid'] [role='row'][data-id]").first().getAttribute("data-id");
     dugme.click();
     page.locator("[role='grid'] [role='row'][data-id='" + ilkSatir + "']")
-            .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
   }
 
   /** Önizlemede verilen kolon adı görünüyorsa true döner. */
@@ -521,10 +588,10 @@ public class OpenDataPage extends BasePage {
   private Locator kaynakSatiri(String kaynakAdi) {
 
     Locator kaynakAdiLocator =
-            page.getByText(kaynakAdi, new Page.GetByTextOptions().setExact(true));
+        page.getByText(kaynakAdi, new Page.GetByTextOptions().setExact(true));
 
     return page.getByRole(AriaRole.ROW)
-            .filter(new Locator.FilterOptions().setHas(kaynakAdiLocator));
+        .filter(new Locator.FilterOptions().setHas(kaynakAdiLocator));
   }
 
   /**
@@ -547,13 +614,13 @@ public class OpenDataPage extends BasePage {
         if (!kolonlar.containsKey(ad)) {
           Locator kuralHucresi = satir.locator("[data-field='__rule']");
           kolonlar.put(
+              ad,
+              new KolonTanimi(
                   ad,
-                  new KolonTanimi(
-                          ad,
-                          satir.locator("[data-field='dataType']").innerText().trim(),
-                          kuralHucresi.locator("input[aria-hidden='true']").inputValue(),
-                          kuralHucresi.locator("[role='combobox']").innerText().trim(),
-                          satir.locator("[data-field='__included'] input[type='checkbox']").isChecked()));
+                  satir.locator("[data-field='dataType']").innerText().trim(),
+                  kuralHucresi.locator("input[aria-hidden='true']").inputValue(),
+                  kuralHucresi.locator("[role='combobox']").innerText().trim(),
+                  satir.locator("[data-field='__included'] input[type='checkbox']").isChecked()));
         }
       }
 
@@ -577,7 +644,7 @@ public class OpenDataPage extends BasePage {
     tablo.locator("tbody tr").first().waitFor();
 
     List<String> basliklar =
-            tablo.locator("thead th p").allInnerTexts().stream().map(String::trim).toList();
+        tablo.locator("thead th p").allInnerTexts().stream().map(String::trim).toList();
 
     Locator satirlar = tablo.locator("tbody tr");
     List<Map<String, String>> kayitlar = new ArrayList<>();
@@ -598,8 +665,8 @@ public class OpenDataPage extends BasePage {
   /** Yetki hatası uyarısının metni (SECURITY.ACCESS_DENIED); uyarı yoksa boş metin. */
   public String yetkiHatasiOkuma() {
     Locator uyari =
-            page.getByRole(AriaRole.ALERT)
-                    .filter(new Locator.FilterOptions().setHasText("SECURITY.ACCESS_DENIED"));
+        page.getByRole(AriaRole.ALERT)
+            .filter(new Locator.FilterOptions().setHasText("SECURITY.ACCESS_DENIED"));
     return gorunurMu(uyari) ? uyari.innerText().trim() : "";
   }
 
@@ -636,8 +703,8 @@ public class OpenDataPage extends BasePage {
   /** Takvim Başlangıcı, Sıklık ve Aralık alanları görünüyorsa true döner. */
   public boolean periyodikAlanlarGorunurMu() {
     return gorunurMu(takvimBaslangiciAlani())
-            && gorunurMu(siklikAlani())
-            && gorunurMu(aralikAlani());
+        && gorunurMu(siklikAlani())
+        && gorunurMu(aralikAlani());
   }
 
   /** Sıklık ve Aralık alanları görünmüyorsa true döner. */
@@ -674,7 +741,7 @@ public class OpenDataPage extends BasePage {
   public void aralikSecme(String aralik) {
     aralikAlani().click();
     page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(aralik).setExact(true))
-            .click();
+        .click();
   }
 
   /** Aralık alanında görünen değeri döndürür. */
@@ -689,7 +756,7 @@ public class OpenDataPage extends BasePage {
   /** Alan Seçimi'ndeki "N alanı gözden geçirin" uyarısı. */
   private Locator gozdenGecirUyarisi() {
     return page.getByRole(AriaRole.ALERT)
-            .filter(new Locator.FilterOptions().setHasText("alanı gözden geçirin"));
+        .filter(new Locator.FilterOptions().setHasText("alanı gözden geçirin"));
   }
 
   /** Uyarıda listelenen alanlar; uyarı yoksa boş liste. */
@@ -706,16 +773,16 @@ public class OpenDataPage extends BasePage {
    */
   public boolean uyariAlanSayisiBekleme(int sayi) {
     return gorunurMu(
-            gozdenGecirUyarisi()
-                    .filter(new Locator.FilterOptions().setHasText(sayi + " alanı gözden geçirin")));
+        gozdenGecirUyarisi()
+            .filter(new Locator.FilterOptions().setHasText(sayi + " alanı gözden geçirin")));
   }
 
   /** "İşaretli alanlar (N)" sekmesindeki N. */
   public int isaretliAlanSayisiOkuma() {
     Locator sekme =
-            page.getByRole(
-                    AriaRole.TAB,
-                    new Page.GetByRoleOptions().setName(Pattern.compile("^İşaretli alanlar \\(\\d+\\)$")));
+        page.getByRole(
+            AriaRole.TAB,
+            new Page.GetByRoleOptions().setName(Pattern.compile("^İşaretli alanlar \\(\\d+\\)$")));
     Matcher sayi = Pattern.compile("\\((\\d+)\\)").matcher(sekme.innerText());
     return sayi.find() ? Integer.parseInt(sayi.group(1)) : 0;
   }
@@ -723,12 +790,12 @@ public class OpenDataPage extends BasePage {
   /** Alan satırındaki öneri ("Öneri: Maskeleme" → "Maskeleme"); öneri yoksa boş metin. */
   public String alanOnerisiOkuma(String alan) {
     Locator satir =
-            page.getByRole(AriaRole.ROW)
-                    .filter(
-                            new Locator.FilterOptions()
-                                    .setHas(
-                                            page.getByPlaceholder(
-                                                    alan, new Page.GetByPlaceholderOptions().setExact(true))));
+        page.getByRole(AriaRole.ROW)
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(
+                        page.getByPlaceholder(
+                            alan, new Page.GetByPlaceholderOptions().setExact(true))));
     Locator oneri = satir.getByText(Pattern.compile("^Öneri: "));
     return gorunurMu(oneri) ? oneri.innerText().replace("Öneri:", "").trim() : "";
   }
@@ -736,8 +803,8 @@ public class OpenDataPage extends BasePage {
   /** Önizleme'deki "Kişisel veri içerebilecek alanlar var" tablosu. */
   private Locator kisiselVeriTablosu() {
     return page.getByRole(
-            AriaRole.TABLE,
-            new Page.GetByRoleOptions().setName("Kişisel veri içerebilecek alanlar var"));
+        AriaRole.TABLE,
+        new Page.GetByRoleOptions().setName("Kişisel veri içerebilecek alanlar var"));
   }
 
   /** Önizleme uyarısındaki alanlar ve önerilen işlemleri (alan → "Alanı maskele" gibi). */
@@ -748,8 +815,8 @@ public class OpenDataPage extends BasePage {
     }
     for (Locator satir : kisiselVeriTablosu().locator("tbody tr").all()) {
       oneriler.put(
-              satir.locator("td").nth(0).innerText().trim(),
-              satir.locator("td").nth(2).innerText().trim());
+          satir.locator("td").nth(0).innerText().trim(),
+          satir.locator("td").nth(2).innerText().trim());
     }
     return oneriler;
   }
@@ -760,9 +827,9 @@ public class OpenDataPage extends BasePage {
    */
   public void kisiselVeriOnerisiniUygulama(String alan, String islem) {
     Locator buton =
-            page.getByRole(
-                    AriaRole.BUTTON,
-                    new Page.GetByRoleOptions().setName(alan + ": " + islem).setExact(true));
+        page.getByRole(
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName(alan + ": " + islem).setExact(true));
     buton.click();
     buton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
   }
@@ -770,10 +837,10 @@ public class OpenDataPage extends BasePage {
   /** Önizleme tablosunda kolon başlığında "Maskelendi" etiketi varsa true. */
   public boolean kolonMaskelendiMi(String kolon) {
     Locator baslik =
-            page.getByRole(AriaRole.COLUMNHEADER)
-                    .filter(
-                            new Locator.FilterOptions()
-                                    .setHas(page.getByText(kolon, new Page.GetByTextOptions().setExact(true))));
+        page.getByRole(AriaRole.COLUMNHEADER)
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(page.getByText(kolon, new Page.GetByTextOptions().setExact(true))));
     return gorunurMu(baslik.getByText("Maskelendi", new Locator.GetByTextOptions().setExact(true)));
   }
 }

@@ -24,9 +24,9 @@ public class OpenDataSetupFlow {
   private final OpenDataPublishFlow publishFlow;
 
   public OpenDataSetupFlow(
-          OpenDataCreateFlow createFlow,
-          OpenDataPublishPage publishPage,
-          OpenDataPublishFlow publishFlow) {
+      OpenDataCreateFlow createFlow,
+      OpenDataPublishPage publishPage,
+      OpenDataPublishFlow publishFlow) {
     this.createFlow = createFlow;
     this.publishPage = publishPage;
     this.publishFlow = publishFlow;
@@ -66,41 +66,41 @@ public class OpenDataSetupFlow {
     ReportManager.step("Ön koşul: yayında veri seti hazırlanıyor | " + veriSetiAdi);
 
     createFlow.createSource(
-            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon kaynağı - " + kaynakAdi);
+        kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon kaynağı - " + kaynakAdi);
 
     VeriSetiTanimi tanim =
-            createFlow.createDataSetForApproval(
-                    kaynakAdi,
-                    veriSetiAdi,
-                    TestDataConfig.sorumluBirim(),
-                    TestDataConfig.kategori(),
-                    TestDataConfig.kullanimLisansi(),
-                    "Otomasyon veri seti - " + veriSetiAdi,
-                    List.of(TestDataConfig.maskelenecekKolon()),
-                    plan);
+        createFlow.createDataSetForApproval(
+            kaynakAdi,
+            veriSetiAdi,
+            TestDataConfig.sorumluBirim(),
+            TestDataConfig.kategori(),
+            TestDataConfig.kullanimLisansi(),
+            "Otomasyon veri seti - " + veriSetiAdi,
+            List.of(TestDataConfig.maskelenecekKolon()),
+            plan);
     Assert.assertTrue(
-            publishPage.durumaGectiMi(veriSetiAdi, "KVKK Onayında"),
-            "Ön koşul: veri seti KVKK Onayında olmadı.");
+        publishPage.durumaGectiMi(veriSetiAdi, "KVKK Onayında"),
+        "Ön koşul: veri seti KVKK Onayında olmadı.");
 
     publishFlow.approveKvkk(veriSetiAdi);
     Assert.assertTrue(
-            publishPage.durumaGectiMi(veriSetiAdi, "Yayın Onayında"),
-            "Ön koşul: veri seti Yayın Onayında olmadı.");
+        publishPage.durumaGectiMi(veriSetiAdi, "Yayın Onayında"),
+        "Ön koşul: veri seti Yayın Onayında olmadı.");
 
     YayinAyarlari yayinAyarlari = publishFlow.publishDataSet(veriSetiAdi);
     Assert.assertTrue(
-            publishPage.durumaGectiMi(veriSetiAdi, "Yayında"), "Ön koşul: veri seti Yayında olmadı.");
+        publishPage.durumaGectiMi(veriSetiAdi, "Yayında"), "Ön koşul: veri seti Yayında olmadı.");
     Assert.assertTrue(
-            publishPage.portalDurumunaGectiMi(veriSetiAdi, "Aktarıldı"),
-            "Ön koşul: veri seti portala aktarılmadı.");
+        publishPage.portalDurumunaGectiMi(veriSetiAdi, "Aktarıldı"),
+        "Ön koşul: veri seti portala aktarılmadı.");
 
     ReportManager.info(
-            "Ön koşul hazır: yayında ve portala aktarıldı | "
-                    + veriSetiAdi
-                    + " | Maskelenen: "
-                    + tanim.maskelenenKolonlar()
-                    + " | Formatlar: "
-                    + yayinAyarlari.formatlar());
+        "Ön koşul hazır: yayında ve portala aktarıldı | "
+            + veriSetiAdi
+            + " | Maskelenen: "
+            + tanim.maskelenenKolonlar()
+            + " | Formatlar: "
+            + yayinAyarlari.formatlar());
 
     return tanim.yayinAyarlariIle(yayinAyarlari);
   }

@@ -50,12 +50,12 @@ public class OpenDataCreateFlow {
   public void createSource(String kaynakAdi, String sema, String tabloAdi, String aciklama) {
 
     ReportManager.step(
-            "Ön koşul: kaynak oluşturuluyor | " + kaynakAdi + " | Tablo: " + sema + "." + tabloAdi);
+        "Ön koşul: kaynak oluşturuluyor | " + kaynakAdi + " | Tablo: " + sema + "." + tabloAdi);
     hazirlayanIleDevamEtme();
 
     openDataPage.kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Ön koşul: Kaynak Ekle formu açılamadı.");
+        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Ön koşul: Kaynak Ekle formu açılamadı.");
 
     kaynakEkleModal.kaynakAdiGirme(kaynakAdi);
     kaynakEkleModal.kaynakSemasiSecme(sema);
@@ -63,38 +63,38 @@ public class OpenDataCreateFlow {
     kaynakEkleModal.kaynakAciklamasiGirme(aciklama);
 
     Assert.assertTrue(
-            kaynakEkleModal.veriOnizlemeGoruntulendiMi(), "Ön koşul: Veri Önizleme görüntülenemedi.");
+        kaynakEkleModal.veriOnizlemeGoruntulendiMi(), "Ön koşul: Veri Önizleme görüntülenemedi.");
 
     kaynakEkleModal.kaynakEkleme();
 
     Assert.assertTrue(
-            kaynakEkleModal.kaynakEkleFormuKapandiMi(),
-            "Ön koşul: Kaynak oluşturulduktan sonra form kapanmadı.");
+        kaynakEkleModal.kaynakEkleFormuKapandiMi(),
+        "Ön koşul: Kaynak oluşturulduktan sonra form kapanmadı.");
     Assert.assertTrue(
-            openDataPage.kaynakListedeMi(kaynakAdi),
-            "Ön koşul: Kaynak listede bulunamadı: " + kaynakAdi);
+        openDataPage.kaynakListedeMi(kaynakAdi),
+        "Ön koşul: Kaynak listede bulunamadı: " + kaynakAdi);
 
     ReportManager.info("Ön koşul kaynağı hazır | " + kaynakAdi);
   }
 
   /** Veri setini Manuel güncelleme planıyla oluşturup KVKK onayına gönderir. */
   public VeriSetiTanimi createDataSetForApproval(
-          String kaynakAdi,
-          String veriSetiAdi,
-          String sorumluBirim,
-          String kategori,
-          String kullanimLisansi,
-          String aciklama,
-          List<String> maskelenecekKolonlar) {
+      String kaynakAdi,
+      String veriSetiAdi,
+      String sorumluBirim,
+      String kategori,
+      String kullanimLisansi,
+      String aciklama,
+      List<String> maskelenecekKolonlar) {
     return createDataSetForApproval(
-            kaynakAdi,
-            veriSetiAdi,
-            sorumluBirim,
-            kategori,
-            kullanimLisansi,
-            aciklama,
-            maskelenecekKolonlar,
-            null);
+        kaynakAdi,
+        veriSetiAdi,
+        sorumluBirim,
+        kategori,
+        kullanimLisansi,
+        aciklama,
+        maskelenecekKolonlar,
+        null);
   }
 
   /**
@@ -108,24 +108,24 @@ public class OpenDataCreateFlow {
    * @return veri setinin girilen ve ekranlardan okunan değerleri (yayın ayarları henüz yok)
    */
   public VeriSetiTanimi createDataSetForApproval(
-          String kaynakAdi,
-          String veriSetiAdi,
-          String sorumluBirim,
-          String kategori,
-          String kullanimLisansi,
-          String aciklama,
-          List<String> maskelenecekKolonlar,
-          GuncellemePlani plan) {
+      String kaynakAdi,
+      String veriSetiAdi,
+      String sorumluBirim,
+      String kategori,
+      String kullanimLisansi,
+      String aciklama,
+      List<String> maskelenecekKolonlar,
+      GuncellemePlani plan) {
 
     // Maskesiz veri setinde maskeleme testleri hiçbir şey kontrol etmeden geçer.
     Assert.assertFalse(
-            maskelenecekKolonlar.isEmpty(), "Ön koşul: en az bir maskelenecek kolon verilmeli.");
+        maskelenecekKolonlar.isEmpty(), "Ön koşul: en az bir maskelenecek kolon verilmeli.");
 
     ReportManager.step(
-            "Ön koşul: veri seti oluşturulup KVKK onayına gönderiliyor | "
-                    + veriSetiAdi
-                    + " | Maskelenecek: "
-                    + maskelenecekKolonlar);
+        "Ön koşul: veri seti oluşturulup KVKK onayına gönderiliyor | "
+            + veriSetiAdi
+            + " | Maskelenecek: "
+            + maskelenecekKolonlar);
     hazirlayanIleDevamEtme();
 
     openDataPage.kaynakSecme(kaynakAdi);
@@ -154,15 +154,15 @@ public class OpenDataCreateFlow {
     openDataPage.bildirimBekleme("Veri seti oluşturuldu ve KVKK onay kuyruğuna gönderildi");
 
     return new VeriSetiTanimi(
-            veriSetiAdi,
-            aciklama,
-            kaynakAdi,
-            secilenSorumluBirim,
-            secilenKategori,
-            secilenLisans,
-            kolonlar,
-            onizlemeKayitlari,
-            null);
+        veriSetiAdi,
+        aciklama,
+        kaynakAdi,
+        secilenSorumluBirim,
+        secilenKategori,
+        secilenLisans,
+        kolonlar,
+        onizlemeKayitlari,
+        null);
   }
 
   /**
@@ -171,19 +171,19 @@ public class OpenDataCreateFlow {
    */
   private void guncellemePlaniGirme(GuncellemePlani plan) {
     ReportManager.step(
-            "Güncelleme planı giriliyor: Periyodik | Sıklık: "
-                    + plan.siklik()
-                    + " | Aralık: "
-                    + plan.aralik());
+        "Güncelleme planı giriliyor: Periyodik | Sıklık: "
+            + plan.siklik()
+            + " | Aralık: "
+            + plan.aralik());
 
     Assert.assertTrue(
-            openDataPage.periyodikAlanlarGizliMi(),
-            "Manuel yayında Sıklık ve Aralık alanları görünüyor.");
+        openDataPage.periyodikAlanlarGizliMi(),
+        "Manuel yayında Sıklık ve Aralık alanları görünüyor.");
 
     openDataPage.yayinSekliSecme("Periyodik");
     Assert.assertTrue(
-            openDataPage.periyodikAlanlarGorunurMu(),
-            "Periyodik seçilince Takvim Başlangıcı, Sıklık ve Aralık alanları açılmadı.");
+        openDataPage.periyodikAlanlarGorunurMu(),
+        "Periyodik seçilince Takvim Başlangıcı, Sıklık ve Aralık alanları açılmadı.");
     Assert.assertTrue(openDataPage.siklikZorunluMu(), "Sıklık alanı zorunlu değil.");
     Assert.assertTrue(openDataPage.aralikZorunluMu(), "Aralık alanı zorunlu değil.");
     ReportManager.info("Takvim Başlangıcı: " + openDataPage.takvimBaslangiciAlma());
