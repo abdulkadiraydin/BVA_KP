@@ -17,7 +17,7 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 public abstract class PublicPortalBasePage extends BasePage {
 
   /** ALTCHA widget'ının sayfada görünmesi için üst sınır. */
-  private static final double ALTCHA_GORUNME_TIMEOUT_MS = 15_000;
+  private static final double ALTCHA_GORUNME_TIMEOUT_MS = 5_000;
 
   /** auto="onfocus" ile doğrulamanın kendiliğinden başlaması için tanınan süre. */
   private static final int ALTCHA_BASLAMA_TIMEOUT_MS = 5_000;

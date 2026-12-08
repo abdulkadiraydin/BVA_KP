@@ -5,6 +5,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -259,36 +261,88 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
    * ve adını döndürür.
    */
   public String talebiKarsilandiOlarakKapatma() {
+    karsilamaPaneliniAcma();
+    String veriSetiAdi = ilkVeriSetiniSecme();
+    karsilamayiTamamlama();
+    return veriSetiAdi;
+  }
+
+  /** "Karşılandı" ile veri seti seçim panelini açar. */
+  public void karsilamaPaneliniAcma() {
     // Yorum eklendikten sonra sayfa yenilenir; "Karşılandı" da sayfayı yeniden yükler.
     sayfaHazirOlanaKadarBekleme();
     page.locator("[data-bvakp-fulfil-open]").click();
     sayfaHazirOlanaKadarBekleme();
+  }
 
+  /** Paneldeki "Karşılandı olarak kapat" düğmesi tıklanabilir durumdaysa true döner. */
+  public boolean karsilamaTamamlanabilirMi() {
+    Locator kapat = page.locator("[data-bvakp-fulfil-submit]");
+    return kapat.isEnabled() && !"true".equals(kapat.getAttribute("aria-disabled"));
+  }
+
+  /** Paneldeki listeden ilk veri setini seçer ve adını döndürür. */
+  public String ilkVeriSetiniSecme() {
     // Radyo butonu özel tasarımlı olabilir; görünür olan etikete tıklanır.
     Locator ilkVeriSeti = page.locator("[data-bvakp-dataset-list] label").first();
     String veriSetiAdi = ilkVeriSeti.locator("input[type=radio]").getAttribute("data-title");
     ilkVeriSeti.click();
+    return veriSetiAdi;
+  }
 
+  /** "Karşılandı olarak kapat"a tıklar ve onay penceresini onaylar. */
+  public void karsilamayiTamamlama() {
     page.locator("[data-bvakp-fulfil-submit]").click();
     onayPenceresiOnayButonu.click();
-    return veriSetiAdi;
+  }
+
+  /** Kapanmış talepte "Yeniden aç"a tıklar; onay penceresi çıkarsa onaylar. */
+  public void talebiYenidenAcma() {
+    sayfaHazirOlanaKadarBekleme();
+    buton(yoneticiIslemleri, "Yeniden aç").click();
+    if (gorunurMu(onayPenceresiOnayButonu, 3_000)) {
+      onayPenceresiOnayButonu.click();
+    }
+    sayfaHazirOlanaKadarBekleme();
   }
 
   /** Ek Bilgiler'deki "Kabul edilen veri seti" değeri (yoksa "Hiçbiri"). */
   public String kabulEdilenVeriSetiOkuma() {
-    return bolum("Ek Bilgiler")
-        .getByRole(AriaRole.ROW)
-        .filter(
-            new Locator.FilterOptions()
-                .setHas(
-                    page.getByRole(
-                        AriaRole.ROWHEADER,
-                        new Page.GetByRoleOptions()
-                            .setName("Kabul edilen veri seti")
-                            .setExact(true))))
-        .getByRole(AriaRole.CELL)
-        .innerText()
+    return ekBilgiSatiri("Kabul edilen veri seti").getByRole(AriaRole.CELL).innerText().trim();
+  }
+
+  /** Ek Bilgiler'deki kabul edilen veri seti bağlantısına tıklar (veri setinin detayı açılır). */
+  public void kabulEdilenVeriSetineGitme() {
+    ekBilgiSatiri("Kabul edilen veri seti").getByRole(AriaRole.LINK).click();
+  }
+
+  /** Talep detayındaki Ek Bilgiler tablosu: Oluşturan, Organizasyon, Görünürlük... */
+  public Map<String, String> talepEkBilgileriOkuma() {
+    Map<String, String> bilgiler = new LinkedHashMap<>();
+    for (Locator satir : bolum("Ek Bilgiler").getByRole(AriaRole.ROW).all()) {
+      bilgiler.put(
+          satir.getByRole(AriaRole.ROWHEADER).textContent().trim(),
+          satir.getByRole(AriaRole.CELL).textContent().replaceAll("\\s+", " ").trim());
+    }
+    return bilgiler;
+  }
+
+  /** Talep detayındaki "Amaç" metni. */
+  public String talepAmaciOkuma() {
+    return page.locator("section[aria-labelledby='bvakp-request-purpose-title'] .bvakp-dr-text")
+        .textContent()
         .trim();
+  }
+
+  /** Listede (Taleplerim ya da Veri Talepleri) başlığı verilen talebin detayını açar. */
+  public void talepDetayiAcma(String baslik) {
+    link(baslik).click();
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** Listede başlığı verilen talebin detay adresi (ör. "/datarequest/{id}"). */
+  public String talepDetayAdresiOkuma(String baslik) {
+    return link(baslik).getAttribute("href");
   }
 
   /** Talep detayına yorum yazar ve "Yorum ekle"ye tıklar. */
@@ -322,7 +376,10 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     page.locator(".bvakp-dr-back-label").click();
   }
 
-  /** Veri Talepleri'nde durum sekmesine geçer: "Açık", "Kapanmış", "Tümü", "Onay bekliyor". */
+  /**
+   * Veri Talepleri'nde durum sekmesine geçer: "Tümü", "Talep kabul edildi", "Veri erişime hazır",
+   * "Talep reddedildi", "Değerlendirme bekliyor" (sonuncusu yalnız yöneticide).
+   */
   public void talepDurumSekmesiAcma(String sekmeAdi) {
     page.getByRole(
             AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Talep durumu").setExact(true))
@@ -353,6 +410,18 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     return anahtarSatirlari.filter(
         new Locator.FilterOptions()
             .setHas(page.getByText(anahtarAdi, new Page.GetByTextOptions().setExact(true))));
+  }
+
+  /** Ek Bilgiler'de başlığı verilen satır. */
+  private Locator ekBilgiSatiri(String baslik) {
+    return bolum("Ek Bilgiler")
+        .getByRole(AriaRole.ROW)
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.getByRole(
+                        AriaRole.ROWHEADER,
+                        new Page.GetByRoleOptions().setName(baslik).setExact(true))));
   }
 
   /** Görünen adı birebir eşleşen link. */
