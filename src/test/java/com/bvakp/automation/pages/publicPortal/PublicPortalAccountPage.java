@@ -2,6 +2,7 @@ package com.bvakp.automation.pages.publicPortal;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -9,15 +10,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Kamuya açık portalda hesap şablonundaki sayfalar: Hesabım (veri talebi formu, Taleplerim, API
- * Anahtarları) ve talep detayı (yönetici işlemleri).
+ * Kamuya açık portalda hesap şablonundaki sayfalar: Hesabım sekmeleri (Genel Bakış, Taleplerim,
+ * Takip Ettiklerim, API Anahtarları, Profil Ayarları), veri talebi formu ve talep detayı (yönetici
+ * işlemleri).
  *
  * <p>Hepsi aynı şablonu kullandığı için tek sayfa nesnesindedir. Talep detayındaki Onayla / Reddet
  * / Karşılandı işlemlerini yalnız sistem yöneticisi (onay rolü) görür.
  */
 public class PublicPortalAccountPage extends PublicPortalBasePage {
+
+  /** Profil Ayarları kaydedildikten sonra sunucunun hata ile dönmesi için üst sınır. */
+  private static final double KAYIT_SONUCU_TIMEOUT_MS = 15_000;
 
   private final Locator sekmeler;
 
@@ -45,23 +52,23 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   public PublicPortalAccountPage(Page page) {
     super(page);
     this.sekmeler =
-            page.getByRole(
-                    AriaRole.NAVIGATION,
-                    new Page.GetByRoleOptions().setName("Hesap bölümleri").setExact(true));
+        page.getByRole(
+            AriaRole.NAVIGATION,
+            new Page.GetByRoleOptions().setName("Hesap bölümleri").setExact(true));
 
     // Ana sayfa ve Veri Talepleri'nde "Veri Talebi Oluştur", Hesabım'da "Veri talebi oluşturun"
     // kartı; ikisi de aynı formu açar. Playwright regex'te yalnız CASE_INSENSITIVE, DOTALL ve
     // MULTILINE bayraklarını kabul eder.
     this.talepOlusturButonu =
-            page.getByRole(
-                            AriaRole.LINK,
-                            new Page.GetByRoleOptions()
-                                    .setName(Pattern.compile("^Veri talebi oluştur", Pattern.CASE_INSENSITIVE)))
-                    .first();
+        page.getByRole(
+                AriaRole.LINK,
+                new Page.GetByRoleOptions()
+                    .setName(Pattern.compile("^Veri talebi oluştur", Pattern.CASE_INSENSITIVE)))
+            .first();
     this.talepFormu =
-            page.getByRole(
-                    AriaRole.DIALOG,
-                    new Page.GetByRoleOptions().setName("Veri Talebi Oluştur").setExact(true));
+        page.getByRole(
+            AriaRole.DIALOG,
+            new Page.GetByRoleOptions().setName("Veri Talebi Oluştur").setExact(true));
     this.talepBaslikAlani = talepFormu.getByLabel("Hangi veriye ihtiyacınız var?");
     this.talepAmacAlani = talepFormu.getByLabel("Ne için kullanacaksınız?");
     this.talepHerkeseAcikKutusu = talepFormu.getByLabel("Talebim herkese açık listelensin");
@@ -69,10 +76,10 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     this.talepVazgecButonu = buton(talepFormu, "Vazgeç");
 
     this.anahtarAdiAlani =
-            page.getByLabel("Anahtar adı", new Page.GetByLabelOptions().setExact(true));
+        page.getByLabel("Anahtar adı", new Page.GetByLabelOptions().setExact(true));
     this.anahtarOlusturButonu =
-            page.getByRole(
-                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Anahtar oluştur").setExact(true));
+        page.getByRole(
+            AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Anahtar oluştur").setExact(true));
     // "API anahtarı oluşturuldu: <code>…</code>" bildirimi; değer yalnız bir kez gösterilir.
     this.olusanAnahtarDegeri = page.getByText("API anahtarı oluşturuldu").locator("code");
     this.anahtarSatirlari = bolum("Anahtarlarınız").getByRole(AriaRole.LISTITEM);
@@ -85,9 +92,9 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     // Onayla / Reddet / Karşılandı düğmeleri bu bölgededir. Onay penceresinde de "Onayla" düğmesi
     // olduğu için düğmeler bölgeyle daraltılır.
     this.yoneticiIslemleri =
-            page.getByRole(
-                    AriaRole.REGION,
-                    new Page.GetByRoleOptions().setName("Yönetici işlemleri").setExact(true));
+        page.getByRole(
+            AriaRole.REGION,
+            new Page.GetByRoleOptions().setName("Yönetici işlemleri").setExact(true));
     this.retGerekcesiAlani = page.locator("#bvakp-confirm-note-field:visible");
   }
 
@@ -108,11 +115,14 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     return gorunurMu(sekmeler) && page.url().endsWith("/user/" + kullaniciAdi);
   }
 
-  /** Hesabım'da sekmeye geçer: "Genel Bakış", "Taleplerim", "API Anahtarları". */
+  /**
+   * Hesabım'da sekmeye geçer: "Genel Bakış", "Taleplerim", "Takip Ettiklerim", "API Anahtarları",
+   * "Profil Ayarları".
+   */
   public void sekmeAcma(String sekmeAdi) {
     sekmeler
-            .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(sekmeAdi).setExact(true))
-            .click();
+        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(sekmeAdi).setExact(true))
+        .click();
   }
 
   // =====================================================================
@@ -176,12 +186,12 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
    */
   public String talepBasligiHtmlOkuma(String isaret) {
     Locator satir =
-            page.getByRole(AriaRole.LISTITEM)
-                    .filter(new Locator.FilterOptions().setHasText(isaret))
-                    .first();
+        page.getByRole(AriaRole.LISTITEM)
+            .filter(new Locator.FilterOptions().setHasText(isaret))
+            .first();
     return satir
-            .getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setLevel(2))
-            .innerHTML();
+        .getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setLevel(2))
+        .innerHTML();
   }
 
   // =====================================================================
@@ -285,13 +295,13 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   public List<String> yoneticiDugmeleriniOkuma() {
     sayfaHazirOlanaKadarBekleme();
     return yoneticiIslemleri
-            .locator(
-                    ".bvakp-dr-actions button:visible, "
-                            + ".bvakp-dr-actions a[data-bvakp-fulfil-open]:visible")
-            .allTextContents()
-            .stream()
-            .map(String::trim)
-            .toList();
+        .locator(
+            ".bvakp-dr-actions button:visible, "
+                + ".bvakp-dr-actions a[data-bvakp-fulfil-open]:visible")
+        .allTextContents()
+        .stream()
+        .map(String::trim)
+        .toList();
   }
 
   /**
@@ -359,8 +369,8 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     Map<String, String> bilgiler = new LinkedHashMap<>();
     for (Locator satir : bolum("Ek Bilgiler").getByRole(AriaRole.ROW).all()) {
       bilgiler.put(
-              satir.getByRole(AriaRole.ROWHEADER).textContent().trim(),
-              satir.getByRole(AriaRole.CELL).textContent().replaceAll("\\s+", " ").trim());
+          satir.getByRole(AriaRole.ROWHEADER).textContent().trim(),
+          satir.getByRole(AriaRole.CELL).textContent().replaceAll("\\s+", " ").trim());
     }
     return bilgiler;
   }
@@ -368,8 +378,8 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   /** Talep detayındaki "Amaç" metni. */
   public String talepAmaciOkuma() {
     return page.locator("section[aria-labelledby='bvakp-request-purpose-title'] .bvakp-dr-text")
-            .textContent()
-            .trim();
+        .textContent()
+        .trim();
   }
 
   /** Listede (Taleplerim ya da Veri Talepleri) başlığı verilen talebin detayını açar. */
@@ -420,23 +430,216 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
    */
   public void talepDurumSekmesiAcma(String sekmeAdi) {
     page.getByRole(
-                    AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Talep durumu").setExact(true))
-            .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(sekmeAdi).setExact(true))
-            .click();
+            AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Talep durumu").setExact(true))
+        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(sekmeAdi).setExact(true))
+        .click();
   }
 
   /** Veri Talepleri listesinde başlığı verilen talebin kartındaki durum etiketi. */
   public String talepKartiDurumuOkuma(String baslik) {
     return page.locator(".bvakp-dr-card")
-            .filter(new Locator.FilterOptions().setHas(link(baslik)))
-            .locator(".bvakp-history-kind")
-            .innerText()
-            .trim();
+        .filter(new Locator.FilterOptions().setHas(link(baslik)))
+        .locator(".bvakp-history-kind")
+        .innerText()
+        .trim();
   }
 
   /** Talep detayında yönetici işlemleri (Reddet) görünmüyorsa true döner. */
   public boolean talepYonetimIslemleriGizliMi() {
     return gorunmuyorMu(buton(yoneticiIslemleri, "Reddet"));
+  }
+
+  // =====================================================================
+  // Genel Bakış (profil özeti, sayılar, hızlı erişim, son talepler)
+  // =====================================================================
+
+  /** Genel Bakış'taki "Son taleplerim" listesinin bir satırı. */
+  public record SonTalep(String baslik, String tarih, String durum) {}
+
+  /** Profil başlığındaki ad. */
+  public String profilAdiOkuma() {
+    Locator ad = page.locator("#bvakp-profile-name");
+    return gorunurMu(ad) ? ad.textContent().trim() : "";
+  }
+
+  /** Adın altındaki bilgiler (ör. "@ckan_admin", "20 Ekim 2026 tarihinden beri üye"). */
+  public List<String> profilBilgileriniOkuma() {
+    return page.locator(".bvakp-profile-meta span").allTextContents().stream()
+        .map(String::trim)
+        .toList();
+  }
+
+  /** Profilde görünen e-posta adresi (yalnız sahibine gösterilir). */
+  public String profilEpostasiOkuma() {
+    Locator eposta = page.locator(".bvakp-profile-mail span").first();
+    return gorunurMu(eposta) ? eposta.textContent().trim() : "";
+  }
+
+  /** Profil özetindeki sayılar: etiket (ör. "veri talebi") → değer. */
+  public Map<String, Integer> profilSayilariniOkuma() {
+    Locator kutular = page.locator(".bvakp-profile-stats > div");
+    gorunurMu(kutular.first());
+    Map<String, Integer> sayilar = new LinkedHashMap<>();
+    for (Locator kutu : kutular.all()) {
+      String deger = kutu.locator("dd").textContent().replaceAll("\\D", "");
+      sayilar.put(
+          kutu.locator("dt").textContent().trim(), deger.isEmpty() ? 0 : Integer.parseInt(deger));
+    }
+    return sayilar;
+  }
+
+  /** Genel Bakış'taki hızlı erişim kartlarının başlıkları. */
+  public List<String> hizliErisimBasliklariniOkuma() {
+    Locator basliklar = page.locator(".bvakp-quick-card .bvakp-quick-title");
+    gorunurMu(basliklar.first());
+    return basliklar.allTextContents().stream().map(String::trim).toList();
+  }
+
+  /** Başlığı verilen hızlı erişim kartına tıklar. */
+  public void hizliErisimAcma(String baslik) {
+    page.locator(".bvakp-quick-card")
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.locator(".bvakp-quick-title")
+                        .getByText(baslik, new Locator.GetByTextOptions().setExact(true))))
+        .click();
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** Genel Bakış'taki "Son taleplerim" listesi (en yeni üstte). */
+  public List<SonTalep> sonTalepleriOkuma() {
+    Locator satirlar = page.locator(".bvakp-recent-requests > li");
+    gorunurMu(satirlar.first());
+    return satirlar.all().stream()
+        .map(
+            satir ->
+                new SonTalep(
+                    satir.locator(".bvakp-recent-title").textContent().trim(),
+                    satir.locator(".bvakp-recent-date").textContent().trim(),
+                    satir.locator(".bvakp-history-kind").textContent().trim()))
+        .toList();
+  }
+
+  /** "Son taleplerim"deki "Tümünü gör →" bağlantısının adresi. */
+  public String tumTaleplerAdresiOkuma() {
+    return page.locator("section[aria-labelledby='bvakp-recent-title']")
+        .getByRole(
+            AriaRole.LINK, new Locator.GetByRoleOptions().setName("Tümünü gör →").setExact(true))
+        .getAttribute("href");
+  }
+
+  // =====================================================================
+  // Takip Ettiklerim
+  // =====================================================================
+
+  /** Takip Ettiklerim'in üstündeki "N veri seti" sayısı. */
+  public int takipSayisiOkuma() {
+    Locator sayi = page.locator(".bvakp-orgs-count strong");
+    gorunurMu(sayi);
+    return Integer.parseInt(sayi.textContent().replaceAll("\\D", ""));
+  }
+
+  /** Takip Ettiklerim listesinde verilen başlıklı veri seti varsa true döner. */
+  public boolean takipListesindeMi(String baslik) {
+    return gorunurMu(takipListesiBaglantisi(baslik));
+  }
+
+  /** Takip Ettiklerim listesinde verilen başlıklı veri setinin detayını açar. */
+  public void takipListesindenAcma(String baslik) {
+    takipListesiBaglantisi(baslik).click();
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  // =====================================================================
+  // Profil Ayarları
+  // =====================================================================
+
+  /** Profil Ayarları formu açıksa true döner. */
+  public boolean profilAyarlariAcikMi() {
+    return gorunurMu(profilFormu()) && page.url().contains("/user/edit/");
+  }
+
+  /** Profil Ayarları formundaki bölüm başlıkları (ör. "Profil bilgileri", "Şifre"). */
+  public List<String> profilBolumleriniOkuma() {
+    return profilFormu().locator("section h2").allTextContents().stream()
+        .map(String::trim)
+        .toList();
+  }
+
+  /** Profil Ayarları'ndaki kullanıcı adı alanının değeri. */
+  public String profilKullaniciAdiOkuma() {
+    return page.locator("#field-username").inputValue();
+  }
+
+  /** Kullanıcı adı alanı düzenlenebiliyorsa (salt okunur ya da pasif değilse) true döner. */
+  public boolean kullaniciAdiDuzenlenebilirMi() {
+    return page.locator("#field-username").isEditable();
+  }
+
+  /** Profil Ayarları formunda verilen açıklama metni görünüyorsa true döner. */
+  public boolean profilNotuGorunurMu(String metin) {
+    return gorunurMu(
+        profilFormu().getByText(metin, new Locator.GetByTextOptions().setExact(true)).first());
+  }
+
+  /**
+   * Kullanıcı adı alanına tıklayıp klavyeyle yazmayı dener. Alan salt okunursa değer değişmez; form
+   * kaydedilmez.
+   */
+  public void kullaniciAdinaYazmaDenemesi(String metin) {
+    Locator alan = page.locator("#field-username");
+    alan.click();
+    page.keyboard().press("End");
+    page.keyboard().type(metin);
+  }
+
+  /** Profil Ayarları'ndaki e-posta alanının değeri. */
+  public String profilFormEpostasiOkuma() {
+    return page.locator("#field-email").inputValue();
+  }
+
+  /** Mevcut, yeni ve yeni tekrar şifre alanlarının üçü de boşsa true döner. */
+  public boolean sifreAlanlariBosMu() {
+    return page.locator("#field-password-old").inputValue().isEmpty()
+        && page.locator("#field-password").inputValue().isEmpty()
+        && page.locator("#field-password-confirm").inputValue().isEmpty();
+  }
+
+  /**
+   * Şifre alanlarını doldurup "Değişiklikleri kaydet"e tıklar. Değerler loga yazılmaz; profil
+   * bilgileri olduğu gibi gönderilir.
+   */
+  public void sifreDegistirmeDenemesi(String mevcutSifre, String yeniSifre) {
+    page.locator("#field-password-old").fill(mevcutSifre);
+    page.locator("#field-password").fill(yeniSifre);
+    page.locator("#field-password-confirm").fill(yeniSifre);
+    buton(profilFormu(), "Değişiklikleri kaydet").click();
+  }
+
+  /**
+   * Kaydetmeden sonra şifre bölümündeki alan hataları ve sayfadaki uyarılar ("|" ile
+   * birleştirilmiş). Süre içinde hata gelmezse boş metin.
+   */
+  public String sifreHatasiOkuma() {
+    Locator alanHatalari =
+        profilFormu()
+            .locator("section[aria-labelledby='bvakp-profile-password'] .bvakp-field-error");
+    Locator uyarilar = page.getByRole(AriaRole.MAIN).getByRole(AriaRole.ALERT);
+    try {
+      alanHatalari
+          .or(uyarilar)
+          .first()
+          .waitFor(new Locator.WaitForOptions().setTimeout(KAYIT_SONUCU_TIMEOUT_MS));
+    } catch (TimeoutError e) {
+      return "";
+    }
+    return Stream.concat(
+            alanHatalari.allTextContents().stream(), uyarilar.allTextContents().stream())
+        .map(metin -> metin.replaceAll("\\s+", " ").trim())
+        .filter(metin -> !metin.isEmpty())
+        .distinct()
+        .collect(Collectors.joining(" | "));
   }
 
   // =====================================================================
@@ -446,20 +649,32 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   /** "Anahtarlarınız" listesinde adı birebir eşleşen anahtar satırı. */
   private Locator anahtarSatiri(String anahtarAdi) {
     return anahtarSatirlari.filter(
-            new Locator.FilterOptions()
-                    .setHas(page.getByText(anahtarAdi, new Page.GetByTextOptions().setExact(true))));
+        new Locator.FilterOptions()
+            .setHas(page.getByText(anahtarAdi, new Page.GetByTextOptions().setExact(true))));
   }
 
   /** Ek Bilgiler'de başlığı verilen satır. */
   private Locator ekBilgiSatiri(String baslik) {
     return bolum("Ek Bilgiler")
-            .getByRole(AriaRole.ROW)
-            .filter(
-                    new Locator.FilterOptions()
-                            .setHas(
-                                    page.getByRole(
-                                            AriaRole.ROWHEADER,
-                                            new Page.GetByRoleOptions().setName(baslik).setExact(true))));
+        .getByRole(AriaRole.ROW)
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.getByRole(
+                        AriaRole.ROWHEADER,
+                        new Page.GetByRoleOptions().setName(baslik).setExact(true))));
+  }
+
+  /** Profil Ayarları formu. */
+  private Locator profilFormu() {
+    return page.locator("#user-edit-form");
+  }
+
+  /** Takip Ettiklerim listesinde başlığı birebir eşleşen veri seti bağlantısı. */
+  private Locator takipListesiBaglantisi(String baslik) {
+    return page.locator(".bvakp-account-body")
+        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(baslik).setExact(true))
+        .first();
   }
 
   /** Görünen adı birebir eşleşen link. */
@@ -470,6 +685,6 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   /** Verilen bölgede görünen adı birebir eşleşen düğme. */
   private static Locator buton(Locator bolge, String ad) {
     return bolge.getByRole(
-            AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(ad).setExact(true));
+        AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(ad).setExact(true));
   }
 }

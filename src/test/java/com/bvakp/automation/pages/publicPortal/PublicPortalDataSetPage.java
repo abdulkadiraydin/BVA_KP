@@ -21,6 +21,11 @@ import java.util.regex.Pattern;
  */
 public class PublicPortalDataSetPage extends PublicPortalBasePage {
 
+  private static final String TAKIP_ET = "Takip Et";
+
+  /** Takip düğmesinin metninin değişmesi (takip / takibi bırakma) için üst sınır. */
+  private static final double TAKIP_SONUCU_TIMEOUT_MS = 15_000;
+
   private static final String MASKELENEN_ALANLAR_ETIKETI = "Maskelenen alanlar:";
 
   private final Locator kategori;
@@ -81,6 +86,58 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
                             "h3", new Page.LocatorOptions().setHasText("Benzer Veri Setleri"))))
             .locator(".bvakp-side-list li");
     this.apiOrnegi = page.locator(".bvakp-api-example");
+  }
+
+  // =====================================================================
+  // Takip
+  // =====================================================================
+
+  /**
+   * Başlıktaki takip düğmesi. Oturumsuzken ve takip edilmiyorken "Takip Et"; takip edilince metni
+   * değişir (ör. "Takibi bırak").
+   */
+  private Locator takipDugmesi() {
+    return page.getByRole(AriaRole.MAIN)
+        .locator("button, a")
+        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("Takip|Takibi")))
+        .first();
+  }
+
+  /** Takip düğmesinin metni; düğme yoksa boş metin. */
+  public String takipDugmesiMetni() {
+    Locator dugme = takipDugmesi();
+    return dugme.count() > 0 ? dugme.textContent().trim() : "";
+  }
+
+  /** Takip düğmesi "Takip Et" ise (veri seti takip edilmiyorsa) true döner. */
+  public boolean takipEdilmiyorMu() {
+    gorunurMu(takipDugmesi());
+    return TAKIP_ET.equals(takipDugmesiMetni());
+  }
+
+  /** Takip düğmesine tıklar ve metninin değişmesini bekler (takip et / takibi bırak). */
+  public void takipDurumunuDegistirme() {
+    sayfaHazirOlanaKadarBekleme();
+    String once = takipDugmesiMetni();
+    takipDugmesi().click();
+    page.waitForCondition(
+        () -> {
+          String simdi = takipDugmesiMetni();
+          return !simdi.isEmpty() && !simdi.equals(once);
+        },
+        new Page.WaitForConditionOptions().setTimeout(TAKIP_SONUCU_TIMEOUT_MS));
+  }
+
+  /** Oturum yokken takip düğmesine tıklar (giriş ekranına yönlendirmesi beklenir). */
+  public void takipDugmesineTiklama() {
+    sayfaHazirOlanaKadarBekleme();
+    takipDugmesi().click();
+    sayfaHazirOlanaKadarBekleme();
+  }
+
+  /** Verilen tam adresi açar (ör. daha önce okunan detay adresi). */
+  public void tamAdresAcma(String adres) {
+    page.navigate(adres);
   }
 
   /** Veri setinin detay sayfasını adres adıyla (/dataset/<ad>) açar. */

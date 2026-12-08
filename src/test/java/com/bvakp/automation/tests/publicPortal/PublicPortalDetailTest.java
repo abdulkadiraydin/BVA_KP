@@ -1,15 +1,6 @@
 package com.bvakp.automation.tests.publicPortal;
 
-import com.bvakp.automation.api.publicportal.PublicPortalApi;
 import com.bvakp.automation.base.AvpBaseTest;
-import com.bvakp.automation.core.auth.PortalRol;
-import com.bvakp.automation.core.playwright.PlaywrightManager;
-import com.bvakp.automation.flows.avpFlows.OpenDataCreateFlow;
-import com.bvakp.automation.flows.avpFlows.OpenDataPublishFlow;
-import com.bvakp.automation.flows.avpFlows.OpenDataSetupFlow;
-import com.bvakp.automation.pages.openData.OpenDataPage;
-import com.bvakp.automation.pages.openData.OpenDataPublishPage;
-import com.bvakp.automation.pages.openData.OpenDataUpdateCalendarPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalDataSetPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalDataSetPage.GecmisKaydi;
 import com.bvakp.automation.reporting.ReportManager;
@@ -35,14 +26,11 @@ import org.testng.asserts.SoftAssert;
  * Kamuya açık portaldaki veri seti detay sayfası testleri: Değişiklik Geçmişi, arşivden versiyon
  * indirme, güncellik bilgisi, istatistikler, atıf metni, benzer veri setleri ve API örnek kodu.
  *
- * <p>Testler, @BeforeClass'ta bir kez hazırlanan veri setini kullanır: yayınlanır ve bir kez manuel
- * güncellenir (v2). Böylece Değişiklik Geçmişi'nde hem "İlk yayın" (v1) hem "Güncelleme" (v2)
- * satırı bulunur.
+ * <p>Testler, kamuya açık portal testlerinin ortak veri setini kullanır (PublicOpenDataTest ile
+ * aynı): yayında ve bir kez manuel güncellenmiş (v2). Böylece Değişiklik Geçmişi'nde hem "İlk
+ * yayın" (v1) hem "Güncelleme" (v2) satırı bulunur.
  */
 public class PublicPortalDetailTest extends AvpBaseTest {
-
-  /** Portal verisinin hazır olması için en fazla beklenecek süre. */
-  private static final int PORTAL_BEKLEME_SN = 240;
 
   /** İndirme sayısının artması için en fazla beklenecek süre. */
   private static final int SAYAC_BEKLEME_SN = 20;
@@ -71,61 +59,15 @@ public class PublicPortalDetailTest extends AvpBaseTest {
   // ------------------------------------------------------------------
 
   /**
-   * Veri setini oluşturur, yayınlar, bir kez manuel günceller ve portala inmesini bekler.
-   * BaseTest'in her test öncesi oturumu bu aşamada henüz açılmadığı için kendi Playwright oturumunu
-   * açıp kapatır.
+   * Kamuya açık portal testlerinin ortak veri setini alır: yayında ve bir kez manuel güncellenmiş
+   * (v2). Koşuda ilk çağıran sınıf hazırlar; bkz. AvpBaseTest#ortakPortalVeriSetiAlma.
    */
   @BeforeClass
   public void veriSetiHazirlama() {
-
-    PlaywrightManager.initialize(authStateKullan());
-    boolean basarili = false;
-
-    try {
-      avpOturumuHazirlama(PortalRol.HAZIRLAYAN);
-      new OpenDataPage(page()).acikVeriPortalinaGitme();
-
-      OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
-      OpenDataPublishFlow publishFlow = new OpenDataPublishFlow(publishPage);
-      OpenDataSetupFlow setupFlow =
-          new OpenDataSetupFlow(new OpenDataCreateFlow(page()), publishPage, publishFlow);
-
-      veriSeti = setupFlow.yayindaVeriSetiOlusturma("otomasyon_portal_detay");
-      publishFlow.manuelGuncellemeBaslatma(veriSeti);
-      Assert.assertTrue(
-          new OpenDataUpdateCalendarPage(page()).gecmisteSonucaUlastiMi(veriSeti, "Başarılı"),
-          "Ön koşul: manuel güncelleme Başarılı olmadı.");
-
-      PublicPortalApi api = PublicPortalApi.portaldan();
-      JsonNode paket = api.paketHazirOlanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN);
-      portalAdresAdi = paket.path("name").asText();
-      kaynakId = PublicPortalApi.datastoreKaynakId(paket).orElseThrow();
-      portalKayitlariniBekleme(api, kaynakId);
-
-      ReportManager.info("Portal detay veri seti hazır: " + veriSeti + " | " + portalAdresAdi);
-      basarili = true;
-
-    } finally {
-      // Hazırlık patlarsa trace/video saklansın diye statü HATALI olarak verilir.
-      PlaywrightManager.close("veriSetiHazirlama", basarili ? "HAZIRLIK" : "HATALI");
-    }
-  }
-
-  /**
-   * Güncellemeden sonra portal veriyi yeniden yüklerken kayıtlar bir süre 0 görünür; kayıtlar
-   * dolana kadar 5 saniyede bir tekrar sorar.
-   */
-  private static void portalKayitlariniBekleme(PublicPortalApi api, String kaynakId) {
-    try {
-      Awaitility.await("Portal kayıtları")
-          .atMost(Duration.ofSeconds(PORTAL_BEKLEME_SN))
-          .pollDelay(Duration.ZERO)
-          .pollInterval(Duration.ofSeconds(5))
-          .until(() -> api.kayitlariGetir(kaynakId, 1).toplam(), toplam -> toplam > 0);
-    } catch (ConditionTimeoutException e) {
-      throw new AssertionError(
-          "Ön koşul: portalda kayıtlar " + PORTAL_BEKLEME_SN + " sn içinde yüklenmedi.", e);
-    }
+    PortalVeriSeti ortak = ortakPortalVeriSetiAlma("veriSetiHazirlama");
+    veriSeti = ortak.tanim().ad();
+    portalAdresAdi = ortak.adresAdi();
+    kaynakId = ortak.kaynakId();
   }
 
   /** Veri setinin portaldaki detay sayfasını açar. */

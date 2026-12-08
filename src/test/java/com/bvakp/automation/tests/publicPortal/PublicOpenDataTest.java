@@ -5,14 +5,7 @@ import com.bvakp.automation.api.publicportal.DatastoreSonuc;
 import com.bvakp.automation.api.publicportal.PublicPortalApi;
 import com.bvakp.automation.base.ApiTesti;
 import com.bvakp.automation.base.AvpBaseTest;
-import com.bvakp.automation.core.auth.PortalRol;
-import com.bvakp.automation.core.playwright.PlaywrightManager;
-import com.bvakp.automation.flows.avpFlows.OpenDataCreateFlow;
-import com.bvakp.automation.flows.avpFlows.OpenDataPublishFlow;
-import com.bvakp.automation.flows.avpFlows.OpenDataSetupFlow;
 import com.bvakp.automation.model.VeriSetiTanimi;
-import com.bvakp.automation.pages.openData.OpenDataPage;
-import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalDataSetPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalResourcePage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage;
@@ -42,8 +35,6 @@ import org.w3c.dom.Node;
  */
 public class PublicOpenDataTest extends AvpBaseTest {
 
-  private static final int PORTAL_INDEKS_BEKLEME_SN = 240;
-
   /** CKAN datastore_search'te limit verilmezse dönen kayıt sayısı. */
   private static final int VARSAYILAN_LIMIT = 100;
 
@@ -54,7 +45,7 @@ public class PublicOpenDataTest extends AvpBaseTest {
   private int portalKayitSayisi;
 
   /** Ortak veri seti yayınlanırken işareti kaldırılan format; portalda bulunmamalıdır. */
-  private static final String HARIC_FORMAT = "TSV";
+  private static final String HARIC_FORMAT = PORTAL_HARIC_FORMAT;
 
   /**
    * @BeforeClass'ta yazılır, testler yalnızca okur.
@@ -76,41 +67,16 @@ public class PublicOpenDataTest extends AvpBaseTest {
   // ------------------------------------------------------------------
 
   /**
-   * Ortak veri seti: oluştur, yayınla, portalda indekslenmesini bekle. Kendi Playwright oturumunu
-   * açıp kapatır (bkz. OpenDataUpdateCalendarTest).
+   * Kamuya açık portal testlerinin ortak veri setini alır (koşuda ilk çağıran sınıf hazırlar; bkz.
+   * AvpBaseTest#ortakPortalVeriSetiAlma).
    */
   @BeforeClass
   public void ortakVeriSetiHazirlama() {
-
-    PlaywrightManager.initialize(authStateKullan());
-    boolean basarili = false;
-
-    try {
-      avpOturumuHazirlama(PortalRol.HAZIRLAYAN);
-
-      new OpenDataPage(page()).acikVeriPortalinaGitme();
-
-      OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
-      OpenDataPublishFlow publishFlow = new OpenDataPublishFlow(publishPage);
-      OpenDataSetupFlow setupFlow =
-          new OpenDataSetupFlow(new OpenDataCreateFlow(page()), publishPage, publishFlow);
-
-      tanim =
-          setupFlow.yayindaVeriSetiTanimiOlusturma("otomasyon_public_portal", null, HARIC_FORMAT);
-
-      JsonNode paket =
-          PublicPortalApi.portaldan()
-              .paketHazirOlanaKadarBekleme(tanim.ad(), PORTAL_INDEKS_BEKLEME_SN);
-      adresAdi = paket.path("name").asText();
-      kaynakId = PublicPortalApi.datastoreKaynakId(paket).orElseThrow();
-      portalKayitSayisi = PublicPortalApi.portaldan().kayitlariGetir(kaynakId, 1).toplam();
-      ReportManager.info(
-          "Ortak veri seti portalda | " + tanim.ad() + " | " + adresAdi + " | " + kaynakId);
-      basarili = true;
-
-    } finally {
-      PlaywrightManager.close("ortakVeriSetiHazirlama", basarili ? "HAZIRLIK" : "HATALI");
-    }
+    PortalVeriSeti ortak = ortakPortalVeriSetiAlma("ortakVeriSetiHazirlama");
+    tanim = ortak.tanim();
+    adresAdi = ortak.adresAdi();
+    kaynakId = ortak.kaynakId();
+    portalKayitSayisi = ortak.kayitSayisi();
   }
 
   /** Testin kullanacağı sayfa nesnelerini ve API istemcisini oluşturur. */

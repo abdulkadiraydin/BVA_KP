@@ -2,9 +2,9 @@ package com.bvakp.automation.tests.publicPortal;
 
 import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.auth.PublicPortalRol;
+import com.bvakp.automation.core.playwright.PlaywrightManager;
 import com.bvakp.automation.pages.publicPortal.PublicPortalLoginPage;
 import com.bvakp.automation.reporting.ReportManager;
-import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import org.testng.Assert;
@@ -14,9 +14,9 @@ import org.testng.annotations.Test;
  * Kamuya açık portalın (CKAN) giriş, çıkış ve girişsiz erişim testleri.
  *
  * <p>Testler talep rolünün ({@link PublicPortalRol#TALEP}) kullanıcısıyla çalışır. BaseTest'ten
- * türer: her test temiz bir tarayıcıyla, giriş yapılmamış olarak başlar. Gerçek kullanıcıyla
- * hatalı şifre tek senaryodur; art arda hatalı girişler kullanıcıyı kilitleyebilir. Hatalı
- * kullanıcı adı senaryosu var olmayan bir kullanıcıyla denenir, gerçek kullanıcıyı etkilemez.
+ * türer: her test temiz bir tarayıcıyla, giriş yapılmamış olarak başlar. Gerçek kullanıcıyla hatalı
+ * şifre tek senaryodur; art arda hatalı girişler kullanıcıyı kilitleyebilir. Hatalı kullanıcı adı
+ * senaryosu var olmayan bir kullanıcıyla denenir, gerçek kullanıcıyı etkilemez.
  */
 public class PublicPortalLoginTest extends BaseTest {
 
@@ -51,9 +51,9 @@ public class PublicPortalLoginTest extends BaseTest {
     loginPage.girisYapma(kullanici, PublicPortalRol.TALEP.parola());
 
     Assert.assertTrue(
-            loginPage.girisYapildiMi(kullanici), "Giriş yapılamadı; hesap menüsü görünmedi.");
+        loginPage.girisYapildiMi(kullanici), "Giriş yapılamadı; hesap menüsü görünmedi.");
     Assert.assertTrue(
-            loginPage.anaSayfadaMi(), "Girişten sonra ana sayfaya dönülmedi: " + loginPage.adresAlma());
+        loginPage.anaSayfadaMi(), "Girişten sonra ana sayfaya dönülmedi: " + loginPage.adresAlma());
 
     ReportManager.pass("Açık portala giriş yapıldı, ana sayfaya dönüldü: " + kullanici);
   }
@@ -91,7 +91,7 @@ public class PublicPortalLoginTest extends BaseTest {
     loginPage.girisYapma(PublicPortalRol.TALEP.kullaniciAdi(), HATALI_SIFRE);
 
     Assert.assertEquals(
-            loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
+        loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
     Assert.assertTrue(loginPage.girisEkraniAcikMi(), "Hatalı şifreyle giriş ekranından çıkıldı.");
 
     ReportManager.pass("Hatalı şifreyle giriş engellendi.");
@@ -107,9 +107,9 @@ public class PublicPortalLoginTest extends BaseTest {
     loginPage.girisYapma(HATALI_KULLANICI, HATALI_SIFRE);
 
     Assert.assertEquals(
-            loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
+        loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
     Assert.assertTrue(
-            loginPage.girisEkraniAcikMi(), "Hatalı kullanıcı adıyla giriş ekranından çıkıldı.");
+        loginPage.girisEkraniAcikMi(), "Hatalı kullanıcı adıyla giriş ekranından çıkıldı.");
 
     ReportManager.pass("Hatalı kullanıcı adıyla giriş engellendi.");
   }
@@ -135,26 +135,26 @@ public class PublicPortalLoginTest extends BaseTest {
 
     Assert.assertTrue(loginPage.cikisYapildiMi(), "Çıkış yapılamadı; hesap menüsü hâlâ görünüyor.");
     Assert.assertTrue(
-            loginPage.cikisSayfasiGorunuyorMu(),
-            "Çıkış Yaptınız sayfası görünmedi: " + loginPage.adresAlma());
+        loginPage.cikisSayfasiGorunuyorMu(),
+        "Çıkış Yaptınız sayfası görünmedi: " + loginPage.adresAlma());
 
     ReportManager.step("Ana sayfaya otomatik yönlendirme bekleniyor.");
     Assert.assertTrue(
-            loginPage.anaSayfayaYonlendirildiMi(),
-            "Çıkıştan sonra ana sayfaya yönlendirilmedi: " + loginPage.adresAlma());
+        loginPage.anaSayfayaYonlendirildiMi(),
+        "Çıkıştan sonra ana sayfaya yönlendirilmedi: " + loginPage.adresAlma());
 
     ReportManager.step("Çıkıştan sonra Hesabım adresi açılıyor: " + hesabimAdresi);
     loginPage.sayfaAcma(hesabimAdresi);
 
     Assert.assertTrue(
-            loginPage.cikisYapildiMi(), "Çıkıştan sonra Hesabım sayfası oturum açık olarak geldi.");
+        loginPage.cikisYapildiMi(), "Çıkıştan sonra Hesabım sayfası oturum açık olarak geldi.");
 
     ReportManager.step("Çıkıştan sonra Veri Talebi Oluştur'a tıklanıyor.");
     loginPage.anaSayfaAcma();
     loginPage.anaSayfadanTalepOlusturma();
 
     Assert.assertTrue(
-            loginPage.girisEkraniAcikMi(), "Çıkıştan sonra talep oluşturma giriş istemedi.");
+        loginPage.girisEkraniAcikMi(), "Çıkıştan sonra talep oluşturma giriş istemedi.");
 
     ReportManager.pass("Açık portaldan çıkış yapıldı.");
   }
@@ -182,8 +182,8 @@ public class PublicPortalLoginTest extends BaseTest {
 
     ReportManager.step("Çıkıştan önceki oturum çerezleriyle yeni tarayıcıda Hesabım açılıyor.");
     Assert.assertFalse(
-            eskiOturumGecerliMi(eskiOturum, hesabimAdresi, kullanici),
-            "Çıkıştan önceki oturum çerezleri hâlâ geçerli; oturum sunucuda kapanmamış.");
+        eskiOturumGecerliMi(eskiOturum, hesabimAdresi, kullanici),
+        "Çıkıştan önceki oturum çerezleri hâlâ geçerli; oturum sunucuda kapanmamış.");
 
     ReportManager.pass("Çıkıştan önceki oturum çerezleri geçersiz.");
   }
@@ -194,12 +194,7 @@ public class PublicPortalLoginTest extends BaseTest {
    */
   private boolean eskiOturumGecerliMi(String oturum, String adres, String kullanici) {
 
-    BrowserContext context =
-            page()
-                    .context()
-                    .browser()
-                    .newContext(
-                            new Browser.NewContextOptions().setIgnoreHTTPSErrors(true).setStorageState(oturum));
+    BrowserContext context = PlaywrightManager.ayriBaglamAcma(oturum);
     try {
       Page eskiSayfa = context.newPage();
       eskiSayfa.navigate(adres);
@@ -221,8 +216,8 @@ public class PublicPortalLoginTest extends BaseTest {
 
     Assert.assertTrue(loginPage.girisEkraniAcikMi(), "Giriş ekranına yönlendirilmedi.");
     Assert.assertTrue(
-            loginPage.adresAlma().contains("/user/login"),
-            "Adres giriş sayfası değil: " + loginPage.adresAlma());
+        loginPage.adresAlma().contains("/user/login"),
+        "Adres giriş sayfası değil: " + loginPage.adresAlma());
 
     ReportManager.pass("Girişsiz talep isteği giriş ekranına yönlendirildi.");
   }

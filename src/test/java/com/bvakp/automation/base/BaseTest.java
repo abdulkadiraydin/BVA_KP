@@ -41,6 +41,14 @@ public abstract class BaseTest {
     return PlaywrightManager.getPage();
   }
 
+  /**
+   * Aktif oturumdan bağımsız, oturum açmamış yeni bir sayfa açar (ör. ziyaretçinin ne gördüğünü
+   * denetlemek için). Sayfanın bağlamını test kapatmalıdır: {@code sayfa.context().close()}.
+   */
+  protected Page oturumsuzSayfaAcma() {
+    return PlaywrightManager.ayriBaglamAcma(null).newPage();
+  }
+
   /** Testin kayıtlı authentication state kullanıp kullanmayacağı; varsayılan false. */
   protected boolean authStateKullan() {
     return false;

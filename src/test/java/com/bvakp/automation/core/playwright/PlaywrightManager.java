@@ -165,6 +165,24 @@ public final class PlaywrightManager {
     return Boolean.parseBoolean(ConfigManager.getOrDefault("ignore.https.errors", "false"));
   }
 
+  /**
+   * Aynı tarayıcıda, aktif oturumdan bağımsız yeni bir bağlam açar; çerez paylaşmaz. Dil ve
+   * sertifika ayarı ana bağlamla aynıdır; video ve kayıtlı AVP oturumu kullanılmaz. Bağlamı
+   * kapatmak çağıranın işidir.
+   *
+   * @param storageState başlangıçta yüklenecek oturum (storageState JSON'u); null ise oturumsuz
+   */
+  public static BrowserContext ayriBaglamAcma(String storageState) {
+    Browser.NewContextOptions secenekler =
+        new Browser.NewContextOptions()
+            .setLocale(ConfigManager.getOrDefault("browser.locale", "tr-TR"))
+            .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi());
+    if (storageState != null) {
+      secenekler.setStorageState(storageState);
+    }
+    return getBrowser().newContext(secenekler);
+  }
+
   /** Aktif thread'e ait Playwright sayfasını döndürür. */
   public static Page getPage() {
     return pageThread.get();
