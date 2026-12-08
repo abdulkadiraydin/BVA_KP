@@ -30,31 +30,34 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   private final Locator hesabimLinki;
   private final Locator cikisButonu;
   private final Locator talepOlusturLinki;
+  private final Locator kayitLinki;
 
   public PublicPortalLoginPage(Page page) {
     super(page);
     this.girisLinki = link("Giriş Yap");
     this.kullaniciAdiAlani =
-        page.getByLabel("E-posta veya kullanıcı adı", new Page.GetByLabelOptions().setExact(true));
+            page.getByLabel("E-posta veya kullanıcı adı", new Page.GetByLabelOptions().setExact(true));
     this.sifreAlani = page.getByLabel("Şifre", new Page.GetByLabelOptions().setExact(true));
     this.girisButonu = buton("Giriş Yap");
     this.hataMesaji = page.getByRole(AriaRole.ALERT);
     // Düğmenin adı "<görünen ad>, Hesap menüsü"; görünen ad kullanıcı adından farklı olabilir.
     this.hesapMenusu =
-        page.getByRole(
-            AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("Hesap menüsü")));
+            page.getByRole(
+                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName(Pattern.compile("Hesap menüsü")));
     // Menü kapalıyken gizlidir; yalnız adresi (/user/<kullanıcı adı>) okunur.
     this.hesabimLinki =
-        page.getByRole(
-                AriaRole.LINK,
-                new Page.GetByRoleOptions()
-                    .setName("Hesabım")
-                    .setExact(true)
-                    .setIncludeHidden(true))
-            .first();
+            page.getByRole(
+                            AriaRole.LINK,
+                            new Page.GetByRoleOptions()
+                                    .setName("Hesabım")
+                                    .setExact(true)
+                                    .setIncludeHidden(true))
+                    .first();
     this.cikisButonu = buton("Çıkış Yap");
     // Ana sayfanın altındaki "Aradığınız veriyi bulamadınız mı?" alanı.
     this.talepOlusturLinki = link("Veri Talebi Oluştur");
+    // Giriş ekranındaki "Hesabınız yok mu? Kayıt olun" bağlantısı.
+    this.kayitLinki = link("Kayıt olun");
   }
 
   // =====================================================================
@@ -64,6 +67,11 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   /** Portalın ana sayfasını açar. */
   public void anaSayfaAcma() {
     adresAcma("/");
+  }
+
+  /** Portalda verilen adresi açar (ör. /user/ckan_admin). */
+  public void sayfaAcma(String yol) {
+    adresAcma(yol);
   }
 
   /** Sağ üstteki "Giriş Yap" linkine tıklar. */
@@ -83,7 +91,7 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
 
     if (robotUyarisiGeldiMi()) {
       ReportManager.warn(
-          "Sunucu robot doğrulaması istedi; ALTCHA tamamlanıp form tekrar gönderiliyor.");
+              "Sunucu robot doğrulaması istedi; ALTCHA tamamlanıp form tekrar gönderiliyor.");
       formuDoldurupGonderme(kullaniciAdi, sifre);
     }
   }
@@ -98,7 +106,7 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
 
     synchronized (PublicPortalAuthStateManager.kilit(rol)) {
       if (kayitliOturumKullanilsinMi()
-          && PublicPortalAuthStateManager.oturumuYukleme(page.context(), rol)) {
+              && PublicPortalAuthStateManager.oturumuYukleme(page.context(), rol)) {
         anaSayfaAcma();
         if (girisYapildiMi(kullanici)) {
           ReportManager.info("Kayıtlı oturumla açıldı | Rol: " + rol + " | " + kullanici);
@@ -138,6 +146,11 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
     talepOlusturLinki.click();
   }
 
+  /** Giriş ekranındaki "Kayıt olun" bağlantısına tıklar. */
+  public void kayitBaglantisiTiklama() {
+    kayitLinki.click();
+  }
+
   // =====================================================================
   // Durum kontrolleri
   // =====================================================================
@@ -153,7 +166,7 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
    */
   public boolean girisYapildiMi(String kullaniciAdi) {
     return gorunurMu(hesapMenusu)
-        && ("/user/" + kullaniciAdi).equals(hesabimLinki.getAttribute("href"));
+            && ("/user/" + kullaniciAdi).equals(hesabimLinki.getAttribute("href"));
   }
 
   /** Hesap menüsü kalkıp "Giriş Yap" linki göründüyse true döner. */
@@ -164,6 +177,11 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   /** Giriş hatası mesajının metni; mesaj yoksa boş metin. */
   public String girisHataMesajiAlma() {
     return gorunurMu(hataMesaji) ? hataMesaji.innerText().trim() : "";
+  }
+
+  /** Hesap menüsündeki "Hesabım" linkinin adresi (giriş yapılmışken). */
+  public String hesabimAdresiOkuma() {
+    return hesabimLinki.getAttribute("href");
   }
 
   /** Şu anki adres. */
@@ -190,9 +208,9 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   private boolean robotUyarisiGeldiMi() {
     try {
       hesapMenusu
-          .or(hataMesaji)
-          .first()
-          .waitFor(new Locator.WaitForOptions().setTimeout(GIRIS_SONUCU_TIMEOUT_MS));
+              .or(hataMesaji)
+              .first()
+              .waitFor(new Locator.WaitForOptions().setTimeout(GIRIS_SONUCU_TIMEOUT_MS));
     } catch (TimeoutError e) {
       return false;
     }
@@ -202,7 +220,7 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   /** public.portal.auth.state.reuse=false ise kayıtlı oturum kullanılmaz; her test giriş yapar. */
   private static boolean kayitliOturumKullanilsinMi() {
     return Boolean.parseBoolean(
-        ConfigManager.getOrDefault("public.portal.auth.state.reuse", "true"));
+            ConfigManager.getOrDefault("public.portal.auth.state.reuse", "true"));
   }
 
   /** Görünen adı birebir eşleşen link. */

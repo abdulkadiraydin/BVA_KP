@@ -11,12 +11,14 @@ import org.testng.annotations.Test;
  * Kamuya açık portalın (CKAN) giriş, çıkış ve girişsiz erişim testleri.
  *
  * <p>Testler talep rolünün ({@link PublicPortalRol#TALEP}) kullanıcısıyla çalışır. BaseTest'ten
- * türer: her test temiz bir tarayıcıyla, giriş yapılmamış olarak başlar. Hatalı giriş tek
- * senaryodur; art arda hatalı girişler kullanıcıyı kilitleyebilir.
+ * türer: her test temiz bir tarayıcıyla, giriş yapılmamış olarak başlar. Gerçek kullanıcıyla
+ * hatalı şifre tek senaryodur; art arda hatalı girişler kullanıcıyı kilitleyebilir. Hatalı
+ * kullanıcı adı senaryosu var olmayan bir kullanıcıyla denenir, gerçek kullanıcıyı etkilemez.
  */
 public class PublicPortalLoginTest extends BaseTest {
 
   private static final String HATALI_SIFRE = "HataliSifre123!";
+  private static final String HATALI_KULLANICI = "otomasyon_olmayan_kullanici";
   private static final String GIRIS_HATA_MESAJI = "Giriş hatası. Kullanıcı adı ya da şifre hatalı.";
 
   /** Ana sayfayı açar ve giriş ekranına geçer. */
@@ -43,7 +45,7 @@ public class PublicPortalLoginTest extends BaseTest {
     loginPage.girisYapma(kullanici, PublicPortalRol.TALEP.parola());
 
     Assert.assertTrue(
-        loginPage.girisYapildiMi(kullanici), "Giriş yapılamadı; hesap menüsü görünmedi.");
+            loginPage.girisYapildiMi(kullanici), "Giriş yapılamadı; hesap menüsü görünmedi.");
 
     ReportManager.pass("Açık portala giriş yapıldı: " + kullanici);
   }
@@ -58,13 +60,33 @@ public class PublicPortalLoginTest extends BaseTest {
     loginPage.girisYapma(PublicPortalRol.TALEP.kullaniciAdi(), HATALI_SIFRE);
 
     Assert.assertEquals(
-        loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
+            loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
     Assert.assertTrue(loginPage.girisEkraniAcikMi(), "Hatalı şifreyle giriş ekranından çıkıldı.");
 
     ReportManager.pass("Hatalı şifreyle giriş engellendi.");
   }
 
-  /** Çıkış yapılınca hesap menüsünün kalkıp "Giriş Yap" linkinin göründüğünü doğrular. */
+  /** Kayıtlı olmayan kullanıcı adıyla giriş yapılamadığını ve hata mesajını doğrular. */
+  @Test
+  public void hataliKullaniciAdiEngellenir() {
+
+    PublicPortalLoginPage loginPage = girisEkraniniAcma();
+
+    ReportManager.step("Kayıtlı olmayan kullanıcı adıyla giriş deneniyor: " + HATALI_KULLANICI);
+    loginPage.girisYapma(HATALI_KULLANICI, HATALI_SIFRE);
+
+    Assert.assertEquals(
+            loginPage.girisHataMesajiAlma(), GIRIS_HATA_MESAJI, "Giriş hata mesajı farklı.");
+    Assert.assertTrue(
+            loginPage.girisEkraniAcikMi(), "Hatalı kullanıcı adıyla giriş ekranından çıkıldı.");
+
+    ReportManager.pass("Hatalı kullanıcı adıyla giriş engellendi.");
+  }
+
+  /**
+   * Çıkış yapılınca hesap menüsünün kalktığını; ardından Hesabım adresinin oturumsuz açıldığını
+   * ve giriş isteyen işlemin giriş ekranına yönlendirdiğini doğrular.
+   */
   @Test
   public void cikisYapma() {
 
@@ -74,13 +96,27 @@ public class PublicPortalLoginTest extends BaseTest {
     // Kayıtlı oturum kullanılmaz: çıkış sunucudaki oturumu kapatıp diğer testleri etkileyebilir.
     loginPage.gercekGirisYapma(PublicPortalRol.TALEP);
     Assert.assertTrue(loginPage.girisYapildiMi(kullanici), "Ön koşul: giriş yapılamadı.");
+    String hesabimAdresi = loginPage.hesabimAdresiOkuma();
 
     ReportManager.step("Çıkış yapılıyor.");
     loginPage.cikisYapma();
 
     Assert.assertTrue(loginPage.cikisYapildiMi(), "Çıkış yapılamadı; hesap menüsü hâlâ görünüyor.");
 
-    ReportManager.pass("Açık portaldan çıkış yapıldı.");
+    ReportManager.step("Çıkıştan sonra Hesabım adresi açılıyor: " + hesabimAdresi);
+    loginPage.sayfaAcma(hesabimAdresi);
+
+    Assert.assertTrue(
+            loginPage.cikisYapildiMi(), "Çıkıştan sonra Hesabım sayfası oturum açık olarak geldi.");
+
+    ReportManager.step("Çıkıştan sonra Veri Talebi Oluştur'a tıklanıyor.");
+    loginPage.anaSayfaAcma();
+    loginPage.anaSayfadanTalepOlusturma();
+
+    Assert.assertTrue(
+            loginPage.girisEkraniAcikMi(), "Çıkıştan sonra talep oluşturma giriş istemedi.");
+
+    ReportManager.pass("Açık portaldan çıkış yapıldı; oturum gerçekten kapandı.");
   }
 
   /** Giriş yapmadan "Veri Talebi Oluştur"a tıklanınca giriş ekranına yönlendirildiğini doğrular. */
@@ -95,8 +131,8 @@ public class PublicPortalLoginTest extends BaseTest {
 
     Assert.assertTrue(loginPage.girisEkraniAcikMi(), "Giriş ekranına yönlendirilmedi.");
     Assert.assertTrue(
-        loginPage.adresAlma().contains("/user/login"),
-        "Adres giriş sayfası değil: " + loginPage.adresAlma());
+            loginPage.adresAlma().contains("/user/login"),
+            "Adres giriş sayfası değil: " + loginPage.adresAlma());
 
     ReportManager.pass("Girişsiz talep isteği giriş ekranına yönlendirildi.");
   }
