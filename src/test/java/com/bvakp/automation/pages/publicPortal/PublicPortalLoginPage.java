@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public class PublicPortalLoginPage extends PublicPortalBasePage {
 
   /** Giriş gönderildikten sonra sonucun (hesap menüsü ya da uyarı) gelmesi için üst sınır. */
-  private static final double GIRIS_SONUCU_TIMEOUT_MS = 15_000;
+  private static final double GIRIS_SONUCU_TIMEOUT_MS = 5_000;
 
   /** "Çıkış Yaptınız" sayfası 5 sn geri sayıp ana sayfaya yönlendirir; payıyla üst sınır. */
   private static final double YONLENDIRME_TIMEOUT_MS = 15_000;
@@ -186,6 +186,12 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   /** Giriş hatası mesajının metni; mesaj yoksa boş metin. */
   public String girisHataMesajiAlma() {
     return gorunurMu(hataMesaji) ? hataMesaji.innerText().trim() : "";
+  }
+
+  /** Hesap menüsünde "Yönetim" (/ckan-admin/) bağlantısı varsa true döner (menü kapalıyken de). */
+  public boolean yonetimLinkiVarMi() {
+    sayfaHazirOlanaKadarBekleme();
+    return page.locator(".bvakp-account-menu a[href='/ckan-admin/']").count() > 0;
   }
 
   /** Hesap menüsünde görünen e-posta adresi (giriş yapılmışken; menü kapalıyken de okunur). */
