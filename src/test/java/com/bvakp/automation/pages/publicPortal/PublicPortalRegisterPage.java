@@ -164,15 +164,25 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
      * birleştirilmiş); sunucu hata ile dönmezse boş metin.
      */
     public String sunucuSifreHatasiOkuma() {
-        try {
-            ustHataMesaji.waitFor(new Locator.WaitForOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
-        } catch (TimeoutError e) {
+        if (!sunucuHatasiGeldiMi()) {
             return "";
         }
         return sifreHatalari.allTextContents().stream()
                 .map(String::trim)
                 .filter(metin -> !metin.isEmpty())
                 .collect(Collectors.joining(" | "));
+    }
+
+    /**
+     * Gönderimden sonra sunucu hata ile dönerse verilen alanın altındaki hata metni; alanda hata
+     * yoksa ya da sunucu hata ile dönmezse boş metin.
+     */
+    public String sunucuAlanHatasiOkuma(KayitAlani alan) {
+        if (!sunucuHatasiGeldiMi()) {
+            return "";
+        }
+        Locator hata = form.locator(".bvakp-field:has(#" + alan.id() + ") .bvakp-field-error");
+        return hata.count() > 0 ? hata.first().textContent().trim() : "";
     }
 
     /** Sayfanın üstündeki genel hata mesajı; yoksa boş metin. */
@@ -183,6 +193,16 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
     // =====================================================================
     // Yardımcılar
     // =====================================================================
+
+    /** Sunucu formu üstteki genel uyarıyla geri döndürdüyse true; süre dolarsa false. */
+    private boolean sunucuHatasiGeldiMi() {
+        try {
+            ustHataMesaji.waitFor(new Locator.WaitForOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
+            return true;
+        } catch (TimeoutError e) {
+            return false;
+        }
+    }
 
     private Locator alan(KayitAlani alan) {
         return page.locator("#" + alan.id());

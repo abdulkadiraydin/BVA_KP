@@ -29,6 +29,7 @@ public class PublicPortalRegisterTest extends BaseTest {
             "Şifre en az bir büyük harf, bir küçük harf, bir rakam ve bir özel karakter içermelidir.";
     private static final String FORM_HATA_MESAJI =
             "Hesabınızı oluşturmak için işaretli alanları düzeltin.";
+    private static final String KULLANICI_ADI_ALINMIS = "Bu kullanıcı adı kullanılamıyor.";
 
     /** Onay kutusu için "işaretli" anlamında kullanılan değer; boş metin "işaretsiz" demektir. */
     private static final String ISARETLI = "işaretli";
@@ -174,6 +175,64 @@ public class PublicPortalRegisterTest extends BaseTest {
         }
 
         ReportManager.pass("Zayıf şifre kabul edilmedi (" + aciklama + "). Hata: " + hata);
+    }
+
+    /**
+     * Alınmış kullanıcı adıyla kayıt olunamadığını doğrular. Şifre de bilerek kurala uymuyor:
+     * kullanıcı adı denetimi çalışmasa bile hesap oluşmaz.
+     */
+    @Test
+    public void mevcutKullaniciAdiReddedilir() {
+
+        String zayifSifre = "abcdefgh1!xyz";
+        PublicPortalRegisterPage registerPage =
+                formuDoldurma(Map.of(KayitAlani.SIFRE, zayifSifre, KayitAlani.SIFRE_TEKRAR, zayifSifre));
+
+        ReportManager.step(
+                "Alınmış kullanıcı adıyla form gönderiliyor: " + PublicPortalRol.TALEP.kullaniciAdi());
+        registerPage.robotDogrulamasiniYapma();
+        registerPage.hesapOlusturTiklama();
+        String hata = registerPage.sunucuAlanHatasiOkuma(KayitAlani.KULLANICI_ADI);
+
+        Assert.assertEquals(
+                hata, KULLANICI_ADI_ALINMIS, "Alınmış kullanıcı adı için hata farklı ya da yok.");
+        Assert.assertEquals(
+                registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
+        Assert.assertTrue(registerPage.kayitEkraniAcikMi(), "Kayıt ekranından çıkıldı.");
+
+        ReportManager.pass("Alınmış kullanıcı adı kabul edilmedi. Hata: " + hata);
+    }
+
+    /**
+     * Başka bir hesabın e-postasıyla kayıt olunamadığını doğrular. Kullanıcı adı alınmış, şifre de
+     * kurala uymuyor: e-posta denetimi çalışmasa bile hesap oluşmaz.
+     */
+    @Test
+    public void mevcutEpostaReddedilir() {
+
+        ReportManager.step("Mevcut kullanıcının e-postası hesap menüsünden okunuyor.");
+        String eposta = new PublicPortalLoginPage(page()).rolunEpostasiniOkuma(PublicPortalRol.TALEP);
+        Assert.assertTrue(eposta.contains("@"), "Ön koşul: e-posta okunamadı.");
+
+        String zayifSifre = "abcdefgh1!xyz";
+        PublicPortalRegisterPage registerPage =
+                formuDoldurma(
+                        Map.of(
+                                KayitAlani.EPOSTA, eposta,
+                                KayitAlani.SIFRE, zayifSifre,
+                                KayitAlani.SIFRE_TEKRAR, zayifSifre));
+
+        ReportManager.step("Alınmış e-postayla form gönderiliyor: " + eposta);
+        registerPage.robotDogrulamasiniYapma();
+        registerPage.hesapOlusturTiklama();
+        String hata = registerPage.sunucuAlanHatasiOkuma(KayitAlani.EPOSTA);
+
+        Assert.assertFalse(hata.isEmpty(), "Alınmış e-posta için hata gösterilmedi.");
+        Assert.assertEquals(
+                registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
+        Assert.assertTrue(registerPage.kayitEkraniAcikMi(), "Kayıt ekranından çıkıldı.");
+
+        ReportManager.pass("Alınmış e-posta kabul edilmedi. Hata: " + hata);
     }
 
     // =====================================================================

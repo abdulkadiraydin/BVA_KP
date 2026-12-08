@@ -8,6 +8,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
+import java.net.URI;
 import java.util.regex.Pattern;
 
 /**
@@ -21,6 +22,9 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   /** Giriş gönderildikten sonra sonucun (hesap menüsü ya da uyarı) gelmesi için üst sınır. */
   private static final double GIRIS_SONUCU_TIMEOUT_MS = 15_000;
 
+  /** "Çıkış Yaptınız" sayfası 5 sn geri sayıp ana sayfaya yönlendirir; payıyla üst sınır. */
+  private static final double YONLENDIRME_TIMEOUT_MS = 15_000;
+
   private final Locator girisLinki;
   private final Locator kullaniciAdiAlani;
   private final Locator sifreAlani;
@@ -31,6 +35,7 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   private final Locator cikisButonu;
   private final Locator talepOlusturLinki;
   private final Locator kayitLinki;
+  private final Locator cikisSayfasiBasligi;
 
   public PublicPortalLoginPage(Page page) {
     super(page);
@@ -58,6 +63,10 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
     this.talepOlusturLinki = link("Veri Talebi Oluştur");
     // Giriş ekranındaki "Hesabınız yok mu? Kayıt olun" bağlantısı.
     this.kayitLinki = link("Kayıt olun");
+    this.cikisSayfasiBasligi =
+            page.getByRole(
+                    AriaRole.HEADING,
+                    new Page.GetByRoleOptions().setName("Çıkış Yaptınız").setExact(true));
   }
 
   // =====================================================================
@@ -179,9 +188,60 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
     return gorunurMu(hataMesaji) ? hataMesaji.innerText().trim() : "";
   }
 
+  /** Hesap menüsünde görünen e-posta adresi (giriş yapılmışken; menü kapalıyken de okunur). */
+  public String hesapEpostasiOkuma() {
+    return page.locator(".bvakp-account-mail").first().textContent().trim();
+  }
+
+  /**
+   * Rolün kullanıcısıyla girip hesap menüsündeki e-postayı okur, sonra portal çerezlerini silerek
+   * oturumu kapatır. E-posta koda yazılmadan testlerde kullanılabilir.
+   */
+  public String rolunEpostasiniOkuma(PublicPortalRol rol) {
+    rolIleGirisYapma(rol);
+    if (!girisYapildiMi(rol.kullaniciAdi())) {
+      throw new IllegalStateException("E-posta okunamadı; giriş yapılamadı: " + rol);
+    }
+    String eposta = hesapEpostasiOkuma();
+    PublicPortalAuthStateManager.portalCerezleriniSilme(page.context());
+    return eposta;
+  }
+
   /** Hesap menüsündeki "Hesabım" linkinin adresi (giriş yapılmışken). */
   public String hesabimAdresiOkuma() {
     return hesabimLinki.getAttribute("href");
+  }
+
+  /** Portal ana sayfasındaysa (yol "/" ya da dil önekli "/tr/", "/en/") true döner. */
+  public boolean anaSayfadaMi() {
+    sayfaHazirOlanaKadarBekleme();
+    return anaSayfaAdresiMi(page.url());
+  }
+
+  /** Çıkıştan sonra açılan "Çıkış Yaptınız" sayfası görünüyorsa true döner. */
+  public boolean cikisSayfasiGorunuyorMu() {
+    return gorunurMu(cikisSayfasiBasligi);
+  }
+
+  /**
+   * "Çıkış Yaptınız" sayfasının geri sayımla ana sayfaya kendiliğinden yönlendirmesini bekler;
+   * süre içinde ana sayfaya gelinirse true döner.
+   */
+  public boolean anaSayfayaYonlendirildiMi() {
+    try {
+      page.waitForURL(
+              PublicPortalLoginPage::anaSayfaAdresiMi,
+              new Page.WaitForURLOptions().setTimeout(YONLENDIRME_TIMEOUT_MS));
+      return true;
+    } catch (TimeoutError e) {
+      return false;
+    }
+  }
+
+  /** Portalın kök adresi (ör. https://10.161.71.30:30183). */
+  public String kokAdresOkuma() {
+    URI adres = URI.create(page.url());
+    return adres.getScheme() + "://" + adres.getAuthority();
   }
 
   /** Şu anki adres. */
@@ -221,6 +281,12 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
   private static boolean kayitliOturumKullanilsinMi() {
     return Boolean.parseBoolean(
             ConfigManager.getOrDefault("public.portal.auth.state.reuse", "true"));
+  }
+
+  /** Adresin yolu "/" ya da dil önekli "/tr/", "/en/" ise true döner. */
+  private static boolean anaSayfaAdresiMi(String adres) {
+    String yol = URI.create(adres).getPath();
+    return yol == null || yol.isEmpty() || yol.equals("/") || yol.matches("/(tr|en)/?");
   }
 
   /** Görünen adı birebir eşleşen link. */
