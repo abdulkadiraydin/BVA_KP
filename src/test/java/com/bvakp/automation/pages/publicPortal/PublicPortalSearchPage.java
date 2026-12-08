@@ -4,7 +4,6 @@ import com.bvakp.automation.reporting.ReportManager;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -255,14 +254,15 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
    */
   public record VeriSetiKarti(
       String kategori, String aciklama, List<String> formatlar, int satirSayisi, int kolonSayisi) {}
+
   /** Filtre başlığı → panelde section'ın data-facet değeri. */
   private static final Map<String, String> FILTRE_ALANI =
-          Map.of(
-                  "Kategori", "groups",
-                  "Etiket", "tags",
-                  "Organizasyon", "organization",
-                  "Format", "res_format",
-                  "Lisans", "license_id");
+      Map.of(
+          "Kategori", "groups",
+          "Etiket", "tags",
+          "Organizasyon", "organization",
+          "Format", "res_format",
+          "Lisans", "license_id");
 
   /**
    * Filtre panelindeki seçeneğe tıklar: seçili değilse seçer, seçiliyse kaldırır. Diğer seçimler
@@ -271,8 +271,8 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
   public void filtreTiklama(String filtre, String secenek) {
     String onceki = page.url();
     page.locator("section.bvakp-facet[data-facet='" + FILTRE_ALANI.get(filtre) + "']")
-            .locator("a[title='" + secenek + "']")
-            .click();
+        .locator("a[title='" + secenek + "']")
+        .click();
     page.waitForURL(url -> !url.equals(onceki));
     sayfaHazirOlanaKadarBekleme();
   }
@@ -298,9 +298,9 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
   /** Veri Setleri'ndeki "Sonuçlar içinde ara" kutusuna yazıp Enter'a basar. */
   public void sonuclarIcindeArama(String metin) {
     page.getByRole(
-                    AriaRole.TEXTBOX,
-                    new Page.GetByRoleOptions().setName("Sonuçlar içinde ara").setExact(true))
-            .fill(metin);
+            AriaRole.TEXTBOX,
+            new Page.GetByRoleOptions().setName("Sonuçlar içinde ara").setExact(true))
+        .fill(metin);
     page.keyboard().press("Enter");
     page.waitForURL(url -> url.contains("q=" + metin));
     sayfaHazirOlanaKadarBekleme();

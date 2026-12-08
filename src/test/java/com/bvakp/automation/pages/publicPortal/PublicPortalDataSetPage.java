@@ -1,13 +1,16 @@
 package com.bvakp.automation.pages.publicPortal;
 
 import com.bvakp.automation.reporting.ReportManager;
+import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Kamuya açık portalda veri seti detay sayfası (/dataset/{ad}).
@@ -29,6 +32,15 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
   private final Locator ekBilgiSatirlari;
   private final Locator lisans;
   private final Locator ilkYayinNotu;
+  private final Locator gecmisSatirlari;
+  private final Locator guncellik;
+  private final Locator sayaclar;
+  private final Locator atifKarti;
+  private final Locator benzerVeriSetleri;
+  private final Locator apiOrnegi;
+
+  /** Değişiklik Geçmişi satırı: tarih, tür (İlk yayın / Güncelleme), not ve indirme adresi. */
+  public record GecmisKaydi(String tarih, String tur, String not, String indirmeAdresi) {}
 
   public PublicPortalDataSetPage(Page page) {
     super(page);
@@ -54,6 +66,21 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
             .getByRole(AriaRole.LISTITEM)
             .filter(new Locator.FilterOptions().setHasText("İlk yayın"))
             .locator(".bvakp-history-note");
+    this.gecmisSatirlari = bolum("Değişiklik Geçmişi").locator(".bvakp-history-row");
+
+    // Sağ sütun: Güncellik kartı ve Görüntülenme / İndirme / Takipçi sayaçları.
+    this.guncellik = page.locator(".bvakp-side-fresh");
+    this.sayaclar = page.locator(".bvakp-side-counts > div");
+    this.atifKarti = page.locator(".bvakp-side-cite");
+    this.benzerVeriSetleri =
+        page.locator("section.bvakp-side-card")
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(
+                        page.locator(
+                            "h3", new Page.LocatorOptions().setHasText("Benzer Veri Setleri"))))
+            .locator(".bvakp-side-list li");
+    this.apiOrnegi = page.locator(".bvakp-api-example");
   }
 
   /** Veri setinin detay sayfasını adres adıyla (/dataset/<ad>) açar. */
@@ -165,6 +192,132 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
             AriaRole.LINK,
             new Locator.GetByRoleOptions().setName("API ile kullanın").setExact(true))
         .click();
+  }
+
+  /** Değişiklik Geçmişi satırları, ekrandaki sırayla (en yeni üstte). */
+  public List<GecmisKaydi> degisiklikGecmisiniOkuma() {
+    gorunurMu(gecmisSatirlari.first());
+    List<GecmisKaydi> kayitlar = new ArrayList<>();
+    for (Locator satir : gecmisSatirlari.all()) {
+      Locator indir = satir.locator("a.bvakp-history-download");
+      kayitlar.add(
+          new GecmisKaydi(
+              satir.locator(".bvakp-history-date").textContent().trim(),
+              satir.locator(".bvakp-history-kind").textContent().trim(),
+              satir.locator(".bvakp-history-note").textContent().trim(),
+              indir.count() > 0 ? indir.getAttribute("href") : null));
+    }
+    return kayitlar;
+  }
+
+  /** Güncellik kartının metni (ör. "Güncellik 1 saat önce güncellendi"). */
+  public String guncellikBilgisiOkuma() {
+    return guncellik.textContent().replaceAll("\\s+", " ").trim();
+  }
+
+  /** Sağdaki sayaçlar, ekrandaki sırayla: Görüntülenme, İndirme, Takipçi → sayı. */
+  public Map<String, Integer> istatistikleriOkuma() {
+    gorunurMu(sayaclar.first());
+    Map<String, Integer> sonuc = new LinkedHashMap<>();
+    for (Locator sayac : sayaclar.all()) {
+      sonuc.put(
+          sayac.locator(".lbl").textContent().trim(),
+          Integer.parseInt(sayac.locator(".num").textContent().trim().replace(".", "")));
+    }
+    return sonuc;
+  }
+
+  /**
+   * "Veri ve Kaynaklar"da verilen formatın (ör. "CSV") İndir butonuna basar ve inen dosyayı
+   * döndürür.
+   */
+  public Download kaynakIndirme(String format) {
+    Locator indir =
+        kaynaklar
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(
+                        page.locator(
+                            ".bvakp-fmt",
+                            new Page.LocatorOptions()
+                                .setHasText(Pattern.compile("^" + format + "$")))))
+            .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName("İndir"));
+    return page.waitForDownload(indir::click);
+  }
+
+  // ------------------------------------------------------------------
+  // Atıf
+  // ------------------------------------------------------------------
+
+  /** "Nasıl atıf yapılır" kartındaki kaynak gösterim metni. */
+  public String atifMetniOkuma() {
+    return atifKarti.locator(".bvakp-cite-text").textContent().trim();
+  }
+
+  /** Atıf kartındaki Kopyala'ya basar; butonun yeni etiketini ("Kopyalandı") döndürür. */
+  public String atifKopyalama() {
+    return kopyalaVeEtiketiOku(atifKarti.locator(".bvakp-copy-btn"));
+  }
+
+  // ------------------------------------------------------------------
+  // Benzer veri setleri
+  // ------------------------------------------------------------------
+
+  /** Benzer Veri Setleri listesi: veri seti adı → alt satır ("TCDD Taşımacılık · 2 indirme"). */
+  public Map<String, String> benzerVeriSetleriniOkuma() {
+    Map<String, String> liste = new LinkedHashMap<>();
+    for (Locator satir : benzerVeriSetleri.all()) {
+      liste.put(
+          satir.locator("a").textContent().trim(),
+          satir.locator(".bvakp-side-list-sub").textContent().trim());
+    }
+    return liste;
+  }
+
+  /** Benzer Veri Setleri listesinden verilen veri setini açar. */
+  public void benzerVeriSetiAcma(String ad) {
+    benzerVeriSetleri
+        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(ad).setExact(true))
+        .click();
+  }
+
+  // ------------------------------------------------------------------
+  // API ile kullanın
+  // ------------------------------------------------------------------
+
+  /** API örneğinde dil sekmesini seçer: "Python", "JavaScript" ya da "cURL". */
+  public void apiSekmesiSecme(String dil) {
+    Locator sekme =
+        apiOrnegi.getByRole(
+            AriaRole.TAB, new Locator.GetByRoleOptions().setName(dil).setExact(true));
+    sekme.click();
+    page.waitForCondition(() -> "true".equals(sekme.getAttribute("aria-selected")));
+  }
+
+  /** Seçili sekmenin adı. */
+  public String seciliApiSekmesiOkuma() {
+    return apiOrnegi.locator("[role=tab][aria-selected=true]").textContent().trim();
+  }
+
+  /** Görünen (seçili sekmeye ait) örnek kod. */
+  public String apiKoduOkuma() {
+    return apiOrnegi.locator("pre.bvakp-api-code:not([hidden])").textContent().trim();
+  }
+
+  /** API örneğindeki Kopyala'ya basar; butonun yeni etiketini ("Kopyalandı") döndürür. */
+  public String apiKoduKopyalama() {
+    return kopyalaVeEtiketiOku(apiOrnegi.locator(".bvakp-copy-btn"));
+  }
+
+  /**
+   * Kopyala butonuna basar ve etiket "Kopyala"dan değişene kadar bekler. Başarılıysa "Kopyalandı",
+   * değilse "Kopyalanamadı" döner.
+   */
+  private String kopyalaVeEtiketiOku(Locator buton) {
+    Locator etiket = buton.locator(".bvakp-copy-label");
+    buton.click();
+    page.waitForCondition(() -> !etiket.textContent().trim().equals("Kopyala"));
+    return etiket.textContent().trim();
   }
 
   /** Özet satırındaki "<strong>3.529</strong> satır" gibi değerden sayıyı alır. */
