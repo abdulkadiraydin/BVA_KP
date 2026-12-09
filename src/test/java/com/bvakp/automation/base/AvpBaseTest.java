@@ -48,30 +48,46 @@ public abstract class AvpBaseTest extends BaseTest {
   /** Portalı açar ve verilen rolün kullanıcısıyla oturum hazırlar. */
   protected void avpOturumuHazirlama(PortalRol rol) {
 
+    String kullanici = rol.kullaniciAdi();
+    AvpOturum.aktifKullaniciSifirlama();
+
+    // Yalnız bu rolün kullanıcısına ait kayıtlı oturum yüklenir; başka kullanıcının oturumu açılmaz.
+    boolean kayitliOturum =
+            authStateKullan()
+                    && AvpAuthStateManager.cerezleriYukleme(PlaywrightManager.getContext(), kullanici);
+
     ReportManager.step("AVP portalı açılıyor.");
     avpPortaliniAcma();
+    if (kayitliOturum && AvpAuthStateManager.yerelDepolamayiYukleme(page(), kullanici)) {
+      page().reload();
+    }
 
     LoginPage loginPage = new LoginPage(page());
 
     switch (loginPage.oturumDurumunuBekle()) {
       case GOSTERGE_PANOSU -> {
-        // Kayıtlı oturumun kime ait olduğu bilinmez; istenen rolle yeniden giriş yapılır.
-        ReportManager.info("Kayıtlı oturum bulundu, istenen rolle giriş yapılıyor.");
-        AvpOturum.aktifKullaniciSifirlama();
-        AvpOturum.rolIleGirisYapma(page(), rol);
+        if (kayitliOturum) {
+          AvpOturum.aktifKullaniciAtama(kullanici);
+          ReportManager.info("Kayıtlı oturumla açıldı | Rol: " + rol + " | Kullanıcı: " + kullanici);
+        } else {
+          // Kayıtlı oturum yüklenmediği halde açık oturum var; sahibi bilinmediği için değiştirilir.
+          AvpOturum.rolIleGirisYapma(page(), rol);
+        }
       }
 
       case LOGIN_EKRANI -> {
+        if (kayitliOturum) {
+          ReportManager.info("Kayıtlı oturumun süresi dolmuş, yeniden giriş yapılıyor: " + kullanici);
+        }
         ReportManager.step("Kullanıcı bilgileri ile giriş yapılıyor.");
         AvpOturum.girisYapma(page(), rol);
-        AvpAuthStateManager.authStateKaydetme(PlaywrightManager.getContext());
       }
 
       case BELIRSIZ ->
-          throw new IllegalStateException(
-              "AVP oturum durumu belirlenemedi: ne giriş ekranı ne Gösterge Panosu görüntülendi. "
-                  + "Mevcut URL: "
-                  + page().url());
+              throw new IllegalStateException(
+                      "AVP oturum durumu belirlenemedi: ne giriş ekranı ne Gösterge Panosu görüntülendi. "
+                              + "Mevcut URL: "
+                              + page().url());
     }
   }
 
@@ -83,11 +99,11 @@ public abstract class AvpBaseTest extends BaseTest {
     for (int deneme = 1; deneme <= MAKSIMUM_NAVIGASYON_DENEMESI; deneme++) {
       try {
         page()
-            .navigate(
-                portalUrl,
-                new Page.NavigateOptions()
-                    .setWaitUntil(WaitUntilState.DOMCONTENTLOADED)
-                    .setTimeout(PORTAL_ACILIS_TIMEOUT_MS));
+                .navigate(
+                        portalUrl,
+                        new Page.NavigateOptions()
+                                .setWaitUntil(WaitUntilState.DOMCONTENTLOADED)
+                                .setTimeout(PORTAL_ACILIS_TIMEOUT_MS));
         return;
 
       } catch (PlaywrightException e) {
@@ -95,12 +111,12 @@ public abstract class AvpBaseTest extends BaseTest {
           throw e;
         }
         ReportManager.warn(
-            "Geçici ağ hatası, portal tekrar açılıyor ("
-                + deneme
-                + "/"
-                + MAKSIMUM_NAVIGASYON_DENEMESI
-                + "): "
-                + e.getMessage());
+                "Geçici ağ hatası, portal tekrar açılıyor ("
+                        + deneme
+                        + "/"
+                        + MAKSIMUM_NAVIGASYON_DENEMESI
+                        + "): "
+                        + e.getMessage());
       }
     }
   }
@@ -109,7 +125,7 @@ public abstract class AvpBaseTest extends BaseTest {
   private static boolean geciciAgHatasiMi(PlaywrightException e) {
     String mesaj = e.getMessage();
     return mesaj != null
-        && (mesaj.contains("ERR_NETWORK_CHANGED") || mesaj.contains("ERR_ABORTED"));
+            && (mesaj.contains("ERR_NETWORK_CHANGED") || mesaj.contains("ERR_ABORTED"));
   }
 
   // =====================================================================
@@ -126,7 +142,7 @@ public abstract class AvpBaseTest extends BaseTest {
    * @param kayitSayisi portaldaki toplam kayıt sayısı
    */
   public record PortalVeriSeti(
-      VeriSetiTanimi tanim, String adresAdi, String kaynakId, int kayitSayisi) {}
+          VeriSetiTanimi tanim, String adresAdi, String kaynakId, int kayitSayisi) {}
 
   /** Ortak veri seti yayınlanırken işareti kaldırılan format; portalda bulunmamalıdır. */
   protected static final String PORTAL_HARIC_FORMAT = "TSV";
@@ -164,11 +180,11 @@ public abstract class AvpBaseTest extends BaseTest {
         OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
         OpenDataPublishFlow publishFlow = new OpenDataPublishFlow(publishPage);
         OpenDataSetupFlow setupFlow =
-            new OpenDataSetupFlow(new OpenDataCreateFlow(page()), publishPage, publishFlow);
+                new OpenDataSetupFlow(new OpenDataCreateFlow(page()), publishPage, publishFlow);
 
         VeriSetiTanimi tanim =
-            setupFlow.yayindaVeriSetiTanimiOlusturma(
-                "otomasyon_public_portal", null, PORTAL_HARIC_FORMAT);
+                setupFlow.yayindaVeriSetiTanimiOlusturma(
+                        "otomasyon_public_portal", null, PORTAL_HARIC_FORMAT);
 
         publishFlow.manuelGuncellemeBaslatma(tanim.ad());
         OpenDataUpdateCalendarPage takvimPage = new OpenDataUpdateCalendarPage(page());
@@ -182,17 +198,17 @@ public abstract class AvpBaseTest extends BaseTest {
         int kayitSayisi = portalKayitlariniBekleme(api, kaynakId);
 
         portalVeriSeti =
-            new PortalVeriSeti(tanim, paket.path("name").asText(), kaynakId, kayitSayisi);
+                new PortalVeriSeti(tanim, paket.path("name").asText(), kaynakId, kayitSayisi);
         ReportManager.info(
-            "Ortak portal veri seti hazır | "
-                + tanim.ad()
-                + " | "
-                + portalVeriSeti.adresAdi()
-                + " | "
-                + kaynakId
-                + " | "
-                + kayitSayisi
-                + " kayıt");
+                "Ortak portal veri seti hazır | "
+                        + tanim.ad()
+                        + " | "
+                        + portalVeriSeti.adresAdi()
+                        + " | "
+                        + kaynakId
+                        + " | "
+                        + kayitSayisi
+                        + " kayıt");
         basarili = true;
         return portalVeriSeti;
 
@@ -210,13 +226,13 @@ public abstract class AvpBaseTest extends BaseTest {
   private static int portalKayitlariniBekleme(PublicPortalApi api, String kaynakId) {
     try {
       return Awaitility.await("Portal kayıtları")
-          .atMost(Duration.ofSeconds(PORTAL_HAZIR_BEKLEME_SN))
-          .pollDelay(Duration.ZERO)
-          .pollInterval(Duration.ofSeconds(5))
-          .until(() -> api.kayitlariGetir(kaynakId, 1).toplam(), toplam -> toplam > 0);
+              .atMost(Duration.ofSeconds(PORTAL_HAZIR_BEKLEME_SN))
+              .pollDelay(Duration.ZERO)
+              .pollInterval(Duration.ofSeconds(5))
+              .until(() -> api.kayitlariGetir(kaynakId, 1).toplam(), toplam -> toplam > 0);
     } catch (ConditionTimeoutException e) {
       throw new AssertionError(
-          "Ön koşul: portalda kayıtlar " + PORTAL_HAZIR_BEKLEME_SN + " sn içinde yüklenmedi.", e);
+              "Ön koşul: portalda kayıtlar " + PORTAL_HAZIR_BEKLEME_SN + " sn içinde yüklenmedi.", e);
     }
   }
 

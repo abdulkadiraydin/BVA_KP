@@ -11,6 +11,9 @@ import com.bvakp.automation.pages.openData.OpenDataPage;
 import com.bvakp.automation.pages.openData.OpenDataPublishPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.TestDataUtil;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -29,20 +32,20 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
   /** Detay ekranının Genel Bilgi sekmesinde bulunması gereken alanlar. */
   private static final List<String> DETAY_ALANLARI =
-      List.of("Açıklama", "Sorumlu Birim", "Kategori", "Versiyon", "Lisans");
+          List.of("Açıklama", "Sorumlu Birim", "Kategori", "Versiyon", "Lisans");
 
   /** Kamuya açık portala yansıma süresi (arama indeksi birkaç saniye geride kalabilir). */
   private static final int PORTAL_BEKLEME_SN = 60;
 
   /** Yayınla penceresindeki indirilebilir formatlar; hepsi varsayılan olarak seçili gelir. */
   private static final List<String> TANIMLI_FORMATLAR =
-      List.of("CSV", "TSV", "JSON", "XML", "XLSX");
+          List.of("CSV", "TSV", "JSON", "XML", "XLSX");
 
   /** Tek bir testin kullandığı sayfa ve flow nesneleri. */
   private record TestContext(
-      OpenDataPublishPage publishPage,
-      OpenDataPublishFlow publishFlow,
-      OpenDataCreateFlow createFlow) {}
+          OpenDataPublishPage publishPage,
+          OpenDataPublishFlow publishFlow,
+          OpenDataCreateFlow createFlow) {}
 
   /** Oturumu açar, Açık Veri Portalına geçer ve testin kullanacağı nesneleri oluşturur. */
   private TestContext testHazirligi() {
@@ -53,7 +56,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
 
     return new TestContext(
-        publishPage, new OpenDataPublishFlow(publishPage), new OpenDataCreateFlow(page()));
+            publishPage, new OpenDataPublishFlow(publishPage), new OpenDataCreateFlow(page()));
   }
 
   // =====================================================================
@@ -86,20 +89,20 @@ public class OpenDataPublishTest extends AvpBaseTest {
     soft.assertEquals(son.oncekiDurum(), "KVKK Onayında", "Son kaydın önceki durumu yanlış.");
     soft.assertEquals(son.yeniDurum(), "Yayın Onayında", "Son kaydın yeni durumu yanlış.");
     soft.assertTrue(
-        son.tarih().matches("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"),
-        "Son kaydın tarih-saati okunamadı: " + son.tarih());
+            son.tarih().matches("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"),
+            "Son kaydın tarih-saati okunamadı: " + son.tarih());
     soft.assertFalse(son.kullanici().isBlank(), "Son kaydı yapan kullanıcı görünmüyor.");
     soft.assertAll();
 
     ReportManager.pass(
-        "KVKK onayı İşlem Geçmişi'nde görünüyor: "
-            + son.oncekiDurum()
-            + " → "
-            + son.yeniDurum()
-            + " | "
-            + son.tarih()
-            + " | "
-            + son.kullanici());
+            "KVKK onayı İşlem Geçmişi'nde görünüyor: "
+                    + son.oncekiDurum()
+                    + " → "
+                    + son.yeniDurum()
+                    + " | "
+                    + son.tarih()
+                    + " | "
+                    + son.kullanici());
   }
 
   /** KVKK onayı reddedilen veri setinin Düzenleme Bekliyor durumuna geçtiğini doğrular. */
@@ -164,23 +167,59 @@ public class OpenDataPublishTest extends AvpBaseTest {
     YayinAyarlari ayarlar = ctx.publishFlow().veriSetiYayinlama(veriSeti);
     ReportManager.info("Yayınla penceresinde seçili formatlar: " + ayarlar.formatlar());
     Assert.assertEquals(
-        Set.copyOf(ayarlar.formatlar()),
-        Set.copyOf(TANIMLI_FORMATLAR),
-        "Yayınla penceresinde tanımlı formatlar seçili gelmedi.");
+            Set.copyOf(ayarlar.formatlar()),
+            Set.copyOf(TANIMLI_FORMATLAR),
+            "Yayınla penceresinde tanımlı formatlar seçili gelmedi.");
     for (String format : ayarlar.formatlar()) {
       Assert.assertTrue(
-          TANIMLI_FORMATLAR.stream()
-              .anyMatch(tanimli -> format.toUpperCase(Locale.ROOT).contains(tanimli)),
-          "Tanımlı olmayan format seçili geldi: " + format);
+              TANIMLI_FORMATLAR.stream()
+                      .anyMatch(tanimli -> format.toUpperCase(Locale.ROOT).contains(tanimli)),
+              "Tanımlı olmayan format seçili geldi: " + format);
     }
 
     durumDogrulama(ctx, veriSeti, "Yayında");
     portalAktarimiDogrulama(ctx, veriSeti);
     Assert.assertTrue(
-        PublicPortalApi.portaldan().paketGorunenKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
-        "Yayınlanan veri seti kamuya açık portalda bulunamadı: " + veriSeti);
+            PublicPortalApi.portaldan().paketGorunenKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Yayınlanan veri seti kamuya açık portalda bulunamadı: " + veriSeti);
 
     ReportManager.pass("Veri seti yayınlandı ve portala aktarıldı: " + veriSeti);
+  }
+
+  /**
+   * Yayınla penceresinde "Belirtilen tarihte yayınla" seçilince yayın tarihi alanının açıldığını ve
+   * ileri bir tarihin seçilebildiğini doğrular. Yayın yapılmaz: pencere İptal ile kapatılır ve
+   * veri seti Yayın Onayında kalır. Seçilen tarihte yayınlandığı kontrol edilmez.
+   */
+  @Test
+  public void yayinTarihiSecilebilir() {
+
+    TestContext ctx = testHazirligi();
+    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_tarihi");
+    yayinOnayinaKadarGetirme(ctx, veriSeti);
+
+    ctx.publishFlow().yayinlaPenceresiniAcma(veriSeti);
+    String tarih =
+            LocalDateTime.now(ZoneId.of("Europe/Istanbul"))
+                    .plusDays(7)
+                    .withHour(10)
+                    .withMinute(0)
+                    .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
+
+    ReportManager.step("Belirtilen tarihte yayınla seçiliyor: " + tarih);
+    ctx.publishPage().yayinTarihiSecme(tarih);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(
+            ctx.publishPage().zamanliYayinSeciliMi(), "'Belirtilen tarihte yayınla' seçilmedi.");
+    soft.assertEquals(ctx.publishPage().yayinTarihiOkuma(), tarih, "Seçilen yayın tarihi.");
+
+    ReportManager.step("Pencere İptal ile kapatılıyor; yayın yapılmıyor.");
+    ctx.publishPage().popupIptalTiklama();
+    soft.assertAll();
+    durumDogrulama(ctx, veriSeti, "Yayın Onayında");
+
+    ReportManager.pass("Yayın tarihi seçilebiliyor: " + tarih);
   }
 
   /** Yayını reddedilen veri setinin Düzenleme Bekliyor durumuna geçtiğini doğrular. */
@@ -228,7 +267,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
     durumDogrulama(ctx, veriSeti, "KVKK Onayında");
 
     ReportManager.pass(
-        "Yayın reddi ve düzenleme sonrası veri seti tekrar KVKK Onayında: " + veriSeti);
+            "Yayın reddi ve düzenleme sonrası veri seti tekrar KVKK Onayında: " + veriSeti);
   }
 
   /**
@@ -243,20 +282,20 @@ public class OpenDataPublishTest extends AvpBaseTest {
     yayinaKadarGetirme(ctx, veriSeti);
 
     int eskiVersiyon =
-        Integer.parseInt(ctx.publishPage().guncelVersiyonAlma(veriSeti).replace("v", "").trim());
+            Integer.parseInt(ctx.publishPage().guncelVersiyonAlma(veriSeti).replace("v", "").trim());
     int yeniVersiyon = eskiVersiyon + 1;
 
     ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
     Assert.assertTrue(
-        ctx.publishPage().versiyonaGectiMi(veriSeti, yeniVersiyon),
-        veriSeti + " manuel güncelleme sonrası v" + yeniVersiyon + " olmadı.");
+            ctx.publishPage().versiyonaGectiMi(veriSeti, yeniVersiyon),
+            veriSeti + " manuel güncelleme sonrası v" + yeniVersiyon + " olmadı.");
     portalAktarimiDogrulama(ctx, veriSeti);
 
     ReportManager.pass(
-        "Manuel güncelleme sonrası versiyon arttı ve portala aktarıldı: v"
-            + eskiVersiyon
-            + " → v"
-            + yeniVersiyon);
+            "Manuel güncelleme sonrası versiyon arttı ve portala aktarıldı: v"
+                    + eskiVersiyon
+                    + " → v"
+                    + yeniVersiyon);
   }
 
   // =====================================================================
@@ -277,30 +316,30 @@ public class OpenDataPublishTest extends AvpBaseTest {
     ReportManager.step("Ön koşul: ikinci versiyon için manuel güncelleme yapılıyor.");
     ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
     Assert.assertTrue(
-        ctx.publishPage().versiyonaGectiMi(veriSeti, 2), "Ön koşul: veri seti v2 olmadı.");
+            ctx.publishPage().versiyonaGectiMi(veriSeti, 2), "Ön koşul: veri seti v2 olmadı.");
     portalAktarimiDogrulama(ctx, veriSeti);
 
     List<OpenDataPublishPage.VersiyonKaydi> oncekiVersiyonlar = versiyonGecmisiOkuma(ctx, veriSeti);
     Assert.assertTrue(
-        oncekiVersiyonlar.size() >= 2,
-        "Ön koşul: arşivlemeden önce birden fazla versiyon yok: " + oncekiVersiyonlar);
+            oncekiVersiyonlar.size() >= 2,
+            "Ön koşul: arşivlemeden önce birden fazla versiyon yok: " + oncekiVersiyonlar);
 
     ctx.publishFlow().veriSetiArsivleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Arşivlendi");
     Assert.assertTrue(
-        PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
-        "Arşivlenen veri seti hâlâ kamuya açık portalda: " + veriSeti);
+            PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Arşivlenen veri seti hâlâ kamuya açık portalda: " + veriSeti);
 
     List<OpenDataPublishPage.VersiyonKaydi> sonrakiVersiyonlar =
-        versiyonGecmisiOkuma(ctx, veriSeti);
+            versiyonGecmisiOkuma(ctx, veriSeti);
     Assert.assertEquals(
-        sonrakiVersiyonlar, oncekiVersiyonlar, "Arşivlemeden sonra versiyon geçmişi korunmadı.");
+            sonrakiVersiyonlar, oncekiVersiyonlar, "Arşivlemeden sonra versiyon geçmişi korunmadı.");
 
     ReportManager.pass(
-        "Veri seti arşivlendi, versiyon geçmişi korundu ("
-            + sonrakiVersiyonlar.size()
-            + " versiyon): "
-            + veriSeti);
+            "Veri seti arşivlendi, versiyon geçmişi korundu ("
+                    + sonrakiVersiyonlar.size()
+                    + " versiyon): "
+                    + veriSeti);
   }
 
   /** KVKK Onayındaki (yayınlanmamış) veri setinin silinip listeden kalktığını doğrular. */
@@ -312,8 +351,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
     ctx.publishFlow().yayinOncesiSilme(veriSeti);
     Assert.assertTrue(
-        ctx.publishPage().listedenKalktiMi(veriSeti),
-        "Silinen veri seti listeden kalkmadı: " + veriSeti);
+            ctx.publishPage().listedenKalktiMi(veriSeti),
+            "Silinen veri seti listeden kalkmadı: " + veriSeti);
 
     ReportManager.pass("Veri seti yayın öncesinde silindi: " + veriSeti);
   }
@@ -335,11 +374,11 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
     ctx.publishFlow().yayinSonrasiSilme(veriSeti);
     Assert.assertTrue(
-        ctx.publishPage().listedenKalktiMi(veriSeti),
-        "Silinen veri seti listeden kalkmadı: " + veriSeti);
+            ctx.publishPage().listedenKalktiMi(veriSeti),
+            "Silinen veri seti listeden kalkmadı: " + veriSeti);
     Assert.assertTrue(
-        PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
-        "Silinen veri seti hâlâ kamuya açık portalda: " + veriSeti);
+            PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Silinen veri seti hâlâ kamuya açık portalda: " + veriSeti);
 
     ReportManager.pass("Arşivlenen veri seti silindi: " + veriSeti);
   }
@@ -360,17 +399,17 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
     ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
     Assert.assertTrue(
-        ctx.publishPage().detayEkraniAcikMi(veriSeti),
-        "Veri seti detay ekranı açılmadı: " + veriSeti);
+            ctx.publishPage().detayEkraniAcikMi(veriSeti),
+            "Veri seti detay ekranı açılmadı: " + veriSeti);
     for (String alan : DETAY_ALANLARI) {
       Assert.assertTrue(
-          ctx.publishPage().detayAlaniGorunurMu(alan),
-          "Detay ekranında '" + alan + "' alanı görüntülenmedi.");
+              ctx.publishPage().detayAlaniGorunurMu(alan),
+              "Detay ekranında '" + alan + "' alanı görüntülenmedi.");
     }
 
     ctx.publishPage().geriDonTiklama();
     Assert.assertTrue(
-        ctx.publishPage().veriSetiYonetimiAcikMi(), "Veri Seti Yönetimi ekranına dönülemedi.");
+            ctx.publishPage().veriSetiYonetimiAcikMi(), "Veri Seti Yönetimi ekranına dönülemedi.");
 
     ReportManager.pass("Veri seti detay ekranı açıldı ve listeye geri dönüldü: " + veriSeti);
   }
@@ -385,8 +424,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
     ctx.publishFlow().veriSetiAramaYapma(veriSeti);
 
     Assert.assertTrue(
-        ctx.publishPage().aramaSonucuEslesiyorMu(veriSeti),
-        "Aranan veri seti listede bulunamadı: " + veriSeti);
+            ctx.publishPage().aramaSonucuEslesiyorMu(veriSeti),
+            "Aranan veri seti listede bulunamadı: " + veriSeti);
 
     ReportManager.pass("Aranan veri seti listede bulundu: " + veriSeti);
   }
@@ -405,17 +444,17 @@ public class OpenDataPublishTest extends AvpBaseTest {
     String veriSeti = TestDataUtil.dinamikAdOlusturma(adOnEki);
 
     ctx.createFlow()
-        .createSource(
-            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon kaynağı - " + kaynakAdi);
+            .createSource(
+                    kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon kaynağı - " + kaynakAdi);
     ctx.createFlow()
-        .createDataSetForApproval(
-            kaynakAdi,
-            veriSeti,
-            TestDataConfig.sorumluBirim(),
-            TestDataConfig.kategori(),
-            TestDataConfig.kullanimLisansi(),
-            "Otomasyon veri seti - " + veriSeti,
-            List.of(TestDataConfig.maskelenecekKolon()));
+            .createDataSetForApproval(
+                    kaynakAdi,
+                    veriSeti,
+                    TestDataConfig.sorumluBirim(),
+                    TestDataConfig.kategori(),
+                    TestDataConfig.kullanimLisansi(),
+                    "Otomasyon veri seti - " + veriSeti,
+                    List.of(TestDataConfig.maskelenecekKolon()));
 
     durumDogrulama(ctx, veriSeti, "KVKK Onayında");
     return veriSeti;
@@ -444,31 +483,31 @@ public class OpenDataPublishTest extends AvpBaseTest {
     OpenDataPublishPage publishPage = ctx.publishPage();
 
     Assert.assertEquals(
-        publishPage.popupAciklamaAlma(), "", "Ön koşul: Ret Nedeni alanı boş gelmedi.");
+            publishPage.popupAciklamaAlma(), "", "Ön koşul: Ret Nedeni alanı boş gelmedi.");
 
     ReportManager.step("Ret Nedeni boşken Reddet'e basılıyor.");
     publishPage.popupReddetTiklama();
 
     Assert.assertTrue(
-        publishPage.retNedeniZorunluMesajiVarMi(),
-        "Ret Nedeni boşken 'Ret nedeni zorunludur.' uyarısı görüntülenmedi.");
+            publishPage.retNedeniZorunluMesajiVarMi(),
+            "Ret Nedeni boşken 'Ret nedeni zorunludur.' uyarısı görüntülenmedi.");
     Assert.assertTrue(
-        publishPage.popupAcikKaldiMi(),
-        "Ret Nedeni boşken ret işlemi tamamlandı, pencere kapandı.");
+            publishPage.popupAcikKaldiMi(),
+            "Ret Nedeni boşken ret işlemi tamamlandı, pencere kapandı.");
 
     publishPage.popupIptalTiklama();
     Assert.assertFalse(
-        publishPage.popupAcikKaldiMi(), "İptal'e basıldığı halde pencere kapanmadı.");
+            publishPage.popupAcikKaldiMi(), "İptal'e basıldığı halde pencere kapanmadı.");
     durumDogrulama(ctx, veriSeti, durum);
   }
 
   /** Veri setinin detayını açar, Versiyonlar sekmesini okur ve listeye geri döner. */
   private List<OpenDataPublishPage.VersiyonKaydi> versiyonGecmisiOkuma(
-      TestContext ctx, String veriSeti) {
+          TestContext ctx, String veriSeti) {
     ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
     ctx.publishPage().detaySekmesineGecme("Versiyonlar");
     List<OpenDataPublishPage.VersiyonKaydi> versiyonlar =
-        ctx.publishPage().versiyonGecmisiniOkuma();
+            ctx.publishPage().versiyonGecmisiniOkuma();
     ctx.publishPage().geriDonTiklama();
     return versiyonlar;
   }
@@ -476,14 +515,14 @@ public class OpenDataPublishTest extends AvpBaseTest {
   /** Veri setinin beklenen statüye geçtiğini doğrular; son görülen değer logdadır. */
   private void durumDogrulama(TestContext ctx, String veriSeti, String durum) {
     Assert.assertTrue(
-        ctx.publishPage().durumaGectiMi(veriSeti, durum),
-        veriSeti + " '" + durum + "' durumuna geçmedi (son görülen değer logda).");
+            ctx.publishPage().durumaGectiMi(veriSeti, durum),
+            veriSeti + " '" + durum + "' durumuna geçmedi (son görülen değer logda).");
   }
 
   /** Veri setinin kamuya açık portala aktarıldığını doğrular. */
   private void portalAktarimiDogrulama(TestContext ctx, String veriSeti) {
     Assert.assertTrue(
-        ctx.publishPage().portalDurumunaGectiMi(veriSeti, "Aktarıldı"),
-        veriSeti + " portala aktarılmadı (son görülen değer logda).");
+            ctx.publishPage().portalDurumunaGectiMi(veriSeti, "Aktarıldı"),
+            veriSeti + " portala aktarılmadı (son görülen değer logda).");
   }
 }

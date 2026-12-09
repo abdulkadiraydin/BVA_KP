@@ -22,7 +22,7 @@ import org.testng.Assert;
 public class OpenDataPublishFlow {
 
   private static final String YAYIN_ACIKLAMASI =
-      "Otomasyon testi kapsamında yayınlama işlemi gerçekleştirilmiştir.";
+          "Otomasyon testi kapsamında yayınlama işlemi gerçekleştirilmiştir.";
 
   private final OpenDataPublishPage publishPage;
 
@@ -59,13 +59,13 @@ public class OpenDataPublishFlow {
   private void kvkkOnayi(String veriSetiAdi, String aciklama) {
 
     ReportManager.step(
-        "KVKK onayı veriliyor" + (aciklama == null ? " (açıklamasız): " : ": ") + veriSetiAdi);
+            "KVKK onayı veriliyor" + (aciklama == null ? " (açıklamasız): " : ": ") + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
     publishPage.kvkkOnaylaTiklama(veriSetiAdi);
     if (aciklama == null) {
       Assert.assertEquals(
-          publishPage.popupAciklamaAlma(), "", "Ön koşul: KVKK onay açıklaması boş gelmedi.");
+              publishPage.popupAciklamaAlma(), "", "Ön koşul: KVKK onay açıklaması boş gelmedi.");
     } else {
       publishPage.popupAciklamaGirme(aciklama);
     }
@@ -106,6 +106,15 @@ public class OpenDataPublishFlow {
     publishPage.kvkkReddetTiklama(veriSetiAdi);
   }
 
+  /** Yayın rolüyle veri setinin Yayınla penceresini açar; işlemi tamamlamaz. */
+  public void yayinlaPenceresiniAcma(String veriSetiAdi) {
+
+    ReportManager.step("Yayınla penceresi açılıyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
+    publishPage.yayinlaTiklama(veriSetiAdi);
+  }
+
   /** Yayın rolüyle veri setinin Yayını Reddet penceresini açar; işlemi tamamlamaz. */
   public void yayinRedPenceresiniAcma(String veriSetiAdi) {
 
@@ -125,7 +134,7 @@ public class OpenDataPublishFlow {
    */
   public void kvkkRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-        veriSetiAdi, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
+            veriSetiAdi, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
   }
 
   /**
@@ -134,9 +143,9 @@ public class OpenDataPublishFlow {
    */
   public void yayinRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-        veriSetiAdi,
-        "Yayın reddi sonrası güncellenmiş test veri seti açıklaması",
-        PortalRol.HAZIRLAYAN);
+            veriSetiAdi,
+            "Yayın reddi sonrası güncellenmiş test veri seti açıklaması",
+            PortalRol.HAZIRLAYAN);
   }
 
   /**
@@ -144,7 +153,7 @@ public class OpenDataPublishFlow {
    * değerleri doğrular, değişikliği onaya gönderir ve listeye geri döner.
    */
   private void veriSetiniDuzenleVeOnayaGonder(
-      String veriSetiAdi, String yeniAciklama, PortalRol rol) {
+          String veriSetiAdi, String yeniAciklama, PortalRol rol) {
 
     ReportManager.step("Veri seti düzenleniyor: " + veriSetiAdi);
 
@@ -152,17 +161,17 @@ public class OpenDataPublishFlow {
     publishPage.duzenleTiklama(veriSetiAdi);
 
     String yeniSorumluBirim =
-        publishPage.farkliSecenekSecme("Sorumlu Birim", TestDataConfig.duzenlemeSorumluBirim());
+            publishPage.farkliSecenekSecme("Sorumlu Birim", TestDataConfig.duzenlemeSorumluBirim());
     String yeniKategori =
-        publishPage.farkliSecenekSecme("Kategori", TestDataConfig.duzenlemeKategori());
+            publishPage.farkliSecenekSecme("Kategori", TestDataConfig.duzenlemeKategori());
     publishPage.duzenlemeAciklamasiGirme(yeniAciklama);
 
     publishPage.duzenlemeKaydetTiklama();
     publishPage.bildirimBekleme("Veri seti güncellendi");
 
     Assert.assertTrue(
-        publishPage.kaydedilenDegerlerGorunuyorMu(yeniSorumluBirim, yeniKategori, yeniAciklama),
-        "Ön koşul: düzenlenen değerler (sorumlu birim, kategori, açıklama) ekranda görünmedi.");
+            publishPage.kaydedilenDegerlerGorunuyorMu(yeniSorumluBirim, yeniKategori, yeniAciklama),
+            "Ön koşul: düzenlenen değerler (sorumlu birim, kategori, açıklama) ekranda görünmedi.");
 
     ReportManager.step("Değişiklikler onaya gönderiliyor: " + veriSetiAdi);
 
@@ -172,7 +181,7 @@ public class OpenDataPublishFlow {
 
     publishPage.geriDonTiklama();
     Assert.assertTrue(
-        publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
+            publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
   }
 
   // =====================================================================
@@ -277,8 +286,8 @@ public class OpenDataPublishFlow {
     YayinAyarlari ayarlar = publishPage.yayinAyarlariniOkuma(YAYIN_ACIKLAMASI);
     if (haricFormat != null) {
       Assert.assertFalse(
-          ayarlar.formatlar().contains(haricFormat),
-          "Ön koşul: " + haricFormat + " formatının işareti kaldırılamadı.");
+              ayarlar.formatlar().contains(haricFormat),
+              "Ön koşul: " + haricFormat + " formatının işareti kaldırılamadı.");
     }
 
     publishPage.popupYayinlaTiklama();

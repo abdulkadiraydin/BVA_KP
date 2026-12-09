@@ -19,6 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
@@ -43,16 +45,16 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
   /** Alan Seçimi'nde kişisel veri diye işaretlenmesi beklenen alanlar ve önerilen kural. */
   private static final Map<String, String> BEKLENEN_KURAL_ONERILERI =
-      Map.of(
-          "yolcu_adi", "Maskeleme",
-          "dogum_tarihi", "Toplulaştırma",
-          "telefon_no", "Maskeleme",
-          "tc_kimlik_no", "Maskeleme",
-          "email_adres", "Maskeleme");
+          Map.of(
+                  "yolcu_adi", "Maskeleme",
+                  "dogum_tarihi", "Toplulaştırma",
+                  "telefon_no", "Maskeleme",
+                  "tc_kimlik_no", "Maskeleme",
+                  "email_adres", "Maskeleme");
 
   /** Önerilen kuralın önizleme uyarısındaki buton metni. */
   private static final Map<String, String> KURAL_BUTONU =
-      Map.of("Maskeleme", "Alanı maskele", "Toplulaştırma", "Alanı toplulaştır");
+          Map.of("Maskeleme", "Alanı maskele", "Toplulaştırma", "Alanı toplulaştır");
 
   /** Alan Seçimi'nde elle maskelenecek alan; uyarıdan düşmesi beklenir. */
   private static final String ELLE_MASKELENECEK_ALAN = "email_adres";
@@ -62,10 +64,10 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
   /** Tek bir testin kullandığı Page, Page Object'ler ve flow. */
   private record TestContext(
-      Page page,
-      OpenDataPage openDataPage,
-      KaynakEkleModal kaynakEkleModal,
-      OpenDataCreateFlow createFlow) {}
+          Page page,
+          OpenDataPage openDataPage,
+          KaynakEkleModal kaynakEkleModal,
+          OpenDataCreateFlow createFlow) {}
 
   /**
    * Her test için AVP oturumunu hazırlar, Açık Veri Portalına geçer ve testin kullanacağı nesneleri
@@ -83,7 +85,7 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.acikVeriPortalinaGitme();
 
     return new TestContext(
-        aktifPage, openDataPage, kaynakEkleModal, new OpenDataCreateFlow(aktifPage));
+            aktifPage, openDataPage, kaynakEkleModal, new OpenDataCreateFlow(aktifPage));
   }
 
   // =====================================================================
@@ -102,63 +104,63 @@ public class OpenDataCreateTest extends AvpBaseTest {
     String kaynakAciklamasi = "Otomasyon kaynak oluşturma testi - " + kaynakAdi;
 
     ReportManager.info(
-        "Test verisi | Kaynak: "
-            + kaynakAdi
-            + " | Şema: "
-            + TestDataConfig.kaynakSemasi()
-            + " | Tablo: "
-            + TestDataConfig.kaynakTablosu());
+            "Test verisi | Kaynak: "
+                    + kaynakAdi
+                    + " | Şema: "
+                    + TestDataConfig.kaynakSemasi()
+                    + " | Tablo: "
+                    + TestDataConfig.kaynakTablosu());
 
     Assert.assertTrue(
-        openDataPage.kaynakTabloSorguGoruntulendiMi(),
-        "Kaynak Tablo / Sorgu bölümü görüntülenemedi.");
+            openDataPage.kaynakTabloSorguGoruntulendiMi(),
+            "Kaynak Tablo / Sorgu bölümü görüntülenemedi.");
 
     ReportManager.step("Kaynak Ekle formu açılıyor.");
     openDataPage.kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
 
     ReportManager.step("Kaynak adı, şema, tablo ve açıklama giriliyor.");
 
     kaynakEkleModal.kaynakAdiGirme(kaynakAdi);
     Assert.assertEquals(
-        kaynakEkleModal.kaynakAdiAlma(),
-        kaynakAdi,
-        "Kaynak adı alanındaki değer beklenenle uyuşmuyor.");
+            kaynakEkleModal.kaynakAdiAlma(),
+            kaynakAdi,
+            "Kaynak adı alanındaki değer beklenenle uyuşmuyor.");
     kaynakEkleModal.kaynakSemasiSecme(TestDataConfig.kaynakSemasi());
     Assert.assertEquals(
-        kaynakEkleModal.seciliSemayiAlma(),
-        TestDataConfig.kaynakSemasi(),
-        "Seçilen şema beklenenle uyuşmuyor.");
+            kaynakEkleModal.seciliSemayiAlma(),
+            TestDataConfig.kaynakSemasi(),
+            "Seçilen şema beklenenle uyuşmuyor.");
 
     kaynakEkleModal.kaynakTablosuSecme(TestDataConfig.kaynakTablosu());
     Assert.assertEquals(
-        kaynakEkleModal.seciliTabloyuAlma(),
-        TestDataConfig.kaynakTablosu(),
-        "Seçilen kaynak tablosu beklenenle uyuşmuyor.");
+            kaynakEkleModal.seciliTabloyuAlma(),
+            TestDataConfig.kaynakTablosu(),
+            "Seçilen kaynak tablosu beklenenle uyuşmuyor.");
 
     kaynakEkleModal.kaynakAciklamasiGirme(kaynakAciklamasi);
     Assert.assertEquals(
-        kaynakEkleModal.kaynakAciklamasiAlma(),
-        kaynakAciklamasi,
-        "Kaynak açıklaması beklenenle uyuşmuyor.");
+            kaynakEkleModal.kaynakAciklamasiAlma(),
+            kaynakAciklamasi,
+            "Kaynak açıklaması beklenenle uyuşmuyor.");
 
     Assert.assertTrue(
-        kaynakEkleModal.veriOnizlemeGoruntulendiMi(), "Veri Önizleme bölümü görüntülenemedi.");
+            kaynakEkleModal.veriOnizlemeGoruntulendiMi(), "Veri Önizleme bölümü görüntülenemedi.");
 
     ReportManager.step("Kaynak oluşturuluyor.");
     kaynakEkleModal.kaynakEkleme();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuKapandiMi(),
-        "Kaynak oluşturma işleminden sonra form kapanmadı.");
+            kaynakEkleModal.kaynakEkleFormuKapandiMi(),
+            "Kaynak oluşturma işleminden sonra form kapanmadı.");
 
     ReportManager.step("Oluşturulan kaynak listede doğrulanıyor.");
     Assert.assertTrue(
-        openDataPage.kaynakListedeMi(kaynakAdi),
-        "Oluşturulan kaynak listede bulunamadı: " + kaynakAdi);
+            openDataPage.kaynakListedeMi(kaynakAdi),
+            "Oluşturulan kaynak listede bulunamadı: " + kaynakAdi);
     Assert.assertTrue(
-        openDataPage.kaynakBilgileriDogruMu(kaynakAdi, kaynakAciklamasi),
-        "Kaynak bilgileri oluşturulan değerlerle uyuşmuyor.");
+            openDataPage.kaynakBilgileriDogruMu(kaynakAdi, kaynakAciklamasi),
+            "Kaynak bilgileri oluşturulan değerlerle uyuşmuyor.");
 
     ReportManager.info("KAYNAK OLUŞTURMA BAŞARILI | " + kaynakAdi);
   }
@@ -172,9 +174,9 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_silinecek_kaynak");
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon silme testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon silme testi - " + kaynakAdi);
 
     KaynakSilModal silModal = new KaynakSilModal(context.page());
 
@@ -182,16 +184,16 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.kaynakSilmeButonunaTiklama(kaynakAdi);
 
     Assert.assertTrue(
-        silModal.kaynakSilModalGoruntulendiMi(kaynakAdi),
-        "Silme onay ekranında beklenen kaynak adı görüntülenemedi.");
+            silModal.kaynakSilModalGoruntulendiMi(kaynakAdi),
+            "Silme onay ekranında beklenen kaynak adı görüntülenemedi.");
 
     silModal.silmeOnaylama();
 
     Assert.assertTrue(
-        silModal.kaynakSilModalKapandiMi(), "Silme işleminden sonra dialog kapanmadı.");
+            silModal.kaynakSilModalKapandiMi(), "Silme işleminden sonra dialog kapanmadı.");
     Assert.assertTrue(
-        openDataPage.kaynakListedeYokMu(kaynakAdi),
-        "Silinen kaynak hâlâ listede görüntüleniyor: " + kaynakAdi);
+            openDataPage.kaynakListedeYokMu(kaynakAdi),
+            "Silinen kaynak hâlâ listede görüntüleniyor: " + kaynakAdi);
 
     ReportManager.info("KAYNAK SİLME BAŞARILI | " + kaynakAdi);
   }
@@ -205,11 +207,11 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_goruntuleme_kaynak");
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            TestDataConfig.kaynakTablosu(),
-            "Otomasyon kaynak görüntüleme testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    TestDataConfig.kaynakTablosu(),
+                    "Otomasyon kaynak görüntüleme testi - " + kaynakAdi);
 
     ReportManager.step("Kaynak detayı açılıyor: " + kaynakAdi);
     openDataPage.kaynakGoruntulemeyeTiklama(kaynakAdi);
@@ -217,13 +219,13 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Genel Bilgi sekmesi doğrulanıyor.");
     openDataPage.genelBilgiSekmesineTiklama();
     Assert.assertTrue(
-        openDataPage.genelBilgiSayfasiAcikMi(),
-        "Kaynak Genel Bilgi ekranı doğru şekilde görüntülenemedi.");
+            openDataPage.genelBilgiSayfasiAcikMi(),
+            "Kaynak Genel Bilgi ekranı doğru şekilde görüntülenemedi.");
 
     ReportManager.step("Önizleme sekmesi doğrulanıyor.");
     openDataPage.onizlemeSekmesineTiklama();
     Assert.assertTrue(
-        openDataPage.onizlemeSayfasiGoruntulendiMi(), "Kaynak Önizleme ekranı görüntülenemedi.");
+            openDataPage.onizlemeSayfasiGoruntulendiMi(), "Kaynak Önizleme ekranı görüntülenemedi.");
 
     ReportManager.info("KAYNAK GÖRÜNTÜLEME BAŞARILI | " + kaynakAdi);
   }
@@ -248,31 +250,31 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.kaynakDuzenlemeButonunaTiklama(kaynakAdi);
 
     Assert.assertTrue(
-        duzenleModal.duzenleModaliAcikMi(), "Kaynak düzenleme ekranı görüntülenemedi.");
+            duzenleModal.duzenleModaliAcikMi(), "Kaynak düzenleme ekranı görüntülenemedi.");
     Assert.assertEquals(
-        duzenleModal.kaynakAdiAlma(), kaynakAdi, "Düzenleme ekranındaki kaynak adı hatalı.");
+            duzenleModal.kaynakAdiAlma(), kaynakAdi, "Düzenleme ekranındaki kaynak adı hatalı.");
     Assert.assertEquals(
-        duzenleModal.kaynakAciklamasiAlma(), aciklama, "Düzenleme ekranındaki açıklama hatalı.");
+            duzenleModal.kaynakAciklamasiAlma(), aciklama, "Düzenleme ekranındaki açıklama hatalı.");
 
     ReportManager.step("Kaynak adı ve açıklaması güncelleniyor.");
     duzenleModal.adDegistirme(yeniKaynakAdi);
     duzenleModal.aciklamaDegistirme(yeniAciklama);
 
     Assert.assertEquals(
-        duzenleModal.kaynakAdiAlma(), yeniKaynakAdi, "Yeni kaynak adı forma doğru yazılmadı.");
+            duzenleModal.kaynakAdiAlma(), yeniKaynakAdi, "Yeni kaynak adı forma doğru yazılmadı.");
     Assert.assertEquals(
-        duzenleModal.kaynakAciklamasiAlma(), yeniAciklama, "Yeni açıklama forma doğru yazılmadı.");
+            duzenleModal.kaynakAciklamasiAlma(), yeniAciklama, "Yeni açıklama forma doğru yazılmadı.");
 
     duzenleModal.kaydetme();
 
     ReportManager.step("Güncellenen kaynak listede doğrulanıyor.");
     Assert.assertTrue(
-        openDataPage.kaynakListedeMi(yeniKaynakAdi), "Güncellenen kaynak listede bulunamadı.");
+            openDataPage.kaynakListedeMi(yeniKaynakAdi), "Güncellenen kaynak listede bulunamadı.");
     Assert.assertTrue(
-        openDataPage.kaynakBilgileriDogruMu(yeniKaynakAdi, yeniAciklama),
-        "Güncellenen kaynak bilgileri listede doğrulanamadı.");
+            openDataPage.kaynakBilgileriDogruMu(yeniKaynakAdi, yeniAciklama),
+            "Güncellenen kaynak bilgileri listede doğrulanamadı.");
     Assert.assertTrue(
-        openDataPage.kaynakListedeYokMu(kaynakAdi), "Eski kaynak adı hâlâ listede görüntüleniyor.");
+            openDataPage.kaynakListedeYokMu(kaynakAdi), "Eski kaynak adı hâlâ listede görüntüleniyor.");
 
     ReportManager.info("KAYNAK DÜZENLEME BAŞARILI | " + yeniKaynakAdi);
   }
@@ -286,18 +288,96 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_arama_kaynak");
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon arama testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon arama testi - " + kaynakAdi);
 
     ReportManager.step("Pozitif arama: " + kaynakAdi);
     openDataPage.kaynakArama(kaynakAdi);
     Assert.assertTrue(
-        openDataPage.kaynakAramaSonuclariUygunMu(kaynakAdi),
-        "Aranan kaynak listede bulunamadı: " + kaynakAdi);
+            openDataPage.kaynakAramaSonuclariUygunMu(kaynakAdi),
+            "Aranan kaynak listede bulunamadı: " + kaynakAdi);
     ekranGoruntusuEkle(context, "Kaynak Arama - Pozitif Sonuç", "kaynak_arama_pozitif");
 
     ReportManager.info("KAYNAK ARAMA (POZİTİF) BAŞARILI | " + kaynakAdi);
+  }
+
+  /**
+   * Kaynak listesinin sayfalandığını doğrular: varsayılan sayfa boyunda kayıt aralığı ve satır
+   * sayısı doğru gösterilir, ileri/geri düğmeleriyle sayfalar arasında geçilir, sayfa başına kayıt
+   * sayısı değiştirilince liste ve aralık buna göre güncellenir. Test sonunda sayfa boyu eski
+   * değerine alınır.
+   */
+  @Test
+  public void kaynakListesiSayfalanir() {
+
+    TestContext context = testHazirligi();
+    OpenDataPage openDataPage = context.openDataPage();
+    openDataPage.kaynakListesiYuklenmeBekleme();
+
+    int sayfaBoyu = openDataPage.sayfaBasinaKayitOkuma();
+    int[] aralik = aralikCozme(openDataPage.sayfaAraligiOkuma());
+    int toplam = aralik[2];
+    ReportManager.info("Sayfa başına: " + sayfaBoyu + " | Aralık: " + openDataPage.sayfaAraligiOkuma());
+    Assert.assertTrue(
+            toplam > sayfaBoyu, "Ön koşul: sayfalama için " + sayfaBoyu + "'dan fazla kaynak gerekli.");
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(aralik[0], 1, "İlk sayfa 1. kayıtla başlamıyor.");
+    soft.assertEquals(aralik[1], sayfaBoyu, "İlk sayfadaki son kayıt sayfa boyuyla aynı değil.");
+    soft.assertEquals(
+            openDataPage.kaynakSatirSayisiOkuma(), sayfaBoyu, "İlk sayfadaki satır sayısı.");
+    soft.assertFalse(openDataPage.oncekiSayfaVarMi(), "İlk sayfada Önceki düğmesi aktif.");
+
+    ReportManager.step("Sonraki sayfaya geçiliyor.");
+    openDataPage.kaynakSayfasiDegistirme(true);
+    int[] ikinci = aralikCozme(openDataPage.sayfaAraligiOkuma());
+    soft.assertEquals(ikinci[0], sayfaBoyu + 1, "İkinci sayfanın ilk kaydı.");
+    soft.assertEquals(ikinci[1], Math.min(2 * sayfaBoyu, toplam), "İkinci sayfanın son kaydı.");
+    soft.assertTrue(openDataPage.oncekiSayfaVarMi(), "İkinci sayfada Önceki düğmesi pasif.");
+
+    ReportManager.step("Önceki sayfaya dönülüyor.");
+    openDataPage.kaynakSayfasiDegistirme(false);
+    soft.assertEquals(
+            aralikCozme(openDataPage.sayfaAraligiOkuma())[0], 1, "Önceki sayfaya dönülemedi.");
+
+    List<Integer> secenekler = openDataPage.sayfaBasinaSecenekleriOkuma();
+    ReportManager.info("Sayfa başına seçenekleri: " + secenekler);
+    int yeniBoy = secenekler.stream().filter(adet -> adet > sayfaBoyu).findFirst().orElseThrow(
+            () -> new AssertionError("Sayfa boyundan büyük seçenek yok: " + secenekler));
+
+    try {
+      ReportManager.step("Sayfa başına kayıt sayısı seçiliyor: " + yeniBoy);
+      openDataPage.sayfaBasinaKayitSecme(yeniBoy);
+      int[] yeni = aralikCozme(openDataPage.sayfaAraligiOkuma());
+      int beklenenSon = Math.min(yeniBoy, toplam);
+      ReportManager.info("Yeni aralık: " + openDataPage.sayfaAraligiOkuma());
+      soft.assertEquals(openDataPage.sayfaBasinaKayitOkuma(), yeniBoy, "Seçilen sayfa boyu.");
+      soft.assertEquals(yeni[0], 1, "Sayfa boyu değişince liste ilk kayıttan başlamıyor.");
+      soft.assertEquals(yeni[1], beklenenSon, "Yeni sayfa boyunda son kayıt.");
+      soft.assertEquals(yeni[2], toplam, "Toplam kaynak sayısı değişti.");
+      // Tablo yalnız görünen satırları çizer; sayfanın sonuna kaydırılıp son kaydın sırası okunur.
+      soft.assertEquals(
+              openDataPage.sayfadakiSonKayitSirasi(),
+              beklenenSon,
+              "Yeni sayfa boyunda tablonun son kaydı.");
+    } finally {
+      if (openDataPage.sayfaBasinaKayitOkuma() != sayfaBoyu) {
+        openDataPage.sayfaBasinaKayitSecme(sayfaBoyu);
+      }
+    }
+    soft.assertAll();
+
+    ReportManager.pass("Kaynak listesi sayfalanıyor; sayfa başına kayıt sayısı değiştirilebiliyor.");
+  }
+
+  /** "1–10 of 240" biçimindeki aralığı [ilk, son, toplam] olarak döndürür. */
+  private static int[] aralikCozme(String aralik) {
+    Matcher m = Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)").matcher(aralik);
+    Assert.assertTrue(m.find(), "Kayıt aralığı okunamadı: " + aralik);
+    return new int[] {
+            Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))
+    };
   }
 
   /** Olmayan bir adla arandığında "kaynak bulunamadı" mesajının çıktığını doğrular. */
@@ -313,7 +393,7 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Negatif arama: " + olmayanKriter);
     openDataPage.kaynakArama(olmayanKriter);
     Assert.assertTrue(
-        openDataPage.kaynakBulunamadiMesajiVarMi(), "Kaynak bulunamadı mesajı görüntülenemedi.");
+            openDataPage.kaynakBulunamadiMesajiVarMi(), "Kaynak bulunamadı mesajı görüntülenemedi.");
     ekranGoruntusuEkle(context, "Kaynak Arama - Sonuç Bulunamadı", "kaynak_arama_negatif");
 
     ReportManager.info("KAYNAK ARAMA (NEGATİF) BAŞARILI | " + olmayanKriter);
@@ -333,18 +413,18 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Ad ve Tablo boş bırakılarak Kaynak Ekle seçiliyor.");
     context.openDataPage().kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
 
     kaynakEkleModal.kaynakEkleme();
 
     Assert.assertTrue(
-        kaynakEkleModal.kaynakAdiZorunluMesajiVarMi(),
-        "Kaynak adı zorunlu alan mesajı görüntülenmedi.");
+            kaynakEkleModal.kaynakAdiZorunluMesajiVarMi(),
+            "Kaynak adı zorunlu alan mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.tabloZorunluMesajiVarMi(), "Tablo zorunlu alan mesajı görüntülenmedi.");
+            kaynakEkleModal.tabloZorunluMesajiVarMi(), "Tablo zorunlu alan mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
-        "Validasyon hatasına rağmen form kapandı.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
+            "Validasyon hatasına rağmen form kapandı.");
 
     ReportManager.info("TÜM ZORUNLU ALAN KONTROLÜ BAŞARILI");
   }
@@ -364,13 +444,13 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     // Önce beklenen mesaj doğrulanır; ardından diğer mesajın olmadığı kontrol edilir.
     Assert.assertTrue(
-        kaynakEkleModal.tabloZorunluMesajiVarMi(), "Tablo zorunlu alan mesajı görüntülenmedi.");
+            kaynakEkleModal.tabloZorunluMesajiVarMi(), "Tablo zorunlu alan mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.kaynakAdiZorunluMesajiYokMu(),
-        "Kaynak adı dolu olmasına rağmen zorunlu alan mesajı görüntülendi.");
+            kaynakEkleModal.kaynakAdiZorunluMesajiYokMu(),
+            "Kaynak adı dolu olmasına rağmen zorunlu alan mesajı görüntülendi.");
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
-        "Tablo alanı boş olmasına rağmen form kapandı.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
+            "Tablo alanı boş olmasına rağmen form kapandı.");
 
     ReportManager.info("TABLO ZORUNLU ALAN KONTROLÜ BAŞARILI");
   }
@@ -389,14 +469,14 @@ public class OpenDataCreateTest extends AvpBaseTest {
     kaynakEkleModal.kaynakEkleme();
 
     Assert.assertTrue(
-        kaynakEkleModal.kaynakAdiZorunluMesajiVarMi(),
-        "Kaynak adı zorunlu alan mesajı görüntülenmedi.");
+            kaynakEkleModal.kaynakAdiZorunluMesajiVarMi(),
+            "Kaynak adı zorunlu alan mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.tabloZorunluMesajiYokMu(),
-        "Tablo seçili olmasına rağmen Tablo zorunlu alan mesajı görüntülendi.");
+            kaynakEkleModal.tabloZorunluMesajiYokMu(),
+            "Tablo seçili olmasına rağmen Tablo zorunlu alan mesajı görüntülendi.");
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
-        "Kaynak adı boş olmasına rağmen form kapandı.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(),
+            "Kaynak adı boş olmasına rağmen form kapandı.");
 
     ReportManager.info("KAYNAK ADI ZORUNLU ALAN KONTROLÜ BAŞARILI");
   }
@@ -411,16 +491,16 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Kaynak Ekle formu açılıyor.");
     context.openDataPage().kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
 
     ReportManager.step("Şema seçilmeden Tablo alanının pasif olduğu kontrol ediliyor.");
     Assert.assertFalse(
-        kaynakEkleModal.tabloAlaniAktifMi(), "Şema seçilmeden Tablo alanı aktif görünüyor.");
+            kaynakEkleModal.tabloAlaniAktifMi(), "Şema seçilmeden Tablo alanı aktif görünüyor.");
 
     ReportManager.step("Şema seçiliyor: " + TestDataConfig.kaynakSemasi());
     kaynakEkleModal.kaynakSemasiSecme(TestDataConfig.kaynakSemasi());
     Assert.assertTrue(
-        kaynakEkleModal.tabloAlaniAktifMi(), "Şema seçildikten sonra Tablo alanı aktif olmadı.");
+            kaynakEkleModal.tabloAlaniAktifMi(), "Şema seçildikten sonra Tablo alanı aktif olmadı.");
 
     ReportManager.info("ŞEMA SEÇİMİ OLMADAN TABLO PASİF KONTROLÜ BAŞARILI");
   }
@@ -450,45 +530,45 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Hazır Sorgu ile kaynak formu dolduruluyor: " + kaynakAdi);
     openDataPage.kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
 
     kaynakEkleModal.hazirSorguyaGecme();
 
     kaynakEkleModal.kaynakAdiGirme(kaynakAdi);
     Assert.assertEquals(
-        kaynakEkleModal.kaynakAdiAlma(),
-        kaynakAdi,
-        "Kaynak adı alanındaki değer beklenenle uyuşmuyor.");
+            kaynakEkleModal.kaynakAdiAlma(),
+            kaynakAdi,
+            "Kaynak adı alanındaki değer beklenenle uyuşmuyor.");
 
     kaynakEkleModal.kaynakAciklamasiGirme(aciklama);
     Assert.assertEquals(
-        kaynakEkleModal.kaynakAciklamasiAlma(),
-        aciklama,
-        "Kaynak açıklaması beklenenle uyuşmuyor.");
+            kaynakEkleModal.kaynakAciklamasiAlma(),
+            aciklama,
+            "Kaynak açıklaması beklenenle uyuşmuyor.");
 
     ReportManager.step("SQL sorgusu giriliyor ve doğrulanıyor.");
     kaynakEkleModal.hazirSorguGirme(sorgu);
     kaynakEkleModal.hazirSorguDogrulama();
 
     Assert.assertTrue(
-        kaynakEkleModal.hazirSorguKolonlariVarMi(List.of(kolon)),
-        "Sorgu doğrulaması sonrasında beklenen kolon görüntülenemedi: " + kolon);
+            kaynakEkleModal.hazirSorguKolonlariVarMi(List.of(kolon)),
+            "Sorgu doğrulaması sonrasında beklenen kolon görüntülenemedi: " + kolon);
     Assert.assertTrue(
-        kaynakEkleModal.veriOnizlemeGoruntulendiMi(),
-        "Hazır sorgu sonrasında Veri Önizleme bölümü görüntülenemedi.");
+            kaynakEkleModal.veriOnizlemeGoruntulendiMi(),
+            "Hazır sorgu sonrasında Veri Önizleme bölümü görüntülenemedi.");
 
     ReportManager.step("Hazır sorgu kaynağı oluşturuluyor.");
     kaynakEkleModal.kaynakEkleme();
 
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuKapandiMi(),
-        "Hazır sorgu kaynağı oluşturulduktan sonra form kapanmadı.");
+            kaynakEkleModal.kaynakEkleFormuKapandiMi(),
+            "Hazır sorgu kaynağı oluşturulduktan sonra form kapanmadı.");
     Assert.assertTrue(
-        openDataPage.kaynakListedeMi(kaynakAdi),
-        "Hazır sorguyla oluşturulan kaynak listede bulunamadı: " + kaynakAdi);
+            openDataPage.kaynakListedeMi(kaynakAdi),
+            "Hazır sorguyla oluşturulan kaynak listede bulunamadı: " + kaynakAdi);
     Assert.assertTrue(
-        openDataPage.kaynakBilgileriDogruMu(kaynakAdi, aciklama),
-        "Hazır sorgu kaynağının ad/açıklama bilgileri uyuşmuyor.");
+            openDataPage.kaynakBilgileriDogruMu(kaynakAdi, aciklama),
+            "Hazır sorgu kaynağının ad/açıklama bilgileri uyuşmuyor.");
 
     ReportManager.info("HAZIR SORGU İLE KAYNAK OLUŞTURMA BAŞARILI | " + kaynakAdi);
   }
@@ -508,12 +588,12 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     // WHERE 1 = 0: engellenmese bile hiçbir satırı değiştirmez.
     String sorgu =
-        "UPDATE " + sema + "." + tablo + " SET " + kolon + " = " + kolon + " WHERE 1 = 0;";
+            "UPDATE " + sema + "." + tablo + " SET " + kolon + " = " + kolon + " WHERE 1 = 0;";
 
     ReportManager.step("Hazır Sorgu alanına UPDATE sorgusu giriliyor: " + kaynakAdi);
     context.openDataPage().kaynakEklemeEkraniniAcma();
     Assert.assertTrue(
-        kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
+            kaynakEkleModal.kaynakEkleFormuGoruntulendiMi(), "Kaynak Ekle formu görüntülenemedi.");
 
     kaynakEkleModal.hazirSorguyaGecme();
     kaynakEkleModal.kaynakAdiGirme(kaynakAdi);
@@ -523,13 +603,13 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     ReportManager.step("UPDATE sorgusunun engellendiği doğrulanıyor.");
     Assert.assertTrue(
-        kaynakEkleModal.kullaniciHatasiVarMi(), "Kullanıcı Kaynaklı Hata mesajı görüntülenmedi.");
+            kaynakEkleModal.kullaniciHatasiVarMi(), "Kullanıcı Kaynaklı Hata mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.sadeceSelectHatasiVarMi(),
-        "Yalnızca SELECT sorgularına izin verildiği mesajı görüntülenmedi.");
+            kaynakEkleModal.sadeceSelectHatasiVarMi(),
+            "Yalnızca SELECT sorgularına izin verildiği mesajı görüntülenmedi.");
     Assert.assertTrue(
-        kaynakEkleModal.readOnlyHataKoduVarMi(),
-        "OPEN_DATA.SOURCE.QUERY_NOT_READ_ONLY hata kodu görüntülenmedi.");
+            kaynakEkleModal.readOnlyHataKoduVarMi(),
+            "OPEN_DATA.SOURCE.QUERY_NOT_READ_ONLY hata kodu görüntülenmedi.");
 
     ReportManager.info("UPDATE SORGUSU ENGELLEME BAŞARILI");
   }
@@ -553,11 +633,11 @@ public class OpenDataCreateTest extends AvpBaseTest {
     String veriSetiAciklamasi = "Otomasyon KVKK onay veri seti - " + veriSetiAdi;
 
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            TestDataConfig.kaynakTablosu(),
-            "Otomasyon veri seti onay kaynağı - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    TestDataConfig.kaynakTablosu(),
+                    "Otomasyon veri seti onay kaynağı - " + kaynakAdi);
 
     ReportManager.step("Kaynak veri seti için seçiliyor: " + kaynakAdi);
     openDataPage.kaynakSecme(kaynakAdi);
@@ -568,56 +648,56 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.kolonaMaskelemeKuraliUygulama(TestDataConfig.maskelenecekKolon());
 
     String kaldirilacakAlan =
-        openDataPage.alanTanimlariniOkuma().stream()
-            .filter(KolonTanimi::dahil)
-            .map(KolonTanimi::ad)
-            .filter(ad -> !ad.equals(TestDataConfig.maskelenecekKolon()))
-            .findFirst()
-            .orElseThrow(() -> new AssertionError("Kaldırılacak seçili alan bulunamadı."));
+            openDataPage.alanTanimlariniOkuma().stream()
+                    .filter(KolonTanimi::dahil)
+                    .map(KolonTanimi::ad)
+                    .filter(ad -> !ad.equals(TestDataConfig.maskelenecekKolon()))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Kaldırılacak seçili alan bulunamadı."));
 
     ReportManager.step(kaldirilacakAlan + " alanının seçimi kaldırılıyor.");
     openDataPage.alanSecimiKaldirma(kaldirilacakAlan);
     Assert.assertFalse(
-        openDataPage.alanSeciliMi(kaldirilacakAlan),
-        "Alanın seçimi kaldırılamadı: " + kaldirilacakAlan);
+            openDataPage.alanSeciliMi(kaldirilacakAlan),
+            "Alanın seçimi kaldırılamadı: " + kaldirilacakAlan);
     Assert.assertEquals(
-        openDataPage.kolonKuraliAlma(kaldirilacakAlan),
-        HARIC_TUTULDU,
-        "Seçimi kaldırılan alan Hariç tutuldu olarak görünmüyor: " + kaldirilacakAlan);
+            openDataPage.kolonKuraliAlma(kaldirilacakAlan),
+            HARIC_TUTULDU,
+            "Seçimi kaldırılan alan Hariç tutuldu olarak görünmüyor: " + kaldirilacakAlan);
     ReportManager.step("Katalog bilgileri dolduruluyor: " + veriSetiAdi);
     openDataPage.veriSetiAdiGirme(veriSetiAdi);
     Assert.assertEquals(
-        openDataPage.veriSetiAdiAlma(),
-        veriSetiAdi,
-        "Veri Seti Adı alanındaki değer beklenenle uyuşmuyor.");
+            openDataPage.veriSetiAdiAlma(),
+            veriSetiAdi,
+            "Veri Seti Adı alanındaki değer beklenenle uyuşmuyor.");
 
     openDataPage.sorumluBirimSecme(TestDataConfig.sorumluBirim());
     openDataPage.kategoriSecme(TestDataConfig.kategori());
     openDataPage.kullanimLisansiSecme(TestDataConfig.kullanimLisansi());
     openDataPage.veriSetiAciklamasiGirme(veriSetiAciklamasi);
     Assert.assertEquals(
-        openDataPage.veriSetiAciklamasiAlma(),
-        veriSetiAciklamasi,
-        "Veri seti açıklaması beklenenle uyuşmuyor.");
+            openDataPage.veriSetiAciklamasiAlma(),
+            veriSetiAciklamasi,
+            "Veri seti açıklaması beklenenle uyuşmuyor.");
 
     openDataPage.veriSetiOnizleme();
 
     ReportManager.step("Önizlemede kaldırılan alanın olmadığı kontrol ediliyor.");
     List<String> basliklar = openDataPage.onizlemeBasliklariniOkuma();
     Assert.assertTrue(
-        basliklar.contains(TestDataConfig.maskelenecekKolon()),
-        "Önizleme başlıkları okunamadı ya da maskelenen kolon yok: " + basliklar);
+            basliklar.contains(TestDataConfig.maskelenecekKolon()),
+            "Önizleme başlıkları okunamadı ya da maskelenen kolon yok: " + basliklar);
     Assert.assertFalse(
-        basliklar.contains(kaldirilacakAlan),
-        "Kaldırılan alan önizlemede görünüyor: " + kaldirilacakAlan);
+            basliklar.contains(kaldirilacakAlan),
+            "Kaldırılan alan önizlemede görünüyor: " + kaldirilacakAlan);
 
     ReportManager.step("Veri seti KVKK onayına gönderiliyor.");
     openDataPage.veriSetiOnayaGonderme();
     openDataPage.onayaGondermeyiOnaylama();
 
     Assert.assertTrue(
-        openDataPage.kvkkOnayinaGonderildiMi(),
-        "Veri setinin KVKK onayına gönderilme başarı mesajı görüntülenmedi.");
+            openDataPage.kvkkOnayinaGonderildiMi(),
+            "Veri setinin KVKK onayına gönderilme başarı mesajı görüntülenmedi.");
 
     ReportManager.info("VERİ SETİ KVKK ONAYINA GÖNDERİLDİ | " + veriSetiAdi);
   }
@@ -635,11 +715,11 @@ public class OpenDataCreateTest extends AvpBaseTest {
     SoftAssert softAssert = new SoftAssert();
 
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            TestDataConfig.kaynakTablosu(),
-            "Otomasyon veri seti zorunlu alan testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    TestDataConfig.kaynakTablosu(),
+                    "Otomasyon veri seti zorunlu alan testi - " + kaynakAdi);
 
     ReportManager.step("Kaynak seçiliyor ve katalog ekranına geçiliyor.");
     openDataPage.kaynakSecme(kaynakAdi);
@@ -649,18 +729,18 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Sorumlu Birim ve Kategori boşken Önizle seçiliyor.");
     openDataPage.veriSetiAdiGirme(veriSetiAdi);
     Assert.assertEquals(
-        openDataPage.veriSetiAdiAlma(), veriSetiAdi, "Veri Seti Adı alanı doğru doldurulamadı.");
+            openDataPage.veriSetiAdiAlma(), veriSetiAdi, "Veri Seti Adı alanı doğru doldurulamadı.");
     openDataPage.veriSetiOnizleme();
 
     softAssert.assertTrue(
-        openDataPage.sorumluBirimZorunluMesajiVarMi(),
-        "Sorumlu Birim boşken zorunlu alan mesajı görüntülenmedi.");
+            openDataPage.sorumluBirimZorunluMesajiVarMi(),
+            "Sorumlu Birim boşken zorunlu alan mesajı görüntülenmedi.");
     softAssert.assertTrue(
-        openDataPage.kategoriZorunluMesajiVarMi(),
-        "Kategori boşken zorunlu alan mesajı görüntülenmedi.");
+            openDataPage.kategoriZorunluMesajiVarMi(),
+            "Kategori boşken zorunlu alan mesajı görüntülenmedi.");
 
     ReportManager.step(
-        "Sorumlu Birim ve Kategori seçiliyor, Veri Seti Adı boşken Önizle seçiliyor.");
+            "Sorumlu Birim ve Kategori seçiliyor, Veri Seti Adı boşken Önizle seçiliyor.");
     openDataPage.sorumluBirimSecme(TestDataConfig.sorumluBirim());
     openDataPage.kategoriSecme(TestDataConfig.kategori());
     openDataPage.veriSetiAdiGirme("");
@@ -668,8 +748,8 @@ public class OpenDataCreateTest extends AvpBaseTest {
     openDataPage.veriSetiOnizleme();
 
     softAssert.assertTrue(
-        openDataPage.veriSetiAdiZorunluMesajiVarMi(),
-        "Veri Seti Adı boşken zorunlu alan mesajı görüntülenmedi.");
+            openDataPage.veriSetiAdiZorunluMesajiVarMi(),
+            "Veri Seti Adı boşken zorunlu alan mesajı görüntülenmedi.");
 
     softAssert.assertAll();
 
@@ -689,18 +769,18 @@ public class OpenDataCreateTest extends AvpBaseTest {
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_ileri_kaynak");
 
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            TestDataConfig.kaynakTablosu(),
-            "Otomasyon İleri butonu testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    TestDataConfig.kaynakTablosu(),
+                    "Otomasyon İleri butonu testi - " + kaynakAdi);
 
     ReportManager.step(
-        "Yeni kaynağın seçili geldiği ve İleri butonunun aktif olduğu kontrol ediliyor.");
+            "Yeni kaynağın seçili geldiği ve İleri butonunun aktif olduğu kontrol ediliyor.");
     Assert.assertTrue(
-        openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
+            openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
     Assert.assertTrue(
-        openDataPage.ileriAktifOlduMu(), "Ön koşul: kaynak seçiliyken İleri butonu aktif değil.");
+            openDataPage.ileriAktifOlduMu(), "Ön koşul: kaynak seçiliyken İleri butonu aktif değil.");
 
     ReportManager.step("Kaynak seçimi kaldırılıyor: " + kaynakAdi);
     openDataPage.kaynakSecimiKaldirma(kaynakAdi);
@@ -710,7 +790,7 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Kaynak yeniden seçiliyor: " + kaynakAdi);
     openDataPage.kaynakSecme(kaynakAdi);
     Assert.assertTrue(
-        openDataPage.ileriAktifOlduMu(), "Kaynak seçildiği halde İleri butonu aktif olmadı.");
+            openDataPage.ileriAktifOlduMu(), "Kaynak seçildiği halde İleri butonu aktif olmadı.");
 
     ReportManager.pass("İleri butonu kaynak seçili değilken pasif, seçilince aktif.");
   }
@@ -729,13 +809,13 @@ public class OpenDataCreateTest extends AvpBaseTest {
     String aciklama = "Otomasyon taslak veri seti - " + veriSetiAdi;
 
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon taslak testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi, TestDataConfig.kaynakTablosu(), "Otomasyon taslak testi - " + kaynakAdi);
 
     ReportManager.step("Yeni kaynağın seçili geldiği kontrol ediliyor ve İleri'ye geçiliyor.");
     Assert.assertTrue(
-        openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
+            openDataPage.kaynakSeciliMi(kaynakAdi), "Ön koşul: yeni kaynak otomatik seçili gelmedi.");
     openDataPage.veriSetiIleriGitme();
 
     ReportManager.step("Katalog bilgileri girilip taslak olarak kaydediliyor.");
@@ -748,18 +828,18 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Veri Seti Yönetimi'nde taslak kontrol ediliyor: " + veriSetiAdi);
     OpenDataPublishPage publishPage = new OpenDataPublishPage(context.page());
     Assert.assertTrue(
-        publishPage.durumaGectiMi(veriSetiAdi, TASLAK_DURUMU),
-        "Veri seti Veri Seti Yönetimi'nde "
-            + TASLAK_DURUMU
-            + " durumunda görünmüyor: "
-            + veriSetiAdi);
+            publishPage.durumaGectiMi(veriSetiAdi, TASLAK_DURUMU),
+            "Veri seti Veri Seti Yönetimi'nde "
+                    + TASLAK_DURUMU
+                    + " durumunda görünmüyor: "
+                    + veriSetiAdi);
 
     publishPage.goruntuleTiklama(veriSetiAdi);
     Assert.assertTrue(
-        publishPage.detayEkraniAcikMi(veriSetiAdi), "Taslağın detay ekranı açılmadı.");
+            publishPage.detayEkraniAcikMi(veriSetiAdi), "Taslağın detay ekranı açılmadı.");
     Assert.assertTrue(
-        publishPage.kaydedilenDegerlerGorunuyorMu(sorumluBirim, kategori, aciklama),
-        "Taslakta girilen Sorumlu Birim, Kategori veya Açıklama görünmüyor.");
+            publishPage.kaydedilenDegerlerGorunuyorMu(sorumluBirim, kategori, aciklama),
+            "Taslakta girilen Sorumlu Birim, Kategori veya Açıklama görünmüyor.");
 
     ReportManager.pass("Veri seti girilen bilgilerle taslak olarak kaydedildi: " + veriSetiAdi);
   }
@@ -775,19 +855,19 @@ public class OpenDataCreateTest extends AvpBaseTest {
     String veriSetiAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_maskeli_veri_seti");
 
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            TestDataConfig.kaynakTablosu(),
-            "Otomasyon kolon maskeleme testi - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    TestDataConfig.kaynakTablosu(),
+                    "Otomasyon kolon maskeleme testi - " + kaynakAdi);
 
     ReportManager.step(
-        "Kaynak seçiliyor ve "
-            + TestDataConfig.maskelenecekKolon()
-            + " kolonuna Maskele kuralı uygulanıyor.");
+            "Kaynak seçiliyor ve "
+                    + TestDataConfig.maskelenecekKolon()
+                    + " kolonuna Maskele kuralı uygulanıyor.");
     openDataPage.kaynakSecme(kaynakAdi);
     Assert.assertTrue(
-        openDataPage.kaynakSeciliMi(kaynakAdi), "Maskeleme testi için kaynak seçilemedi.");
+            openDataPage.kaynakSeciliMi(kaynakAdi), "Maskeleme testi için kaynak seçilemedi.");
     openDataPage.veriSetiIleriGitme();
     openDataPage.kolonaMaskelemeKuraliUygulama(TestDataConfig.maskelenecekKolon());
 
@@ -799,14 +879,14 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     ReportManager.step("Önizlemede maskeleme doğrulanıyor.");
     Assert.assertTrue(
-        openDataPage.onizlemeKolonuGoruntulendiMi(TestDataConfig.maskelenecekKolon()),
-        "Maskelenen kolon önizlemede görüntülenmedi: " + TestDataConfig.maskelenecekKolon());
+            openDataPage.onizlemeKolonuGoruntulendiMi(TestDataConfig.maskelenecekKolon()),
+            "Maskelenen kolon önizlemede görüntülenmedi: " + TestDataConfig.maskelenecekKolon());
     Assert.assertTrue(
-        openDataPage.maskelendiBilgisiVarMi(),
-        "Maskeleme uygulanan kolonda Maskelendi bilgisi görüntülenmedi.");
+            openDataPage.maskelendiBilgisiVarMi(),
+            "Maskeleme uygulanan kolonda Maskelendi bilgisi görüntülenmedi.");
     Assert.assertTrue(
-        openDataPage.maskelenmisVeriGoruntulendiMi(),
-        "Anonimleştirilmiş önizlemede maskelenmiş veri bulunamadı.");
+            openDataPage.maskelenmisVeriGoruntulendiMi(),
+            "Anonimleştirilmiş önizlemede maskelenmiş veri bulunamadı.");
 
     ReportManager.info("KOLON MASKELEME BAŞARILI | Kolon: " + TestDataConfig.maskelenecekKolon());
   }
@@ -824,12 +904,12 @@ public class OpenDataCreateTest extends AvpBaseTest {
 
     String kaynakAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_kisisel_veri_kaynak");
     context
-        .createFlow()
-        .createSource(
-            kaynakAdi,
-            KISISEL_VERI_SEMASI,
-            KISISEL_VERI_TABLOSU,
-            "Otomasyon kişisel veri tespiti - " + kaynakAdi);
+            .createFlow()
+            .createSource(
+                    kaynakAdi,
+                    KISISEL_VERI_SEMASI,
+                    KISISEL_VERI_TABLOSU,
+                    "Otomasyon kişisel veri tespiti - " + kaynakAdi);
 
     ReportManager.step("Kaynak seçiliyor ve Alan Seçimi adımına geçiliyor.");
     openDataPage.kaynakSecme(kaynakAdi);
@@ -838,24 +918,24 @@ public class OpenDataCreateTest extends AvpBaseTest {
     ReportManager.step("Otomatik tespit edilen kişisel veri alanları kontrol ediliyor.");
     SoftAssert tespit = new SoftAssert();
     tespit.assertEquals(
-        Set.copyOf(openDataPage.gozdenGecirilecekAlanlariOkuma()),
-        BEKLENEN_KURAL_ONERILERI.keySet(),
-        "Gözden geçirilecek alanlar");
+            Set.copyOf(openDataPage.gozdenGecirilecekAlanlariOkuma()),
+            BEKLENEN_KURAL_ONERILERI.keySet(),
+            "Gözden geçirilecek alanlar");
     tespit.assertEquals(
-        openDataPage.isaretliAlanSayisiOkuma(), isaretliAlanSayisi, "İşaretli alan sayısı");
+            openDataPage.isaretliAlanSayisiOkuma(), isaretliAlanSayisi, "İşaretli alan sayısı");
     BEKLENEN_KURAL_ONERILERI.forEach(
-        (alan, kural) ->
-            tespit.assertEquals(openDataPage.alanOnerisiOkuma(alan), kural, alan + " önerisi"));
+            (alan, kural) ->
+                    tespit.assertEquals(openDataPage.alanOnerisiOkuma(alan), kural, alan + " önerisi"));
     tespit.assertAll();
 
     ReportManager.step(ELLE_MASKELENECEK_ALAN + " maskeleniyor; uyarıdan düşmesi bekleniyor.");
     openDataPage.kolonaMaskelemeKuraliUygulama(ELLE_MASKELENECEK_ALAN);
     Assert.assertTrue(
-        openDataPage.uyariAlanSayisiBekleme(isaretliAlanSayisi - 1),
-        "Maskeleme sonrası uyarı " + (isaretliAlanSayisi - 1) + " alana düşmedi.");
+            openDataPage.uyariAlanSayisiBekleme(isaretliAlanSayisi - 1),
+            "Maskeleme sonrası uyarı " + (isaretliAlanSayisi - 1) + " alana düşmedi.");
     Assert.assertFalse(
-        openDataPage.gozdenGecirilecekAlanlariOkuma().contains(ELLE_MASKELENECEK_ALAN),
-        "Maskelenen alan hâlâ uyarıda: " + ELLE_MASKELENECEK_ALAN);
+            openDataPage.gozdenGecirilecekAlanlariOkuma().contains(ELLE_MASKELENECEK_ALAN),
+            "Maskelenen alan hâlâ uyarıda: " + ELLE_MASKELENECEK_ALAN);
 
     ReportManager.step("Katalog bilgileri dolduruluyor ve önizlemeye geçiliyor.");
     openDataPage.veriSetiAdiGirme(TestDataUtil.dinamikAdOlusturma("otomasyon_kisisel_veri_seti"));
@@ -866,34 +946,34 @@ public class OpenDataCreateTest extends AvpBaseTest {
     // Elle maskelenen dışındaki alanlar, önerilen kuralın butonuyla uyarıda beklenir.
     Map<String, String> beklenenIslemler = new LinkedHashMap<>();
     BEKLENEN_KURAL_ONERILERI.forEach(
-        (alan, kural) -> {
-          if (!alan.equals(ELLE_MASKELENECEK_ALAN)) {
-            beklenenIslemler.put(alan, KURAL_BUTONU.get(kural));
-          }
-        });
+            (alan, kural) -> {
+              if (!alan.equals(ELLE_MASKELENECEK_ALAN)) {
+                beklenenIslemler.put(alan, KURAL_BUTONU.get(kural));
+              }
+            });
 
     ReportManager.step("Önizlemedeki kişisel veri uyarısı ve önerilen işlemler kontrol ediliyor.");
     Assert.assertEquals(
-        openDataPage.kisiselVeriOnerileriniOkuma(),
-        beklenenIslemler,
-        "Önizleme kişisel veri uyarısı");
+            openDataPage.kisiselVeriOnerileriniOkuma(),
+            beklenenIslemler,
+            "Önizleme kişisel veri uyarısı");
     Assert.assertTrue(
-        openDataPage.kolonMaskelendiMi(ELLE_MASKELENECEK_ALAN),
-        ELLE_MASKELENECEK_ALAN + " önizlemede Maskelendi değil.");
+            openDataPage.kolonMaskelendiMi(ELLE_MASKELENECEK_ALAN),
+            ELLE_MASKELENECEK_ALAN + " önizlemede Maskelendi değil.");
 
     ReportManager.step(ONERISI_UYGULANACAK_ALAN + " için önerilen maskeleme uygulanıyor.");
     openDataPage.kisiselVeriOnerisiniUygulama(
-        ONERISI_UYGULANACAK_ALAN, KURAL_BUTONU.get("Maskeleme"));
+            ONERISI_UYGULANACAK_ALAN, KURAL_BUTONU.get("Maskeleme"));
 
     SoftAssert oneri = new SoftAssert();
     Map<String, String> kalanlar = openDataPage.kisiselVeriOnerileriniOkuma();
     oneri.assertFalse(
-        kalanlar.containsKey(ONERISI_UYGULANACAK_ALAN),
-        ONERISI_UYGULANACAK_ALAN + " uyarıdan düşmedi.");
+            kalanlar.containsKey(ONERISI_UYGULANACAK_ALAN),
+            ONERISI_UYGULANACAK_ALAN + " uyarıdan düşmedi.");
     oneri.assertEquals(kalanlar.size(), isaretliAlanSayisi - 2, "Kalan işaretli alan sayısı");
     oneri.assertTrue(
-        openDataPage.kolonMaskelendiMi(ONERISI_UYGULANACAK_ALAN),
-        ONERISI_UYGULANACAK_ALAN + " önizlemede Maskelendi olmadı.");
+            openDataPage.kolonMaskelendiMi(ONERISI_UYGULANACAK_ALAN),
+            ONERISI_UYGULANACAK_ALAN + " önizlemede Maskelendi olmadı.");
     oneri.assertAll();
 
     ReportManager.info("KİŞİSEL VERİ TESPİTİ VE ÖNERİ KONTROLÜ BAŞARILI");
