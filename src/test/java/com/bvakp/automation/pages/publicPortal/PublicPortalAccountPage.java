@@ -708,7 +708,23 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
         .distinct()
         .collect(Collectors.joining(" | "));
   }
+  /** Profil Ayarları kaydedildikten sonra çıkan başarı mesajı; süre içinde gelmezse boş metin. */
+  public String basariMesajiOkuma() {
+    Locator mesaj = page.locator(".bvakp-auth-alert.is-success").first();
+    try {
+      mesaj.waitFor(new Locator.WaitForOptions().setTimeout(KAYIT_SONUCU_TIMEOUT_MS));
+    } catch (TimeoutError e) {
+      return "";
+    }
+    return mesaj.innerText().replaceAll("\\s+", " ").trim();
+  }
 
+  /** Yeni şifre alanını tarayıcı engelliyorsa uyarı metni; engellemiyorsa boş metin. */
+  public String yeniSifreTarayiciUyarisi() {
+    return (String)
+            page.locator("#field-password")
+                    .evaluate("e => e.validity.valid ? '' : e.validationMessage");
+  }
   // =====================================================================
   // Yardımcılar
   // =====================================================================
