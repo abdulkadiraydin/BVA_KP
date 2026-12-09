@@ -352,6 +352,9 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
       takvim.planSiklikFiltresiDegistirme(filtre.getKey());
       List<String> sikliklar = takvim.planSikliklariniOkuma(filtre.getValue());
       ReportManager.info(filtre.getKey() + " | " + sikliklar.size() + " plan | " + sikliklar);
+      if (sikliklar.isEmpty()) {
+        ReportManager.warn(filtre.getKey() + " filtresinde plan yok; bu sıklık kontrol edilmedi.");
+      }
       soft.assertTrue(
               sikliklar.stream().allMatch(s -> filtre.getValue().matcher(s).find()),
               filtre.getKey() + " filtresinde başka sıklıkta plan var: " + sikliklar);

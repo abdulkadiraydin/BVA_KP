@@ -15,8 +15,8 @@
 <!--            <class name="com.bvakp.automation.tests.LoginTest"/>-->
 <!--            <class name="com.bvakp.automation.tests.openData.OpenDataDashboardTest"/>-->
 <!--            <class name="com.bvakp.automation.tests.openData.OpenDataCreateTest"/>-->
-            <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest"/>
-<!--            <class name="com.bvakp.automation.tests.openData.OpenDataUpdateCalendarTest"/>-->
+<!--            <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest"/>-->
+            <class name="com.bvakp.automation.tests.openData.OpenDataUpdateCalendarTest"/>
         </classes>
     </test>
 <!--    <test name="Açık portal (CKAN)">-->
