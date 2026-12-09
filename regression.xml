@@ -21,9 +21,9 @@
     </test>
     <test name="Açık portal (CKAN)">
         <classes>
-            <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest"/>
+<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest"/>-->
 <!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalAccountTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalDetailTest"/>-->
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalDetailTest"/>
 <!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalHomeTest"/>-->
 <!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalLoginTest"/>-->
 <!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRegisterTest"/>-->
