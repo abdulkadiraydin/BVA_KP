@@ -43,6 +43,8 @@ public class OpenDataPublishPage extends BasePage {
   private static final String KVKK_NOTU_ETIKETI = "Portaldaki KVKK Notu";
   private static final String PLANLANDI = "Planlandı";
   private static final String YENIDEN_YAYINLA = "Yeniden Yayınla";
+  private static final String REVIZE_TALEP_ET = "Revize Talep Et";
+  private static final String REVIZE_ISTENDI = "Yayındaki veri seti için revize istendi";
 
   private final Locator veriSetiYonetimiSekmesi;
   private final Locator aramaAlani;
@@ -52,6 +54,7 @@ public class OpenDataPublishPage extends BasePage {
   private final Locator popup;
 
   private final Locator popupAciklamaInput;
+  private final Locator revizeGerekcesiInput;
 
   public OpenDataPublishPage(Page page) {
 
@@ -64,6 +67,7 @@ public class OpenDataPublishPage extends BasePage {
 
     this.popup = page.getByRole(AriaRole.DIALOG);
     this.popupAciklamaInput = popup.locator("textarea[name='text']");
+    this.revizeGerekcesiInput = page.locator("textarea[name='reason']");
   }
 
   // =====================================================================
@@ -233,7 +237,11 @@ public class OpenDataPublishPage extends BasePage {
   public void yenidenYayinlaTiklama(String veriSetiAdi) {
     satirButonunaTiklaVePencereyiBekle(veriSetiAdi, YENIDEN_YAYINLA);
   }
-
+  /** Veri setinin satırındaki Revize Et butonuna tıklar ve Revize Talebi ekranını bekler. */
+  public void revizeEtTiklama(String veriSetiAdi) {
+    satirButonunaTikla(veriSetiAdi, "Revize Et");
+    revizeGerekcesiInput.waitFor();
+  }
   /** Veri setini arar; satırında adı verilen işlem butonu varsa true döner. */
   public boolean satirdaButonVarMi(String veriSetiAdi, String butonAdi) {
     veriSetiArama(veriSetiAdi);
@@ -330,6 +338,10 @@ public class OpenDataPublishPage extends BasePage {
     return gorunurMu(
             popup.getByText("Ret nedeni zorunludur.", new Locator.GetByTextOptions().setExact(true)),
             POPUP_TIMEOUT_MS);
+  }
+  /** Revize Talep Et onay penceresinde Revize Talep Et'e tıklar. */
+  public void popupRevizeTalepEtTiklama() {
+    popupButonunaTikla(REVIZE_TALEP_ET);
   }
 
   /**
@@ -796,5 +808,45 @@ public class OpenDataPublishPage extends BasePage {
   /** Ekranda birebir bu metni taşıyan ilk öge. */
   private Locator metin(String deger) {
     return page.getByText(deger, new Page.GetByTextOptions().setExact(true)).first();
+  }
+  // =====================================================================
+  // Revize talebi
+  // =====================================================================
+
+  /** Revize Talebi ekranında gerekçeyi yazar. */
+  public void revizeGerekcesiGirme(String gerekce) {
+    revizeGerekcesiInput.fill(gerekce);
+  }
+
+  /** Revize Talebi ekranında "Revize Talep Et" butonuna tıklar. */
+  public void revizeTalepEtTiklama() {
+    page.getByRole(
+                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName(REVIZE_TALEP_ET).setExact(true))
+            .click();
+  }
+
+  /**
+   * Revize Talebi ekranı açık kaldıysa ve onay penceresi açılmadıysa true döner. Talep ilerleseydi
+   * onay penceresi açılacağı için kısa süre beklenir.
+   */
+  public boolean revizeEkraniAcikKaldiMi() {
+    page.waitForTimeout(2_000);
+    return revizeGerekcesiInput.isVisible() && !popup.isVisible();
+  }
+
+  /** Revize talebi gönderildikten sonra Revize Talebi ekranının kapanmasını bekler. */
+  public void revizeEkraniKapanmaBekleme() {
+    revizeGerekcesiInput.waitFor(
+            new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+  }
+
+  /** Detay ekranındaki "revize istendi" uyarısının metni (gerekçe ve işlemi yapan dahil). */
+  public String revizeUyarisiOkuma() {
+    Locator uyari =
+            page.getByRole(AriaRole.ALERT)
+                    .filter(new Locator.FilterOptions().setHasText(REVIZE_ISTENDI))
+                    .first();
+    uyari.waitFor();
+    return uyari.innerText().trim();
   }
 }

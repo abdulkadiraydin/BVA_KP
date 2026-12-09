@@ -183,7 +183,43 @@ public class OpenDataPublishFlow {
     Assert.assertTrue(
             publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
   }
+  /**
+   * Revize sonrası "Düzenleme Bekliyor" durumundaki veri setini hazırlayan rolüyle düzenleyip tekrar
+   * onaya gönderir.
+   */
+  public void revizeSonrasiDuzenleme(String veriSetiAdi) {
+    veriSetiniDuzenleVeOnayaGonder(
+            veriSetiAdi, "Revize sonrası güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
+  }
+  // =====================================================================
+  // Revize
+  // =====================================================================
 
+  /** Yayın rolüyle yayındaki veri setinin Revize Talebi ekranını açar; talebi göndermez. */
+  public void revizeEkraniniAcma(String veriSetiAdi) {
+
+    ReportManager.step("Revize Talebi ekranı açılıyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
+    publishPage.revizeEtTiklama(veriSetiAdi);
+  }
+
+  /**
+   * Açık Revize Talebi ekranında gerekçeyi yazıp revize talep eder ve Veri Seti Yönetimi'ne
+   * döner.
+   */
+  public void revizeTalepEtme(String gerekce) {
+
+    ReportManager.step("Revize talep ediliyor. Gerekçe: " + gerekce);
+
+    publishPage.revizeGerekcesiGirme(gerekce);
+    publishPage.revizeTalepEtTiklama();
+    publishPage.popupRevizeTalepEtTiklama();
+    publishPage.revizeEkraniKapanmaBekleme();
+
+    new OpenDataPage(publishPage.getPage()).acikVeriPortalinaGitme();
+    publishPage.veriSetiYonetimiSekmesineGecme();
+  }
   // =====================================================================
   // Arşivleme ve silme
   // =====================================================================

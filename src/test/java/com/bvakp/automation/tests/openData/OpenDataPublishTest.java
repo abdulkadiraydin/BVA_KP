@@ -34,6 +34,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
   private static final List<String> DETAY_ALANLARI =
           List.of("Açıklama", "Sorumlu Birim", "Kategori", "Versiyon", "Lisans");
 
+  private static final String REVIZE_GEREKCESI = "Otomasyon testi kapsamında revize istenmiştir.";
+
   /** Kamuya açık portala yansıma süresi (arama indeksi birkaç saniye geride kalabilir). */
   private static final int PORTAL_BEKLEME_SN = 60;
 
@@ -346,6 +348,7 @@ public class OpenDataPublishTest extends AvpBaseTest {
                     + veriSeti);
   }
 
+
   /**
    * Arşivlenen veri setinin silinemediğini ve "Yeniden Yayınla" ile onay sürecine girmeden tekrar
    * yayına alındığını doğrular: durum Yayında olur, portala aktarılır, versiyon değişmez ve kamuya
@@ -378,7 +381,62 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
     ReportManager.pass("Arşivlenen veri seti yeniden yayınlandı (" + versiyon + "): " + veriSeti);
   }
+  /**
+   * Yayındaki veri seti için revize akışını doğrular: gerekçe zorunludur; yayıncının revize
+   * talebiyle veri seti Düzenleme Bekliyor olur ve portaldan kalkar; detayda gerekçe ve talep eden
+   * görünür; hazırlayan düzenleyip onaya gönderince KVKK ve yayın onayından geçer ve yeni versiyonla
+   * tekrar yayınlanır.
+   */
+  @Test
+  public void veriSetiRevizeEdilir() {
 
+    TestContext ctx = testHazirligi();
+    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_revize");
+    yayinaKadarGetirme(ctx, veriSeti);
+    int versiyon =
+            Integer.parseInt(ctx.publishPage().guncelVersiyonAlma(veriSeti).replace("v", "").trim());
+
+    ctx.publishFlow().revizeEkraniniAcma(veriSeti);
+    ReportManager.step("Revize Gerekçesi boşken Revize Talep Et'e basılıyor.");
+    ctx.publishPage().revizeTalepEtTiklama();
+    Assert.assertTrue(
+            ctx.publishPage().revizeEkraniAcikKaldiMi(),
+            "Gerekçe boşken revize talebi gönderildi: " + veriSeti);
+
+    ctx.publishFlow().revizeTalepEtme(REVIZE_GEREKCESI);
+    durumDogrulama(ctx, veriSeti, "Düzenleme Bekliyor");
+    Assert.assertTrue(
+            PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Revize istenen veri seti hâlâ kamuya açık portalda: " + veriSeti);
+
+    ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
+    String uyari = ctx.publishPage().revizeUyarisiOkuma();
+    ReportManager.info("Revize uyarısı: " + uyari.replace('\n', ' '));
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(uyari.contains(REVIZE_GEREKCESI), "Revize uyarısında gerekçe yok.");
+    soft.assertTrue(
+            uyari.contains(PortalRol.YAYIN.kullaniciAdi()), "Revize uyarısında talep eden yok.");
+    ctx.publishPage().geriDonTiklama();
+    soft.assertAll();
+
+    ctx.publishFlow().revizeSonrasiDuzenleme(veriSeti);
+    durumDogrulama(ctx, veriSeti, "KVKK Onayında");
+
+    ctx.publishFlow().kvkkOnayiVerme(veriSeti);
+    durumDogrulama(ctx, veriSeti, "Yayın Onayında");
+    ctx.publishFlow().veriSetiYayinlama(veriSeti);
+    durumDogrulama(ctx, veriSeti, "Yayında");
+    Assert.assertTrue(
+            ctx.publishPage().versiyonaGectiMi(veriSeti, versiyon + 1),
+            "Revize sonrası yayında versiyon v" + (versiyon + 1) + " olmadı.");
+    portalAktarimiDogrulama(ctx, veriSeti);
+    Assert.assertTrue(
+            PublicPortalApi.portaldan().paketGorunenKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Revize sonrası veri seti kamuya açık portalda bulunamadı: " + veriSeti);
+
+    ReportManager.pass(
+            "Revize akışı tamamlandı: v" + versiyon + " → v" + (versiyon + 1) + " | " + veriSeti);
+  }
   // =====================================================================
   // Görüntüleme ve arama
   // =====================================================================
