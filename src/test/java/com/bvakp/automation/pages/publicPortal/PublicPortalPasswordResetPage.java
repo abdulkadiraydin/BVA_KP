@@ -100,9 +100,9 @@ public class PublicPortalPasswordResetPage extends PublicPortalBasePage {
     /** Şifremi Unuttum ekranı (başlık, alan, buton ve geri dönüş bağlantısı) açıksa true döner. */
     public boolean ekranAcikMi() {
         return gorunurMu(baslik)
-                && hesapAlani.isVisible()
-                && gonderButonu.isVisible()
-                && girisEkraninaDonLinki.isVisible()
+                && gorunurMu(hesapAlani)
+                && gorunurMu(gonderButonu)
+                && gorunurMu(girisEkraninaDonLinki)
                 && page.url().contains("/user/reset");
     }
 

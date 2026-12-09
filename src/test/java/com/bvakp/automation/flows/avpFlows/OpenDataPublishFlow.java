@@ -214,7 +214,10 @@ public class OpenDataPublishFlow {
 
     publishPage.revizeGerekcesiGirme(gerekce);
     publishPage.revizeTalepEtTiklama();
-    publishPage.popupRevizeTalepEtTiklama();
+    if (publishPage.revizeOnayPenceresiVarMi()) {
+      ReportManager.info("Ayrı onay penceresi açıldı; onaylanıyor.");
+      publishPage.popupRevizeTalepEtTiklama();
+    }
     publishPage.revizeEkraniKapanmaBekleme();
 
     new OpenDataPage(publishPage.getPage()).acikVeriPortalinaGitme();

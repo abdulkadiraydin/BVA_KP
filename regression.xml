@@ -12,23 +12,24 @@
     </listeners>
     <test name="Kapalı portal (AVP)">
         <classes>
-<!--            <class name="com.bvakp.automation.tests.LoginTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.openData.OpenDataDashboardTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.openData.OpenDataCreateTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.openData.OpenDataUpdateCalendarTest"/>-->
+            <class name="com.bvakp.automation.tests.LoginTest"/>
+            <class name="com.bvakp.automation.tests.openData.OpenDataDashboardTest"/>
+            <class name="com.bvakp.automation.tests.openData.OpenDataCreateTest"/>
+            <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest"/>
+            <class name="com.bvakp.automation.tests.openData.OpenDataUpdateCalendarTest"/>
         </classes>
     </test>
     <test name="Açık portal (CKAN)">
         <classes>
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest"/>-->
+            <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest"/>
             <class name="com.bvakp.automation.tests.publicPortal.PublicPortalAccountTest"/>
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalDetailTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalHomeTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalLoginTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRegisterTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRequestListTest"/>-->
-<!--            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalSearchTest"/>-->
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalDetailTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalHomeTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalLoginTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalPasswordTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRegisterTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRequestListTest"/>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalSearchTest"/>
         </classes>
     </test>
 

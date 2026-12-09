@@ -67,7 +67,7 @@ public class OpenDataPublishPage extends BasePage {
 
     this.popup = page.getByRole(AriaRole.DIALOG);
     this.popupAciklamaInput = popup.locator("textarea[name='text']");
-    this.revizeGerekcesiInput = page.locator("textarea[name='reason']");
+    this.revizeGerekcesiInput = popup.locator("textarea:not([aria-hidden='true'])").first();
   }
 
   // =====================================================================
@@ -818,20 +818,28 @@ public class OpenDataPublishPage extends BasePage {
     revizeGerekcesiInput.fill(gerekce);
   }
 
-  /** Revize Talebi ekranında "Revize Talep Et" butonuna tıklar. */
+  /** Revize Talep Et penceresinde "Revize Talep Et" butonuna tıklar. */
   public void revizeTalepEtTiklama() {
-    page.getByRole(
-                    AriaRole.BUTTON, new Page.GetByRoleOptions().setName(REVIZE_TALEP_ET).setExact(true))
+    popup.getByRole(
+                    AriaRole.BUTTON,
+                    new Locator.GetByRoleOptions().setName(REVIZE_TALEP_ET).setExact(true))
+            .first()
             .click();
   }
 
-  /**
-   * Revize Talebi ekranı açık kaldıysa ve onay penceresi açılmadıysa true döner. Talep ilerleseydi
-   * onay penceresi açılacağı için kısa süre beklenir.
-   */
+  /** Revize Talep Et penceresi ve gerekçe alanı hâlâ açıksa true döner (talep gönderilmemiştir). */
   public boolean revizeEkraniAcikKaldiMi() {
     page.waitForTimeout(2_000);
-    return revizeGerekcesiInput.isVisible() && !popup.isVisible();
+    return revizeGerekcesiInput.isVisible();
+  }
+  /**
+   * Gerekçe girilip gönderildikten sonra ayrıca bir onay penceresi (gerekçe alanı olmayan) açıldıysa
+   * true döner. Kısa süre beklenir.
+   */
+  public boolean revizeOnayPenceresiVarMi() {
+    Locator onay =
+            popup.filter(new Locator.FilterOptions().setHasNot(page.locator("textarea")));
+    return gorunurMu(onay.first(), 3_000);
   }
 
   /** Revize talebi gönderildikten sonra Revize Talebi ekranının kapanmasını bekler. */
