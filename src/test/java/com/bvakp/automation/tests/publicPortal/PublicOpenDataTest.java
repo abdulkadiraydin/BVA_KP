@@ -46,6 +46,14 @@ public class PublicOpenDataTest extends AvpBaseTest {
 
   /** Ortak veri seti yayınlanırken işareti kaldırılan format; portalda bulunmamalıdır. */
   private static final String HARIC_FORMAT = PORTAL_HARIC_FORMAT;
+  /** Paylaş menüsünde beklenen seçenekler, ekrandaki sırayla. */
+  private static final List<String> PAYLASIM_SECENEKLERI =
+          List.of(
+                  "Bağlantıyı kopyala",
+                  "E-posta ile gönder",
+                  "X ile paylaş",
+                  "LinkedIn ile paylaş",
+                  "Facebook ile paylaş");
 
   /**
    * @BeforeClass'ta yazılır, testler yalnızca okur.
@@ -182,18 +190,23 @@ public class PublicOpenDataTest extends AvpBaseTest {
     ReportManager.pass("Detay sayfası bilgileri kapalı portaldaki değerlerle aynı.");
   }
 
-  /** Detay sayfasındaki KVKK notunda maskelenen alanların doğru listelendiğini doğrular. */
+  /**
+   * Detay sayfasında KVKK onaycısının yazdığı notun gösterildiğini ve yayın penceresindeki notla
+   * aynı olduğunu doğrular.
+   */
   @Test
-  public void maskelenenAlanlarNotuDogrudur() {
+  public void kvkkNotuGorunur() {
     TestContext ctx = detaySayfasiAcikHazirlik();
 
-    ReportManager.step("KVKK notundaki maskelenen alanlar kontrol ediliyor.");
-    Assert.assertEquals(
-        ctx.veriSetiPage().maskelenenAlanlariOkuma(),
-        tanim.maskelenenKolonlar(),
-        "KVKK notundaki maskelenen alanlar farklı.");
+    ReportManager.step("Detay sayfasındaki KVKK notu kontrol ediliyor.");
+    String not = ctx.veriSetiPage().kvkkNotuOkuma();
+    ReportManager.info("Portaldaki KVKK notu: " + not);
 
-    ReportManager.pass("Maskelenen alanlar notu doğru: " + tanim.maskelenenKolonlar());
+    Assert.assertFalse(not.isEmpty(), "Detay sayfasında KVKK notu yok.");
+    Assert.assertEquals(
+            not, tanim.yayin().kvkkNotu(), "Portaldaki KVKK notu yayın penceresindekiyle aynı değil.");
+
+    ReportManager.pass("KVKK notu detay sayfasında görünüyor: " + not);
   }
 
   /**
@@ -241,6 +254,54 @@ public class PublicOpenDataTest extends AvpBaseTest {
     soft.assertAll();
 
     ReportManager.pass("İndirme linkleri çalışıyor: " + linkler.keySet());
+  }
+  /**
+   * Detay sayfasındaki Paylaş düğmesinin paylaşım seçeneklerini açtığını ve her seçeneğin bu veri
+   * setinin bağlantısını paylaştığını doğrular.
+   */
+  @Test
+  public void paylasimSecenekleriGorunur() {
+    TestContext ctx = detaySayfasiAcikHazirlik();
+
+    ReportManager.step("Paylaş menüsü açılıyor.");
+    ctx.veriSetiPage().paylasMenusunuAcma();
+    Assert.assertTrue(ctx.veriSetiPage().paylasMenusuAcikMi(), "Paylaş menüsü açılmadı.");
+
+    List<PublicPortalDataSetPage.PaylasimSecenegi> secenekler =
+            ctx.veriSetiPage().paylasimSecenekleriniOkuma();
+    ReportManager.info("Paylaşım seçenekleri: " + secenekler);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+            secenekler.stream().map(PublicPortalDataSetPage.PaylasimSecenegi::ad).toList(),
+            PAYLASIM_SECENEKLERI,
+            "Paylaş menüsündeki seçenekler");
+    String baglanti = "/dataset/" + adresAdi;
+    for (PublicPortalDataSetPage.PaylasimSecenegi secenek : secenekler) {
+      soft.assertTrue(
+              secenek.adres().contains(baglanti),
+              secenek.ad() + " seçeneği bu veri setinin bağlantısını içermiyor: " + secenek.adres());
+    }
+    soft.assertAll();
+
+    ReportManager.pass("Paylaş menüsü " + secenekler.size() + " seçenekle açılıyor.");
+  }
+
+  /** Paylaş menüsündeki "Bağlantıyı kopyala"nın veri setinin bağlantısını panoya kopyaladığını doğrular. */
+  @Test
+  public void paylasimBaglantisiKopyalanir() {
+    TestContext ctx = detaySayfasiAcikHazirlik();
+
+    ReportManager.step("Paylaş menüsünden bağlantı kopyalanıyor.");
+    ctx.veriSetiPage().paylasMenusunuAcma();
+    String kopyalanan = ctx.veriSetiPage().baglantiyiKopyalama();
+    ReportManager.info("Panodaki bağlantı: " + kopyalanan);
+
+    Assert.assertTrue(
+            kopyalanan.startsWith("http") && kopyalanan.endsWith("/dataset/" + adresAdi),
+            "Panodaki bağlantı veri setinin bağlantısı değil: " + kopyalanan);
+
+    ReportManager.pass("Veri setinin bağlantısı panoya kopyalandı: " + kopyalanan);
   }
 
   // ------------------------------------------------------------------

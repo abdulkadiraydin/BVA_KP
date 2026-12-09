@@ -1,6 +1,7 @@
 package com.bvakp.automation.pages.publicPortal;
 
 import com.bvakp.automation.reporting.ReportManager;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -25,8 +26,6 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
 
   /** Takip düğmesinin metninin değişmesi (takip / takibi bırakma) için üst sınır. */
   private static final double TAKIP_SONUCU_TIMEOUT_MS = 15_000;
-
-  private static final String MASKELENEN_ALANLAR_ETIKETI = "Maskelenen alanlar:";
 
   private final Locator kategori;
   private final Locator aciklama;
@@ -56,13 +55,14 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
     Locator hakkinda = bolum("Bu veri seti hakkında");
     this.aciklama = hakkinda.locator(".bvakp-prose");
     this.ozetBilgiler = hakkinda.locator(".bvakp-about-facts span");
-    this.kvkkNotu = hakkinda.getByText(MASKELENEN_ALANLAR_ETIKETI);
 
     Locator veriVeKaynaklar = bolum("Veri ve Kaynaklar");
     this.kaynaklar = veriVeKaynaklar.locator("ul.bvakp-resources").getByRole(AriaRole.LISTITEM);
     this.onizleLinki =
         veriVeKaynaklar.getByRole(
             AriaRole.LINK, new Locator.GetByRoleOptions().setName("Önizle").setExact(true));
+
+    this.kvkkNotu = hakkinda.locator(".bvakp-about-privacy span");
 
     this.ekBilgiSatirlari = bolum("Ek Bilgiler").getByRole(AriaRole.ROW);
     this.lisans = bolum("Lisans").locator(".bvakp-side-license");
@@ -174,28 +174,9 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
     return ozetSayisiOkuma("kolon");
   }
 
-  /** KVKK notundaki "Maskelenen alanlar: a, b." listesi; not yoksa boş liste. */
-  public List<String> maskelenenAlanlariOkuma() {
-
-    if (!gorunurMu(kvkkNotu)) {
-      return List.of();
-    }
-
-    String not = kvkkNotu.textContent().trim();
-    int baslangic = not.indexOf(MASKELENEN_ALANLAR_ETIKETI);
-    if (baslangic < 0) {
-      return List.of();
-    }
-
-    String liste = not.substring(baslangic + MASKELENEN_ALANLAR_ETIKETI.length()).trim();
-    if (liste.endsWith(".")) {
-      liste = liste.substring(0, liste.length() - 1);
-    }
-
-    return Arrays.stream(liste.split(","))
-        .map(String::trim)
-        .filter(alan -> !alan.isEmpty())
-        .toList();
+  /** "Bu veri seti hakkında" bölümündeki KVKK notu; not yoksa boş metin. */
+  public String kvkkNotuOkuma() {
+    return gorunurMu(kvkkNotu) ? kvkkNotu.textContent().trim() : "";
   }
 
   /** "Veri ve Kaynaklar" listesi: format → indirme linki (sayfadaki sırayla). */
@@ -381,5 +362,68 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
   private int ozetSayisiOkuma(String birim) {
     String metin = ozetBilgiler.filter(new Locator.FilterOptions().setHasText(birim)).innerText();
     return Integer.parseInt(metin.replaceAll("\\D", ""));
+  }
+  // =====================================================================
+  // Paylaş
+  // =====================================================================
+
+  private static final String BAGLANTIYI_KOPYALA = "Bağlantıyı kopyala";
+
+  /** Paylaş menüsündeki bir seçenek: görünen ad ve paylaşılan adres (link ya da kopyalanacak). */
+  public record PaylasimSecenegi(String ad, String adres) {}
+
+  private Locator paylasMenusu() {
+    return page.locator("ul.dropdown-menu[aria-labelledby='bvakpShare']");
+  }
+
+  /** Başlıktaki Paylaş düğmesine tıklar ve menünün açılmasını bekler. */
+  public void paylasMenusunuAcma() {
+    page.locator("#bvakpShare").click();
+    paylasMenusu().locator(".dropdown-item").first().waitFor();
+  }
+
+  /** Paylaş menüsü açıksa true döner. */
+  public boolean paylasMenusuAcikMi() {
+    return gorunurMu(paylasMenusu());
+  }
+
+  /**
+   * Açık Paylaş menüsündeki seçenekleri ekrandaki sırayla okur. Ekran okuyucu notu ("yeni sekmede
+   * açılır") ada katılmaz; kopyalama düğmesinin adresi data-url'dir.
+   */
+  @SuppressWarnings("unchecked")
+  public List<PaylasimSecenegi> paylasimSecenekleriniOkuma() {
+    List<Map<String, String>> ham =
+            (List<Map<String, String>>)
+                    paylasMenusu()
+                            .locator(".dropdown-item")
+                            .evaluateAll(
+                                    "els => els.map(e => ({"
+                                            + " ad: Array.from(e.childNodes)"
+                                            + "   .filter(n => !(n.classList && n.classList.contains('visually-hidden')))"
+                                            + "   .map(n => n.textContent).join('').trim(),"
+                                            + " adres: e.getAttribute('href') || e.getAttribute('data-url') || ''"
+                                            + "}))");
+    List<PaylasimSecenegi> secenekler = new ArrayList<>();
+    for (Map<String, String> s : ham) {
+      secenekler.add(new PaylasimSecenegi(s.get("ad"), s.get("adres")));
+    }
+    return secenekler;
+  }
+
+  /**
+   * Panoyu okuma ve yazma iznini verir; "Bağlantıyı kopyala"ya tıklar ve panodaki metni döndürür.
+   */
+  public String baglantiyiKopyalama() {
+    String origin = page.evaluate("() => location.origin").toString();
+    page.context()
+            .grantPermissions(
+                    List.of("clipboard-read", "clipboard-write"),
+                    new BrowserContext.GrantPermissionsOptions().setOrigin(origin));
+    paylasMenusu()
+            .getByRole(
+                    AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(BAGLANTIYI_KOPYALA))
+            .click();
+    return page.evaluate("() => navigator.clipboard.readText()").toString().trim();
   }
 }
