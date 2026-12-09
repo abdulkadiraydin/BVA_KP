@@ -7,6 +7,7 @@ import com.bvakp.automation.pages.publicPortal.PublicPortalLoginPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -187,7 +188,41 @@ public class PublicPortalLoginTest extends BaseTest {
 
     ReportManager.pass("Çıkıştan önceki oturum çerezleri geçersiz.");
   }
+  /**
+   * Yöneticinin oturumu açıkken Yönetim ekranına eriştiğini; çıkış yaptıktan sonra aynı adresin
+   * oturumsuz açılamadığını (403 ya da giriş ekranı) doğrular.
+   */
+  @Test
+  public void cikistanSonraYonetimKapanir() {
 
+    PublicPortalLoginPage loginPage = new PublicPortalLoginPage(page());
+    String yonetici = PublicPortalRol.ONAY.kullaniciAdi();
+
+    // Kayıtlı oturum kullanılmaz: çıkış sunucudaki oturumu kapatıp diğer testleri etkileyebilir.
+    loginPage.gercekGirisYapma(PublicPortalRol.ONAY);
+    Assert.assertTrue(loginPage.girisYapildiMi(yonetici), "Ön koşul: yönetici girişi yapılamadı.");
+    String yonetimAdresi = loginPage.kokAdresOkuma() + "/ckan-admin/";
+
+    ReportManager.step("Oturum açıkken Yönetim ekranı açılıyor: " + yonetimAdresi);
+    Response once = page().navigate(yonetimAdresi);
+    ReportManager.info("Çıkıştan önce yanıt: " + once.status() + " | " + page().url());
+    Assert.assertEquals(once.status(), 200, "Ön koşul: yönetici Yönetim ekranını açamadı.");
+
+    ReportManager.step("Çıkış yapılıyor.");
+    loginPage.anaSayfaAcma();
+    loginPage.cikisYapma();
+    Assert.assertTrue(loginPage.cikisYapildiMi(), "Ön koşul: çıkış yapılamadı.");
+
+    ReportManager.step("Çıkıştan sonra Yönetim ekranı aynı adresle açılıyor.");
+    Response sonra = page().navigate(yonetimAdresi);
+    ReportManager.info("Çıkıştan sonra yanıt: " + sonra.status() + " | " + page().url());
+
+    Assert.assertTrue(
+            sonra.status() == 403 || page().url().contains("/user/login"),
+            "Çıkıştan sonra Yönetim ekranı açıldı: " + sonra.status() + " | " + page().url());
+
+    ReportManager.pass("Çıkıştan sonra Yönetim ekranına erişilemiyor: " + sonra.status());
+  }
   /**
    * Verilen oturum çerezleriyle ayrı bir tarayıcı açar ve adreste kullanıcının girişli görünüp
    * görünmediğini döner. Tarayıcı her durumda kapatılır.

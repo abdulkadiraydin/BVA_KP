@@ -25,6 +25,8 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Kamuya açık portalda Hesabım testleri: Genel Bakış, veri talebi, talep yönetimi ve yetki, takip,
@@ -50,6 +52,7 @@ public class PublicPortalAccountTest extends BaseTest {
   private static final String KESFET_KARTI = "Veri setlerini keşfedin";
   private static final String KULLANICI_ADI_NOTU = "Kullanıcı adı değiştirilemez.";
   private static final String VARSAYILAN_AMAC = "Talep sahibi bir amaç belirtmedi.";
+  private static final String ESLESME_YOK = "Eşleşen veri seti yok. Farklı bir ad deneyin.";
 
   /**
    * Genel Bakış'taki profil özetinde gösterilmesi beklenen sayılar. "API anahtarı" sayısı yalnız
@@ -486,7 +489,97 @@ public class PublicPortalAccountTest extends BaseTest {
       anonim.context().close();
     }
   }
+  /**
+   * Yöneticinin talebi yalnızca yayında olan veri setleriyle karşılayabildiğini doğrular: Karşılandı
+   * panelindeki her veri seti oturumsuz açılır, özel (yayında olmayan) veri seti aramada çıkmaz.
+   * Talep kapatılmaz; test sonunda reddedilir.
+   */
+  @Test
+  public void yayinlanmamisVeriSetiSecilemez() {
 
+    TestContext ctx = hesabimAcikHazirlik();
+    String baslik = TestDataUtil.dinamikAdOlusturma("otomasyon_talep");
+    talepGonderme(ctx, baslik, true);
+    ctx.hesapPage().sekmeAcma("Taleplerim");
+    String detayAdresi = ctx.hesapPage().talepDetayAdresiOkuma(baslik);
+
+    try {
+      onayKullanicisiylaTalebiAcma(ctx, baslik);
+      ctx.hesapPage().talebiOnaylama();
+      Assert.assertEquals(
+              ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Ön koşul: talep onaylanmadı.");
+
+      ReportManager.step("Karşılandı paneli açılıyor.");
+      ctx.hesapPage().karsilamaPaneliniAcma();
+      List<String> secenekler = ctx.hesapPage().panelSecenekleriniOkuma();
+      ReportManager.info(
+              "Panelde " + secenekler.size() + " veri seti | " + ctx.hesapPage().panelIpucuOkuma());
+      Assert.assertFalse(secenekler.isEmpty(), "Ön koşul: panelde veri seti yok.");
+
+      ReportManager.step("Paneldeki veri setleri oturumsuz açılıyor mu kontrol ediliyor.");
+      List<String> acilmayanlar = oturumsuzAcilmayanlar(secenekler);
+      Assert.assertTrue(
+              acilmayanlar.isEmpty(), "Yayında olmayan veri seti seçilebiliyor: " + acilmayanlar);
+
+      String[] ozel = ozelVeriSetiBulma();
+      if (ozel == null) {
+        ReportManager.warn("Katalogda özel veri seti yok; arama adımı kontrol edilmedi.");
+      } else {
+        ReportManager.step("Özel veri seti panelde aranıyor: " + ozel[1]);
+        ctx.hesapPage().panelVeriSetiArama(ozel[1]);
+        SoftAssert soft = new SoftAssert();
+        soft.assertFalse(
+                ctx.hesapPage().panelSecenekleriniOkuma().contains(ozel[0]),
+                "Özel veri seti panelde seçilebiliyor: " + ozel[0]);
+        soft.assertEquals(ctx.hesapPage().panelIpucuOkuma(), ESLESME_YOK, "Arama sonucu bilgisi");
+        soft.assertFalse(
+                ctx.hesapPage().karsilamaTamamlanabilirMi(),
+                "Seçim yokken 'Karşılandı olarak kapat' tıklanabiliyor.");
+        soft.assertAll();
+      }
+
+      ReportManager.pass("Talep yalnızca yayında olan veri setleriyle karşılanabiliyor.");
+    } finally {
+      talebiKapatma(ctx, detayAdresi, baslik);
+    }
+  }
+
+  /** Verilen veri setlerinden oturum açmamış ziyaretçiye açılmayanları (yanıt koduyla) döner. */
+  private List<String> oturumsuzAcilmayanlar(List<String> adlar) {
+    String kok = new PublicPortalLoginPage(page()).kokAdresOkuma();
+    Page anonim = oturumsuzSayfaAcma();
+    try {
+      return adlar.stream()
+              .map(ad -> ad + " (" + anonim.request().get(kok + "/api/3/action/package_show?id=" + ad).status() + ")")
+              .filter(sonuc -> !sonuc.endsWith("(200)"))
+              .toList();
+    } finally {
+      anonim.context().close();
+    }
+  }
+
+  /** Yöneticinin görebildiği özel bir veri setinin [ad, başlık] bilgisini döner; yoksa null. */
+  private String[] ozelVeriSetiBulma() {
+    String kok = new PublicPortalLoginPage(page()).kokAdresOkuma();
+    APIResponse yanit =
+            page()
+                    .request()
+                    .get(kok + "/api/3/action/package_search?fq=private:true&include_private=true&rows=1");
+    if (!yanit.ok()) {
+      return null;
+    }
+    try {
+      JsonNode sonuclar = new ObjectMapper().readTree(yanit.text()).path("result").path("results");
+      if (sonuclar.isEmpty()) {
+        return null;
+      }
+      JsonNode veriSeti = sonuclar.get(0);
+      return new String[] {veriSeti.path("name").asText(), veriSeti.path("title").asText()};
+    } catch (Exception e) {
+      ReportManager.warn("Özel veri seti aranamadı: " + e.getMessage());
+      return null;
+    }
+  }
   /**
    * Yöneticinin bekleyen talebi gerekçeyle reddettiğini; talebin listede ve sahibinin Taleplerim
    * sekmesinde "Talep reddedildi" göründüğünü doğrular.
@@ -670,7 +763,32 @@ public class PublicPortalAccountTest extends BaseTest {
 
     ReportManager.pass("Yönetici olmayan kullanıcı yönetim alanlarına erişemedi.");
   }
+  /**
+   * Yöneticinin hesap menüsünde Yönetim bağlantısını gördüğünü ve menüdeki "Hesabım" ile kendi
+   * Hesabım sayfasına geçtiğini doğrular.
+   */
+  @Test
+  public void yoneticiHesabimaGecer() {
 
+    PublicPortalLoginPage loginPage = new PublicPortalLoginPage(page());
+    PublicPortalAccountPage hesapPage = new PublicPortalAccountPage(page());
+    String yonetici = PublicPortalRol.ONAY.kullaniciAdi();
+
+    ReportManager.step("Yönetici olarak giriş yapılıyor: " + yonetici);
+    loginPage.rolIleGirisYapma(PublicPortalRol.ONAY);
+    Assert.assertTrue(loginPage.girisYapildiMi(yonetici), "Ön koşul: giriş yapılamadı.");
+    Assert.assertTrue(
+            loginPage.yonetimLinkiVarMi(), "Ön koşul: yöneticinin hesap menüsünde Yönetim yok.");
+
+    ReportManager.step("Hesap menüsünden Hesabım açılıyor.");
+    loginPage.hesapMenusundenHesabimAcma();
+
+    Assert.assertTrue(
+            hesapPage.hesabimAcikMi(yonetici),
+            "Yönetici menüden kendi Hesabım sayfasına geçemedi: " + page().url());
+
+    ReportManager.pass("Yönetici hesap menüsünden Hesabım sayfasına geçti.");
+  }
   /**
    * Yönetici olmayan kullanıcının kendi talebini onaylayamadığını, reddedemediğini ve
    * karşılayamadığını doğrular: düğmeler görünmez, doğrudan gönderilen istek de durumu değiştirmez.

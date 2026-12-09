@@ -361,6 +361,26 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     ilkVeriSeti.click();
     return veriSetiAdi;
   }
+  /** Karşılandı panelinde listelenen veri setlerinin adlarını döner. */
+  @SuppressWarnings("unchecked")
+  public List<String> panelSecenekleriniOkuma() {
+    return (List<String>)
+            page.locator("[data-bvakp-dataset-list] input[type='radio']")
+                    .evaluateAll("els => els.map(e => e.value)");
+  }
+
+  /** Karşılandı panelindeki arama kutusuna yazar ve sonuç gelene kadar bekler. */
+  public void panelVeriSetiArama(String ifade) {
+    page.waitForResponse(
+            r -> r.url().contains("/datarequest/datasets"),
+            () -> page.locator("#field-request-dataset").fill(ifade));
+    page.waitForCondition(() -> !panelIpucuOkuma().equals("Yükleniyor…"));
+  }
+
+  /** Paneldeki liste altı bilgisini okur ("… listeleniyor", "Eşleşen veri seti yok…"). */
+  public String panelIpucuOkuma() {
+    return page.locator("[data-bvakp-dataset-hint]").innerText().trim();
+  }
 
   /** "Karşılandı olarak kapat"a tıklar ve onay penceresini onaylar. */
   public void karsilamayiTamamlama() {
