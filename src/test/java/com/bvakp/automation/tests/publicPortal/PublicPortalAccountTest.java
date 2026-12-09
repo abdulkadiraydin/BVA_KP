@@ -785,9 +785,10 @@ public class PublicPortalAccountTest extends BaseTest {
   }
 
   /**
-   * Yeni talep oluşturulunca Genel Bakış'taki "veri talebi" sayısının bir arttığını ve talebin "Son
-   * taleplerim" listesinin başında bugünün tarihi ve "Değerlendirme bekliyor" durumuyla göründüğünü
-   * doğrular.
+   * Yeni talep oluşturulunca Genel Bakış'taki "veri talebi" sayısının arttığını ve talebin "Son
+   * taleplerim" listesinde bugünün tarihi ve "Değerlendirme bekliyor" durumuyla göründüğünü
+   * doğrular. Paralel testler aynı kullanıcıyla talep açabildiği için sayının tam bir artması ve
+   * talebin listenin başında olması beklenmez.
    */
   @Test
   public void talepSayisiVeSonTalepler() {
@@ -807,13 +808,15 @@ public class PublicPortalAccountTest extends BaseTest {
     String bugun =
         LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("tr")));
     SoftAssert soft = new SoftAssert();
-    soft.assertEquals(sonraki, onceki + 1, "Genel Bakış'taki veri talebi sayısı artmadı.");
+    // Paralel testler aynı kullanıcıyla talep açabildiği için sayı birden fazla artabilir.
+    soft.assertTrue(
+        sonraki > onceki,
+        "Genel Bakış'taki veri talebi sayısı artmadı: " + onceki + " → " + sonraki);
     soft.assertFalse(sonTalepler.isEmpty(), "Son taleplerim listesi boş.");
     soft.assertTrue(sonTalepler.size() <= 3, "Son taleplerim 3'ten fazla: " + sonTalepler);
-    soft.assertEquals(
-        sonTalepler.isEmpty() ? null : sonTalepler.get(0),
-        new SonTalep(baslik, bugun, TALEP_ONAY_BEKLIYOR),
-        "Yeni talep Son taleplerim'in başında değil ya da bilgileri farklı.");
+    soft.assertTrue(
+        sonTalepler.contains(new SonTalep(baslik, bugun, TALEP_ONAY_BEKLIYOR)),
+        "Yeni talep Son taleplerim'de yok ya da bilgileri farklı: " + sonTalepler);
     soft.assertEquals(
         ctx.hesapPage().tumTaleplerAdresiOkuma(),
         "/user/" + ctx.kullanici() + "/datarequests",

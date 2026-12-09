@@ -5,6 +5,7 @@ import com.bvakp.automation.reporting.ReportManager;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitForSelectorState;
@@ -344,18 +345,19 @@ public class OpenDataUpdateCalendarPage extends BasePage {
 
   /**
    * Takvimde kaydı olan günlerin etiketleri (ör. "2 Aralık 2026: 0 planlı, 2 başarılı, ...").
-   * Takvim ilk ve son haftayı komşu ayların günleriyle doldurduğu için o günler de gelir. Geçiş
-   * animasyonunda kalan eski takvim okunmaz.
+   * Takvim ilk ve son haftayı komşu ayların günleriyle doldurduğu için o günler de gelir. Ay
+   * değişince günler sunucudan gelen kayıtlarla yeniden çizildiği için yükleme bitene kadar
+   * beklenir ve etiketler tek seferde okunur; geçiş animasyonunda kalan eski takvim okunmaz.
    */
+  @SuppressWarnings("unchecked")
   public List<String> takvimGunEtiketleriniOkuma() {
-    return page
-        .locator(".MuiDayCalendar-root")
-        .last()
-        .locator("button.MuiPickersDay-root[aria-label]")
-        .all()
-        .stream()
-        .map(gun -> gun.getAttribute("aria-label"))
-        .toList();
+    Locator takvim = page.locator(".MuiDayCalendar-root").last();
+    takvim.locator("button.MuiPickersDay-root").first().waitFor();
+    page.waitForCondition(() -> page.locator(".MuiDayCalendarSkeleton-root").count() == 0);
+    return (List<String>)
+        takvim
+            .locator("button.MuiPickersDay-root[aria-label]")
+            .evaluateAll("gunler => gunler.map(g => g.getAttribute('aria-label'))");
   }
 
   // =====================================================================
@@ -385,18 +387,32 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     page.locator("li[role='option'][data-value='" + sonuc + "']").click();
   }
 
-  /** "Veri seti" autocomplete'inden veri setini seçip geçmiş tablosunu filtreler. */
+  /**
+   * "Veri seti" autocomplete'inden veri setini seçip geçmiş tablosunu filtreler. Tablo sunucudan
+   * yeniden yüklendiği için yalnız o veri setinin satırları kalana kadar beklenir; filtre hiç
+   * uygulanmazsa bekleme süre dolunca biter ve kontrolü test yapar.
+   */
   public void gecmisVeriSetiFiltreleme(String veriSetiAdi) {
     Locator giris =
-        gecmisBolumu()
-            .getByRole(
-                AriaRole.COMBOBOX,
-                new Locator.GetByRoleOptions().setName("Veri seti").setExact(true));
+            gecmisBolumu()
+                    .getByRole(
+                            AriaRole.COMBOBOX,
+                            new Locator.GetByRoleOptions().setName("Veri seti").setExact(true));
     giris.click();
     giris.fill(veriSetiAdi);
     page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(veriSetiAdi))
-        .first()
-        .click();
+            .first()
+            .click();
+    try {
+      page.waitForCondition(
+              () -> {
+                List<String> satirlar = gecmisVeriSetleriniOkuma();
+                return !satirlar.isEmpty() && satirlar.stream().allMatch(veriSetiAdi::equals);
+              },
+              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+    } catch (TimeoutError e) {
+      // Filtre uygulanmadıysa testteki kontrol bunu raporlar.
+    }
   }
 
   /** Veri seti İşlem Geçmişinde görünüyorsa true döner. */

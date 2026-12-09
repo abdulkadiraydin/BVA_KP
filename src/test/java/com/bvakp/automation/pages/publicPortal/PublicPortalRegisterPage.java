@@ -61,21 +61,21 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
   public PublicPortalRegisterPage(Page page) {
     super(page);
     this.baslik =
-            page.getByRole(
-                    AriaRole.HEADING, new Page.GetByRoleOptions().setName("Kayıt Ol").setExact(true));
+        page.getByRole(
+            AriaRole.HEADING, new Page.GetByRoleOptions().setName("Kayıt Ol").setExact(true));
     this.form = page.locator("#user-register-form");
     this.sifreIpucu = page.locator("#field-password1-hint");
     this.robotDogrulamasi = form.getByText("Ben robot değilim");
     this.hesapOlusturButonu =
-            form.getByRole(
-                    AriaRole.BUTTON,
-                    new Locator.GetByRoleOptions().setName("Hesap Oluştur").setExact(true));
+        form.getByRole(
+            AriaRole.BUTTON,
+            new Locator.GetByRoleOptions().setName("Hesap Oluştur").setExact(true));
     this.ustHataMesaji = page.locator(".bvakp-auth-alert.is-error");
     // Sunucu hatası şifre ya da şifre tekrar alanının altına yazılır.
     this.sifreHatalari =
-            form.locator(
-                    ".bvakp-field:has(#field-password1) .bvakp-field-error, "
-                            + ".bvakp-field:has(#field-password2) .bvakp-field-error");
+        form.locator(
+            ".bvakp-field:has(#field-password1) .bvakp-field-error, "
+                + ".bvakp-field:has(#field-password2) .bvakp-field-error");
   }
 
   // =====================================================================
@@ -173,9 +173,9 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
       return "";
     }
     return sifreHatalari.allTextContents().stream()
-            .map(String::trim)
-            .filter(metin -> !metin.isEmpty())
-            .collect(Collectors.joining(" | "));
+        .map(String::trim)
+        .filter(metin -> !metin.isEmpty())
+        .collect(Collectors.joining(" | "));
   }
 
   /**
@@ -197,8 +197,8 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
   public boolean dogrulamaEkraniAcikMi() {
     try {
       page.waitForURL(
-              adres -> adres.contains(DOGRULAMA_ADRESI),
-              new Page.WaitForURLOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
+          adres -> adres.contains(DOGRULAMA_ADRESI),
+          new Page.WaitForURLOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
     } catch (TimeoutError e) {
       return false;
     }
@@ -212,7 +212,7 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
 
   private Locator dogrulamaBasligi() {
     return page.getByRole(
-            AriaRole.HEADING, new Page.GetByRoleOptions().setName(DOGRULAMA_BASLIGI).setExact(true));
+        AriaRole.HEADING, new Page.GetByRoleOptions().setName(DOGRULAMA_BASLIGI).setExact(true));
   }
 
   /** Sayfanın üstündeki genel hata mesajı; yoksa boş metin. */
