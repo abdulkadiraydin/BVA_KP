@@ -19,6 +19,11 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
   /** Gönderimden sonra sunucunun hata ile dönmesi için üst sınır. */
   private static final double SUNUCU_SONUCU_TIMEOUT_MS = 15_000;
 
+  /** Kayıt kabul edilince açılan e-posta doğrulama ekranının adresi ve başlığı. */
+  private static final String DOGRULAMA_ADRESI = "/user/register/sent";
+
+  private static final String DOGRULAMA_BASLIGI = "E-postanızı Kontrol Edin";
+
   /** Kayıt formundaki alanlar ve sayfadaki id'leri. */
   public enum KayitAlani {
     AD_SOYAD("field-fullname"),
@@ -56,21 +61,21 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
   public PublicPortalRegisterPage(Page page) {
     super(page);
     this.baslik =
-        page.getByRole(
-            AriaRole.HEADING, new Page.GetByRoleOptions().setName("Kayıt Ol").setExact(true));
+            page.getByRole(
+                    AriaRole.HEADING, new Page.GetByRoleOptions().setName("Kayıt Ol").setExact(true));
     this.form = page.locator("#user-register-form");
     this.sifreIpucu = page.locator("#field-password1-hint");
     this.robotDogrulamasi = form.getByText("Ben robot değilim");
     this.hesapOlusturButonu =
-        form.getByRole(
-            AriaRole.BUTTON,
-            new Locator.GetByRoleOptions().setName("Hesap Oluştur").setExact(true));
+            form.getByRole(
+                    AriaRole.BUTTON,
+                    new Locator.GetByRoleOptions().setName("Hesap Oluştur").setExact(true));
     this.ustHataMesaji = page.locator(".bvakp-auth-alert.is-error");
     // Sunucu hatası şifre ya da şifre tekrar alanının altına yazılır.
     this.sifreHatalari =
-        form.locator(
-            ".bvakp-field:has(#field-password1) .bvakp-field-error, "
-                + ".bvakp-field:has(#field-password2) .bvakp-field-error");
+            form.locator(
+                    ".bvakp-field:has(#field-password1) .bvakp-field-error, "
+                            + ".bvakp-field:has(#field-password2) .bvakp-field-error");
   }
 
   // =====================================================================
@@ -168,9 +173,9 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
       return "";
     }
     return sifreHatalari.allTextContents().stream()
-        .map(String::trim)
-        .filter(metin -> !metin.isEmpty())
-        .collect(Collectors.joining(" | "));
+            .map(String::trim)
+            .filter(metin -> !metin.isEmpty())
+            .collect(Collectors.joining(" | "));
   }
 
   /**
@@ -185,16 +190,29 @@ public class PublicPortalRegisterPage extends PublicPortalBasePage {
     return hata.count() > 0 ? hata.first().textContent().trim() : "";
   }
 
-  /** Gönderimden sonra kayıt adresinden başka bir sayfaya geçilirse true; süre dolarsa false. */
-  public boolean kayitEkranindanCikildiMi() {
+  /**
+   * Kayıt kabul edilince açılan "E-postanızı Kontrol Edin" ekranı (/user/register/sent) geldiyse
+   * true; form hatayla geri dönerse ya da süre dolarsa false.
+   */
+  public boolean dogrulamaEkraniAcikMi() {
     try {
       page.waitForURL(
-          adres -> !adres.contains("/user/register"),
-          new Page.WaitForURLOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
-      return true;
+              adres -> adres.contains(DOGRULAMA_ADRESI),
+              new Page.WaitForURLOptions().setTimeout(SUNUCU_SONUCU_TIMEOUT_MS));
     } catch (TimeoutError e) {
       return false;
     }
+    return gorunurMu(dogrulamaBasligi());
+  }
+
+  /** Doğrulama ekranındaki bilgilendirme metni (e-postanın gönderildiği adres dahil). */
+  public String dogrulamaMetniOkuma() {
+    return page.getByRole(AriaRole.MAIN).innerText().replaceAll("\\s+", " ").trim();
+  }
+
+  private Locator dogrulamaBasligi() {
+    return page.getByRole(
+            AriaRole.HEADING, new Page.GetByRoleOptions().setName(DOGRULAMA_BASLIGI).setExact(true));
   }
 
   /** Sayfanın üstündeki genel hata mesajı; yoksa boş metin. */

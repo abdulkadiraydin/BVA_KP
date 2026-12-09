@@ -568,7 +568,10 @@ public class OpenDataUpdateCalendarTest extends AvpBaseTest {
 
     String metin = ctx.calendarPage().planSonGuncellemeZamaniAlma(hazirVeriSeti);
     LocalDateTime sonGuncelleme = planTarihiCozme(metin);
-    long farkDakika = Math.abs(Duration.between(sonGuncelleme, guncellemeAni).toMinutes());
+    long farkDakika =
+            Math.abs(
+                    Duration.between(sonGuncelleme.atZone(ISTANBUL), guncellemeAni.atZone(ISTANBUL))
+                            .toMinutes());
     ReportManager.info(
         "Son güncelleme: "
             + metin

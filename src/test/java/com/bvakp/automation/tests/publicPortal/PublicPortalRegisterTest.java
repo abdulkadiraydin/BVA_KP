@@ -2,6 +2,7 @@ package com.bvakp.automation.tests.publicPortal;
 
 import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.auth.PublicPortalRol;
+import com.bvakp.automation.mail.MailpitClient;
 import com.bvakp.automation.pages.publicPortal.PublicPortalLoginPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalRegisterPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalRegisterPage.KayitAlani;
@@ -24,26 +25,26 @@ import org.testng.annotations.Test;
 public class PublicPortalRegisterTest extends BaseTest {
 
   private static final String SIFRE_IPUCU =
-      "En az 12 karakter; büyük harf, küçük harf, rakam ve özel karakter içermeli.";
+          "En az 12 karakter; büyük harf, küçük harf, rakam ve özel karakter içermeli.";
 
   private static final String SIFRE_KURAL_HATASI =
-      "Şifre en az bir büyük harf, bir küçük harf, bir rakam ve bir özel karakter içermelidir.";
+          "Şifre en az bir büyük harf, bir küçük harf, bir rakam ve bir özel karakter içermelidir.";
   private static final String FORM_HATA_MESAJI =
-      "Hesabınızı oluşturmak için işaretli alanları düzeltin.";
+          "Hesabınızı oluşturmak için işaretli alanları düzeltin.";
   private static final String KULLANICI_ADI_ALINMIS = "Bu kullanıcı adı kullanılamıyor.";
 
   /** Onay kutusu için "işaretli" anlamında kullanılan değer; boş metin "işaretsiz" demektir. */
   private static final String ISARETLI = "işaretli";
 
   private static final Map<KayitAlani, String> ETIKETLER =
-      Map.of(
-          KayitAlani.AD_SOYAD, "Ad Soyad (isteğe bağlı)",
-          KayitAlani.EPOSTA, "E-posta",
-          KayitAlani.KULLANICI_ADI, "Kullanıcı adı",
-          KayitAlani.SIFRE, "Şifre",
-          KayitAlani.SIFRE_TEKRAR, "Şifre (tekrar)",
-          KayitAlani.KVKK_ONAYI, "KVKK Aydınlatma Metni'ni okudum.",
-          KayitAlani.KOSUL_ONAYI, "Kullanım Koşulları'nı okudum ve kabul ediyorum.");
+          Map.of(
+                  KayitAlani.AD_SOYAD, "Ad Soyad (isteğe bağlı)",
+                  KayitAlani.EPOSTA, "E-posta",
+                  KayitAlani.KULLANICI_ADI, "Kullanıcı adı",
+                  KayitAlani.SIFRE, "Şifre",
+                  KayitAlani.SIFRE_TEKRAR, "Şifre (tekrar)",
+                  KayitAlani.KVKK_ONAYI, "KVKK Aydınlatma Metni'ni okudum.",
+                  KayitAlani.KOSUL_ONAYI, "Kullanım Koşulları'nı okudum ve kabul ediyorum.");
 
   /** Kurallara uyan şifre; her koşuda üretilir, hiçbir hesapta kullanılmaz. */
   private final String gecerliSifre = "Ot" + UUID.randomUUID().toString().substring(0, 8) + "9!x";
@@ -77,11 +78,11 @@ public class PublicPortalRegisterTest extends BaseTest {
     ReportManager.step("Form alanları ve zorunlulukları kontrol ediliyor.");
     for (KayitAlani alan : KayitAlani.values()) {
       Assert.assertEquals(
-          registerPage.alanEtiketiOkuma(alan), ETIKETLER.get(alan), "Alan etiketi farklı: " + alan);
+              registerPage.alanEtiketiOkuma(alan), ETIKETLER.get(alan), "Alan etiketi farklı: " + alan);
       Assert.assertEquals(
-          registerPage.alanZorunluMu(alan),
-          alan != KayitAlani.AD_SOYAD,
-          "Alanın zorunluluğu farklı: " + alan);
+              registerPage.alanZorunluMu(alan),
+              alan != KayitAlani.AD_SOYAD,
+              "Alanın zorunluluğu farklı: " + alan);
     }
 
     Assert.assertEquals(registerPage.sifreIpucuOkuma(), SIFRE_IPUCU, "Şifre kuralı metni farklı.");
@@ -94,12 +95,12 @@ public class PublicPortalRegisterTest extends BaseTest {
   @DataProvider(name = "zorunluAlanlar")
   public Object[][] zorunluAlanlar() {
     return new Object[][] {
-      {KayitAlani.EPOSTA},
-      {KayitAlani.KULLANICI_ADI},
-      {KayitAlani.SIFRE},
-      {KayitAlani.SIFRE_TEKRAR},
-      {KayitAlani.KVKK_ONAYI},
-      {KayitAlani.KOSUL_ONAYI}
+            {KayitAlani.EPOSTA},
+            {KayitAlani.KULLANICI_ADI},
+            {KayitAlani.SIFRE},
+            {KayitAlani.SIFRE_TEKRAR},
+            {KayitAlani.KVKK_ONAYI},
+            {KayitAlani.KOSUL_ONAYI}
     };
   }
 
@@ -118,10 +119,10 @@ public class PublicPortalRegisterTest extends BaseTest {
   @DataProvider(name = "hataliBicimler")
   public Object[][] hataliBicimler() {
     return new Object[][] {
-      {"@ işareti olmayan e-posta", KayitAlani.EPOSTA, "otomasyon_kayit"},
-      {"büyük harfli kullanıcı adı", KayitAlani.KULLANICI_ADI, "Otomasyon_kayit"},
-      {"boşluklu kullanıcı adı", KayitAlani.KULLANICI_ADI, "otomasyon kayit"},
-      {"tek karakterli kullanıcı adı", KayitAlani.KULLANICI_ADI, "o"}
+            {"@ işareti olmayan e-posta", KayitAlani.EPOSTA, "otomasyon_kayit"},
+            {"büyük harfli kullanıcı adı", KayitAlani.KULLANICI_ADI, "Otomasyon_kayit"},
+            {"boşluklu kullanıcı adı", KayitAlani.KULLANICI_ADI, "otomasyon kayit"},
+            {"tek karakterli kullanıcı adı", KayitAlani.KULLANICI_ADI, "o"}
     };
   }
 
@@ -140,11 +141,11 @@ public class PublicPortalRegisterTest extends BaseTest {
   @DataProvider(name = "zayifSifreler")
   public Object[][] zayifSifreler() {
     return new Object[][] {
-      {"11 karakter", "Abcdef1!xyz"},
-      {"büyük harf yok", "abcdefgh1!xyz"},
-      {"küçük harf yok", "ABCDEFGH1!XYZ"},
-      {"rakam yok", "Abcdefgh!xyzw"},
-      {"özel karakter yok", "Abcdefgh1xyzw"}
+            {"11 karakter", "Abcdef1!xyz"},
+            {"büyük harf yok", "abcdefgh1!xyz"},
+            {"küçük harf yok", "ABCDEFGH1!XYZ"},
+            {"rakam yok", "Abcdefgh!xyzw"},
+            {"özel karakter yok", "Abcdefgh1xyzw"}
     };
   }
 
@@ -157,7 +158,7 @@ public class PublicPortalRegisterTest extends BaseTest {
   public void zayifSifreKabulEdilmez(String aciklama, String sifre) {
 
     PublicPortalRegisterPage registerPage =
-        formuDoldurma(Map.of(KayitAlani.SIFRE, sifre, KayitAlani.SIFRE_TEKRAR, sifre));
+            formuDoldurma(Map.of(KayitAlani.SIFRE, sifre, KayitAlani.SIFRE_TEKRAR, sifre));
     String hata;
 
     if (!registerPage.alanGecerliMi(KayitAlani.SIFRE)) {
@@ -171,7 +172,7 @@ public class PublicPortalRegisterTest extends BaseTest {
 
       Assert.assertEquals(hata, SIFRE_KURAL_HATASI, "Şifre kuralı hatası farklı: " + aciklama);
       Assert.assertEquals(
-          registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
+              registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
       Assert.assertTrue(registerPage.kayitEkraniAcikMi(), "Kayıt ekranından çıkıldı.");
     }
 
@@ -187,18 +188,18 @@ public class PublicPortalRegisterTest extends BaseTest {
 
     String zayifSifre = "abcdefgh1!xyz";
     PublicPortalRegisterPage registerPage =
-        formuDoldurma(Map.of(KayitAlani.SIFRE, zayifSifre, KayitAlani.SIFRE_TEKRAR, zayifSifre));
+            formuDoldurma(Map.of(KayitAlani.SIFRE, zayifSifre, KayitAlani.SIFRE_TEKRAR, zayifSifre));
 
     ReportManager.step(
-        "Alınmış kullanıcı adıyla form gönderiliyor: " + PublicPortalRol.TALEP.kullaniciAdi());
+            "Alınmış kullanıcı adıyla form gönderiliyor: " + PublicPortalRol.TALEP.kullaniciAdi());
     registerPage.robotDogrulamasiniYapma();
     registerPage.hesapOlusturTiklama();
     String hata = registerPage.sunucuAlanHatasiOkuma(KayitAlani.KULLANICI_ADI);
 
     Assert.assertEquals(
-        hata, KULLANICI_ADI_ALINMIS, "Alınmış kullanıcı adı için hata farklı ya da yok.");
+            hata, KULLANICI_ADI_ALINMIS, "Alınmış kullanıcı adı için hata farklı ya da yok.");
     Assert.assertEquals(
-        registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
+            registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
     Assert.assertTrue(registerPage.kayitEkraniAcikMi(), "Kayıt ekranından çıkıldı.");
 
     ReportManager.pass("Alınmış kullanıcı adı kabul edilmedi. Hata: " + hata);
@@ -218,10 +219,10 @@ public class PublicPortalRegisterTest extends BaseTest {
 
     String kullaniciAdi = TestDataUtil.dinamikAdOlusturma("otomasyon_kayit");
     PublicPortalRegisterPage registerPage =
-        formuDoldurma(
-            Map.of(
-                KayitAlani.EPOSTA, eposta,
-                KayitAlani.KULLANICI_ADI, kullaniciAdi));
+            formuDoldurma(
+                    Map.of(
+                            KayitAlani.EPOSTA, eposta,
+                            KayitAlani.KULLANICI_ADI, kullaniciAdi));
 
     ReportManager.step("Alınmış e-postayla form gönderiliyor: " + eposta);
     registerPage.robotDogrulamasiniYapma();
@@ -230,16 +231,17 @@ public class PublicPortalRegisterTest extends BaseTest {
 
     Assert.assertFalse(hata.isEmpty(), "Alınmış e-posta için hata gösterilmedi.");
     Assert.assertEquals(
-        registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
+            registerPage.ustHataMesajiOkuma(), FORM_HATA_MESAJI, "Formun üstündeki uyarı farklı.");
     Assert.assertTrue(registerPage.kayitEkraniAcikMi(), "Kayıt ekranından çıkıldı.");
 
     ReportManager.pass("Alınmış e-posta kabul edilmedi. Hata: " + hata);
   }
 
   /**
-   * Kurallara uyan 12 karakterli şifre ve geçerli bilgilerle kaydın kabul edildiğini doğrular: form
-   * hatasız gönderilir, kullanıcı otomatik giriş yapmaz ve e-posta onayı yapılmadığı için yeni
-   * hesapla giriş yapılamaz. Hesap "otomasyon_kayit_" ile başlar, etkinleştirilmez; şifre her
+   * Geçerli bilgilerle kayıt olunup hesabın e-postayla etkinleştirildiğini doğrular: kayıttan sonra
+   * "E-postanızı Kontrol Edin" ekranı açılır, kullanıcı otomatik giriş yapmaz ve hesap doğrulanana
+   * kadar giriş yapılamaz. Mailpit'e gelen e-postadaki bağlantı açılınca giriş ekranına
+   * yönlendirilir ve yeni hesapla giriş yapılır. Hesap "otomasyon_kayit_" ile başlar; şifre her
    * koşuda üretilir ve loga yazılmaz.
    */
   @Test
@@ -251,12 +253,12 @@ public class PublicPortalRegisterTest extends BaseTest {
     String sifre = "Ot" + UUID.randomUUID().toString().substring(0, 7) + "9!x";
 
     PublicPortalRegisterPage registerPage =
-        formuDoldurma(
-            Map.of(
-                KayitAlani.KULLANICI_ADI, kullaniciAdi,
-                KayitAlani.EPOSTA, eposta,
-                KayitAlani.SIFRE, sifre,
-                KayitAlani.SIFRE_TEKRAR, sifre));
+            formuDoldurma(
+                    Map.of(
+                            KayitAlani.KULLANICI_ADI, kullaniciAdi,
+                            KayitAlani.EPOSTA, eposta,
+                            KayitAlani.SIFRE, sifre,
+                            KayitAlani.SIFRE_TEKRAR, sifre));
 
     ReportManager.step("Geçerli bilgilerle kayıt gönderiliyor: " + kullaniciAdi);
     registerPage.robotDogrulamasiniYapma();
@@ -264,12 +266,15 @@ public class PublicPortalRegisterTest extends BaseTest {
 
     PublicPortalLoginPage loginPage = new PublicPortalLoginPage(page());
     Assert.assertTrue(
-        registerPage.kayitEkranindanCikildiMi(),
-        "Kayıt kabul edilmedi, form geri döndü: " + registerPage.ustHataMesajiOkuma());
-    ReportManager.info("Kayıttan sonraki sayfa: " + loginPage.adresAlma());
+            registerPage.dogrulamaEkraniAcikMi(),
+            "Doğrulama ekranı açılmadı, form geri döndü: " + registerPage.ustHataMesajiOkuma());
+    String dogrulamaMetni = registerPage.dogrulamaMetniOkuma();
+    ReportManager.info("Doğrulama ekranı: " + dogrulamaMetni);
+    Assert.assertTrue(
+            dogrulamaMetni.contains(eposta), "Doğrulama ekranında e-posta adresi yok: " + eposta);
     Assert.assertFalse(
-        loginPage.girisYapildiMi(kullaniciAdi),
-        "Kayıttan sonra e-posta onayı olmadan giriş yapıldı.");
+            loginPage.girisYapildiMi(kullaniciAdi),
+            "Kayıttan sonra e-posta onayı olmadan giriş yapıldı.");
 
     ReportManager.step("Etkinleştirilmemiş hesapla giriş deneniyor.");
     loginPage.anaSayfaAcma();
@@ -277,9 +282,22 @@ public class PublicPortalRegisterTest extends BaseTest {
     loginPage.girisYapma(kullaniciAdi, sifre);
     ReportManager.info("Giriş sonucu: " + loginPage.girisHataMesajiAlma());
     Assert.assertFalse(
-        loginPage.girisYapildiMi(kullaniciAdi), "Etkinleştirilmemiş hesapla giriş yapılabildi.");
+            loginPage.girisYapildiMi(kullaniciAdi), "Etkinleştirilmemiş hesapla giriş yapılabildi.");
 
-    ReportManager.pass("Geçerli bilgilerle kayıt alındı; hesap etkinleştirilmeden açılmıyor.");
+    String baglanti = new MailpitClient(page().request()).dogrulamaBaglantisiBekleme(eposta);
+    ReportManager.step("E-postadaki doğrulama bağlantısı açılıyor.");
+    page().navigate(baglanti);
+    Assert.assertTrue(
+            loginPage.girisEkraniAcikMi() && loginPage.adresAlma().contains("/user/login"),
+            "Doğrulamadan sonra giriş ekranına yönlendirilmedi: " + loginPage.adresAlma());
+
+    ReportManager.step("Etkinleştirilen hesapla giriş yapılıyor: " + kullaniciAdi);
+    loginPage.girisYapma(kullaniciAdi, sifre);
+    Assert.assertTrue(
+            loginPage.girisYapildiMi(kullaniciAdi),
+            "Etkinleştirilen hesapla giriş yapılamadı: " + loginPage.girisHataMesajiAlma());
+
+    ReportManager.pass("Kayıt alındı, hesap e-postayla etkinleştirildi ve giriş yapıldı.");
   }
 
   // =====================================================================
