@@ -49,6 +49,7 @@ public class PublicPortalAccountTest extends BaseTest {
   private static final String TAKIP_SAYISI = "takip edilen veri seti";
   private static final String KESFET_KARTI = "Veri setlerini keşfedin";
   private static final String KULLANICI_ADI_NOTU = "Kullanıcı adı değiştirilemez.";
+  private static final String VARSAYILAN_AMAC = "Talep sahibi bir amaç belirtmedi.";
 
   /**
    * Genel Bakış'taki profil özetinde gösterilmesi beklenen sayılar. "API anahtarı" sayısı yalnız
@@ -133,6 +134,35 @@ public class PublicPortalAccountTest extends BaseTest {
     soft.assertAll();
 
     ReportManager.pass("Talep oluşturuldu, Taleplerim'de ve detayda doğru görünüyor: " + baslik);
+  }
+
+  /**
+   * "Ne için kullanacaksınız?" alanı boş bırakılarak talep oluşturulabildiğini ve talep detayında
+   * amaç yerine "Talep sahibi bir amaç belirtmedi." bilgisinin gösterildiğini doğrular.
+   */
+  @Test
+  public void aciklamasizTalepOlusturulur() {
+
+    TestContext ctx = hesabimAcikHazirlik();
+    String baslik = TestDataUtil.dinamikAdOlusturma("otomasyon_talep");
+
+    talepGonderme(ctx, baslik, null, true);
+    ctx.hesapPage().sekmeAcma("Taleplerim");
+    Assert.assertTrue(
+            ctx.hesapPage().talepListedeMi(baslik), "Açıklamasız talep Taleplerim'de yok: " + baslik);
+
+    ReportManager.step("Talep detayı açılıyor: " + baslik);
+    ctx.hesapPage().talepDetayiAcma(baslik);
+    String amac = ctx.hesapPage().talepAmaciOkuma();
+    ReportManager.info("Detaydaki amaç: " + amac);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ONAY_BEKLIYOR, "Detaydaki durum");
+    soft.assertEquals(amac, VARSAYILAN_AMAC, "Açıklamasız talepteki amaç bilgisi");
+    soft.assertAll();
+
+    ReportManager.pass("Açıklamasız talep oluşturuldu; detayda varsayılan amaç gösteriliyor.");
   }
   /**
    * Ana sayfadaki "Veri Talebi Oluştur" butonunun talep formunu açtığını, formun Veri Talepleri
@@ -305,16 +335,21 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.pass("Talep başlığındaki HTML işlenmedi: " + html);
   }
 
-  /** Talep formunu açar, doldurur ve gönderir; talebin alındığını doğrular. */
   private void talepGonderme(TestContext ctx, String baslik, boolean herkeseAcik) {
-    ReportManager.step("Veri talebi oluşturuluyor: " + baslik);
+    talepGonderme(ctx, baslik, TALEP_AMACI, herkeseAcik);
+  }
+
+  /** Talep formunu açar, bilgileri girer ve gönderir; amaç null ise alan boş bırakılır. */
+  private void talepGonderme(TestContext ctx, String baslik, String amac, boolean herkeseAcik) {
+    ReportManager.step(
+            "Veri talebi oluşturuluyor: " + baslik + (amac == null ? " (amaç boş)" : ""));
     ctx.hesapPage().talepFormunuAcma();
     Assert.assertTrue(ctx.hesapPage().talepFormuAcikMi(), "Ön koşul: talep formu açılmadı.");
-    ctx.hesapPage().talepBilgileriniGirme(baslik, TALEP_AMACI, herkeseAcik);
+    ctx.hesapPage().talepBilgileriniGirme(baslik, amac, herkeseAcik);
     ctx.hesapPage().talebiGonderme();
     Assert.assertTrue(
-        ctx.hesapPage().talepAlindiMesajiGorunurMu(),
-        "Ön koşul: talep gönderilemedi (\"Talebiniz alındı\" görünmedi): " + baslik);
+            ctx.hesapPage().talepAlindiMesajiGorunurMu(),
+            "Ön koşul: talep gönderilemedi (\"Talebiniz alındı\" görünmedi): " + baslik);
   }
 
   // =====================================================================
