@@ -15,7 +15,10 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
-import java.time.LocalDate;
+import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage.TalepZamani;
+
+
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
@@ -53,6 +56,7 @@ public class PublicPortalAccountTest extends BaseTest {
   private static final String KULLANICI_ADI_NOTU = "Kullanıcı adı değiştirilemez.";
   private static final String VARSAYILAN_AMAC = "Talep sahibi bir amaç belirtmedi.";
   private static final String ESLESME_YOK = "Eşleşen veri seti yok. Farklı bir ad deneyin.";
+  private static final ZoneId TR_SAATI = ZoneId.of("Europe/Istanbul");
 
   /**
    * Genel Bakış'taki profil özetinde gösterilmesi beklenen sayılar. "API anahtarı" sayısı yalnız
@@ -581,6 +585,74 @@ public class PublicPortalAccountTest extends BaseTest {
     }
   }
   /**
+   * Taleplerim'de talep tarihinin ve son güncelleme tarihinin doğru gösterildiğini doğrular: yeni
+   * talepte ikisi aynıdır ve bugünü gösterir; talep reddedilince talep tarihi değişmez, son
+   * güncelleme tarihi ilerler. Ekranda görünen gün Türkiye saatine göre olmalıdır.
+   */
+  @Test
+  public void talepTarihleriGosterilir() {
+
+    TestContext ctx = hesabimAcikHazirlik();
+    String baslik = TestDataUtil.dinamikAdOlusturma("otomasyon_talep");
+    Instant baslangic = Instant.now();
+    talepGonderme(ctx, baslik, true);
+    ctx.hesapPage().sekmeAcma("Taleplerim");
+    String detayAdresi = ctx.hesapPage().talepDetayAdresiOkuma(baslik);
+
+    List<TalepZamani> ilk = ctx.hesapPage().talepTarihleriOkuma(baslik);
+    ReportManager.info("Yeni talebin tarihleri: " + ilk);
+    Assert.assertEquals(ilk.size(), 2, "Talep satırında iki tarih (talep, son güncelleme) yok.");
+    TalepZamani talepTarihi = ilk.get(0);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertTrue(
+            Duration.between(baslangic, talepTarihi.zaman()).abs().toMinutes() < 5,
+            "Talep tarihi oluşturma anına yakın değil: " + talepTarihi.zaman());
+    soft.assertEquals(
+            ilk.get(1).zaman(), talepTarihi.zaman(), "Yeni talepte son güncelleme talep tarihi değil.");
+    soft.assertNull(tarihHatasi("Talep tarihi", talepTarihi), tarihHatasi("Talep tarihi", talepTarihi));
+
+    ReportManager.step("Talep yöneticiyle reddediliyor (güncelleme).");
+    onayKullanicisiylaTalebiAcma(ctx, baslik);
+    ctx.hesapPage().talebiReddetme(RET_GEREKCESI);
+
+    ReportManager.step("Talep sahibinin Taleplerim'inde tarihler yeniden okunuyor.");
+    ctx.loginPage().rolIleGirisYapma(PublicPortalRol.TALEP);
+    ctx.hesapPage().hesabimAcma(ctx.kullanici());
+    ctx.hesapPage().sekmeAcma("Taleplerim");
+    List<PublicPortalAccountPage.TalepZamani> son = ctx.hesapPage().talepTarihleriOkuma(baslik);
+    ReportManager.info("Retten sonra tarihler: " + son + " | " + detayAdresi);
+
+    soft.assertEquals(son.get(0).zaman(), talepTarihi.zaman(), "Retten sonra talep tarihi değişti.");
+    soft.assertTrue(
+            son.get(1).zaman().isAfter(talepTarihi.zaman()),
+            "Retten sonra son güncelleme tarihi ilerlemedi: " + son.get(1).zaman());
+    soft.assertNull(
+            tarihHatasi("Son güncelleme tarihi", son.get(1)),
+            tarihHatasi("Son güncelleme tarihi", son.get(1)));
+    soft.assertAll();
+
+    ReportManager.pass("Talep tarihi ve son güncelleme tarihi doğru gösteriliyor: " + baslik);
+  }
+
+  /** Zamanı verilen saat dilimine göre "9 Aralık 2026" biçiminde döner. */
+  private static String tarihMetni(Instant zaman, ZoneId bolge) {
+    return zaman
+            .atZone(bolge)
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("tr")));
+  }
+
+  /** Görünen tarih Türkiye saatine göre doğruysa null, değilse açıklayıcı hata mesajı döner. */
+  private static String tarihHatasi(String alan, TalepZamani tarih) {
+    String beklenen = tarihMetni(tarih.zaman(), TR_SAATI);
+    if (beklenen.equals(tarih.gorunen())) {
+      return null;
+    }
+    boolean utcGore = tarihMetni(tarih.zaman(), ZoneOffset.UTC).equals(tarih.gorunen());
+    return alan + " '" + tarih.gorunen() + "' gösteriliyor, '" + beklenen + "' olmalı"
+            + (utcGore ? " (tarih Türkiye saatine değil UTC'ye göre gösteriliyor)" : "");
+  }
+  /**
    * Yöneticinin bekleyen talebi gerekçeyle reddettiğini; talebin listede ve sahibinin Taleplerim
    * sekmesinde "Talep reddedildi" göründüğünü doğrular.
    */
@@ -991,8 +1063,13 @@ public class PublicPortalAccountTest extends BaseTest {
     List<SonTalep> sonTalepler = ctx.hesapPage().sonTalepleriOkuma();
     ReportManager.info("Talepten sonra sayı: " + sonraki + " | Son talepler: " + sonTalepler);
 
-    String bugun =
-        LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("tr")));
+    // Tarih gösterimi talepTarihleriGosterilir'de kontrol edilir; burada gece 00–03 arası
+    // bilinen UTC hatasından düşmemek için iki tarih de kabul edilir.
+    Instant simdi = Instant.now();
+    List<SonTalep> beklenenler =
+            List.of(
+                    new SonTalep(baslik, tarihMetni(simdi, TR_SAATI), TALEP_ONAY_BEKLIYOR),
+                    new SonTalep(baslik, tarihMetni(simdi, ZoneOffset.UTC), TALEP_ONAY_BEKLIYOR));
     SoftAssert soft = new SoftAssert();
     // Paralel testler aynı kullanıcıyla talep açabildiği için sayı birden fazla artabilir.
     soft.assertTrue(
@@ -1001,8 +1078,8 @@ public class PublicPortalAccountTest extends BaseTest {
     soft.assertFalse(sonTalepler.isEmpty(), "Son taleplerim listesi boş.");
     soft.assertTrue(sonTalepler.size() <= 3, "Son taleplerim 3'ten fazla: " + sonTalepler);
     soft.assertTrue(
-        sonTalepler.contains(new SonTalep(baslik, bugun, TALEP_ONAY_BEKLIYOR)),
-        "Yeni talep Son taleplerim'de yok ya da bilgileri farklı: " + sonTalepler);
+            beklenenler.stream().anyMatch(sonTalepler::contains),
+            "Yeni talep Son taleplerim'de yok ya da bilgileri farklı: " + sonTalepler);
     soft.assertEquals(
         ctx.hesapPage().tumTaleplerAdresiOkuma(),
         "/user/" + ctx.kullanici() + "/datarequests",

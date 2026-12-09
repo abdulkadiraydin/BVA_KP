@@ -6,6 +6,8 @@ import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -216,6 +218,27 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   /** Üstteki hesap menüsünde görünen, oturum sahibinin e-posta adresi. */
   public String oturumEpostasiOkuma() {
     return page.locator(".bvakp-account-mail").first().textContent().trim();
+  }
+  /** Taleplerim'deki bir tarih: gerçek zamanı ve ekranda görünen metni. */
+  public record TalepZamani(Instant zaman, String gorunen) {}
+
+  /** Taleplerim'de talebin tarihlerini okur: [Talep Tarihi, Son Güncelleme Tarihi]. */
+  public List<TalepZamani> talepTarihleriOkuma(String baslik) {
+    Locator satir =
+            page.locator(".bvakp-my-requests-list > li")
+                    .filter(
+                            new Locator.FilterOptions()
+                                    .setHas(
+                                            page.getByRole(
+                                                    AriaRole.LINK,
+                                                    new Page.GetByRoleOptions().setName(baslik).setExact(true))));
+    return satir.locator(".bvakp-my-request-meta time").all().stream()
+            .map(
+                    t ->
+                            new TalepZamani(
+                                    OffsetDateTime.parse(t.getAttribute("datetime")).toInstant(),
+                                    t.innerText().trim()))
+            .toList();
   }
 
   // =====================================================================
