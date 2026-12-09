@@ -194,6 +194,30 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
         .innerHTML();
   }
 
+  /** Açık talep formundaki alan etiketleri, ekrandaki sırayla (robot doğrulaması hariç). */
+  @SuppressWarnings("unchecked")
+  public List<String> talepFormuAlanlariOkuma() {
+    return (List<String>)
+            talepFormu
+                    .locator("label.bvakp-label, label.bvakp-check")
+                    .evaluateAll("els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())");
+  }
+
+  /** Talep formundaki e-posta alanının değeri. */
+  public String talepEpostasiOkuma() {
+    return talepFormu.locator("#field-request-email").inputValue().trim();
+  }
+
+  /** Talep formundaki e-posta alanı değiştirilebiliyorsa true döner. */
+  public boolean talepEpostasiDuzenlenebilirMi() {
+    return talepFormu.locator("#field-request-email").isEditable();
+  }
+
+  /** Üstteki hesap menüsünde görünen, oturum sahibinin e-posta adresi. */
+  public String oturumEpostasiOkuma() {
+    return page.locator(".bvakp-account-mail").first().textContent().trim();
+  }
+
   // =====================================================================
   // API anahtarları
   // =====================================================================

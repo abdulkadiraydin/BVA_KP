@@ -4,13 +4,9 @@ import com.bvakp.automation.api.core.ApiYanit;
 import com.bvakp.automation.api.publicportal.PublicPortalApi;
 import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.auth.PublicPortalRol;
-import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage;
+import com.bvakp.automation.pages.publicPortal.*;
 import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage.SonTalep;
-import com.bvakp.automation.pages.publicPortal.PublicPortalDataSetPage;
-import com.bvakp.automation.pages.publicPortal.PublicPortalLoginPage;
-import com.bvakp.automation.pages.publicPortal.PublicPortalRequestListPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalRequestListPage.TalepKarti;
-import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage.SonucKarti;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.TestDataUtil;
@@ -138,7 +134,44 @@ public class PublicPortalAccountTest extends BaseTest {
 
     ReportManager.pass("Talep oluşturuldu, Taleplerim'de ve detayda doğru görünüyor: " + baslik);
   }
+  /**
+   * Ana sayfadaki "Veri Talebi Oluştur" butonunun talep formunu açtığını, formun Veri Talepleri
+   * sayfasındaki formla aynı alanları sunduğunu ve e-posta alanında oturum sahibinin e-postasının
+   * değiştirilemez olarak gösterildiğini doğrular.
+   */
+  @Test
+  public void anaSayfadanTalepFormuAcilir() {
 
+    TestContext ctx = hesabimAcikHazirlik();
+    String eposta = ctx.hesapPage().oturumEpostasiOkuma();
+
+    ReportManager.step("Veri Talepleri sayfasındaki formun alanları okunuyor.");
+    new PublicPortalRequestListPage(page()).listeyiAcma();
+    ctx.hesapPage().talepFormunuAcma();
+    Assert.assertTrue(
+            ctx.hesapPage().talepFormuAcikMi(), "Ön koşul: Veri Talepleri'nde talep formu açılmadı.");
+    List<String> listeFormu = ctx.hesapPage().talepFormuAlanlariOkuma();
+    ctx.hesapPage().talepVazgecme();
+
+    ReportManager.step("Ana sayfadaki Veri Talebi Oluştur butonuyla form açılıyor.");
+    new PublicPortalHomePage(page()).anaSayfaAcma();
+    ctx.hesapPage().talepFormunuAcma();
+    Assert.assertTrue(ctx.hesapPage().talepFormuAcikMi(), "Ana sayfadan talep formu açılmadı.");
+    List<String> anaSayfaFormu = ctx.hesapPage().talepFormuAlanlariOkuma();
+    ReportManager.info("Form alanları: " + anaSayfaFormu);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+            anaSayfaFormu, listeFormu, "Ana sayfadaki form alanları Veri Talepleri'ndekiyle aynı değil.");
+    soft.assertEquals(
+            ctx.hesapPage().talepEpostasiOkuma(), eposta, "Formdaki e-posta oturum sahibinin değil.");
+    soft.assertFalse(
+            ctx.hesapPage().talepEpostasiDuzenlenebilirMi(), "Formdaki e-posta değiştirilebiliyor.");
+    ctx.hesapPage().talepVazgecme();
+    soft.assertAll();
+
+    ReportManager.pass("Ana sayfadan talep formu açılıyor; alanlar ve e-posta doğru.");
+  }
   /**
    * Değerlendirme bekleyen talebin oturum açmamış ziyaretçiye gösterilmediğini doğrular: genel
    * listede "Değerlendirme bekliyor" sekmesi yok, aramada talep çıkmıyor, detay adresi açılmıyor.
