@@ -209,9 +209,16 @@ public class OpenDataPublishFlow {
     veriSetiSilme(veriSetiAdi, PortalRol.KVKK);
   }
 
-  /** Arşivlendikten sonra veri setini siler. */
-  public void yayinSonrasiSilme(String veriSetiAdi) {
-    veriSetiSilme(veriSetiAdi, PortalRol.YAYIN);
+  /** Arşivlenmiş veri setini yayın rolüyle yeniden yayınlar ve pencerenin kapanmasını bekler. */
+  public void yenidenYayinlama(String veriSetiAdi) {
+
+    ReportManager.step("Veri seti yeniden yayınlanıyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(PortalRol.YAYIN);
+    publishPage.yenidenYayinlaTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme(YAYIN_ACIKLAMASI);
+    publishPage.popupYenidenYayinlaTiklama();
+    publishPage.popupKapanmaBekleme();
   }
 
   /** Veri setini verilen rolün kullanıcısıyla siler ve bildirimi bekler. */

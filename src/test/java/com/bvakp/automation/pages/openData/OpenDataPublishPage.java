@@ -41,6 +41,8 @@ public class OpenDataPublishPage extends BasePage {
   private static final String KAYIT_BULUNAMADI = "Kayıt bulunamadı";
   private static final String DATA_API_ETIKETI = "Data API";
   private static final String KVKK_NOTU_ETIKETI = "Portaldaki KVKK Notu";
+  private static final String PLANLANDI = "Planlandı";
+  private static final String YENIDEN_YAYINLA = "Yeniden Yayınla";
 
   private final Locator veriSetiYonetimiSekmesi;
   private final Locator aramaAlani;
@@ -129,7 +131,7 @@ public class OpenDataPublishPage extends BasePage {
       for (Locator satir : satirlar.all()) {
         String ad = satir.locator("[data-field='name'] p").first().innerText().trim();
         if (ad.startsWith(onEk)) {
-          String durum = satir.locator("[data-field='state']").innerText().trim();
+          String durum = durumEtiketi(satir.locator("[data-field='state']")).trim();
           veriSetleri.putIfAbsent(ad, new VeriSetiSatiri(ad, durum));
         }
       }
@@ -227,6 +229,24 @@ public class OpenDataPublishPage extends BasePage {
   public void duzenleTiklama(String veriSetiAdi) {
     satirButonunaTikla(veriSetiAdi, "Düzenle");
   }
+  /** Veri setinin satırındaki Yeniden Yayınla butonuna tıklar. */
+  public void yenidenYayinlaTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, YENIDEN_YAYINLA);
+  }
+
+  /** Veri setini arar; satırında adı verilen işlem butonu varsa true döner. */
+  public boolean satirdaButonVarMi(String veriSetiAdi, String butonAdi) {
+    veriSetiArama(veriSetiAdi);
+    Locator satir = veriSetiSatiri(veriSetiAdi);
+    satir
+            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Görüntüle"))
+            .waitFor(new Locator.WaitForOptions().setTimeout(SATIR_TIMEOUT_MS));
+    return satir
+            .getByRole(
+                    AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(butonAdi).setExact(true))
+            .count()
+            > 0;
+  }
 
   /** Veri setini arar, satırın görünmesini bekler ve satırdaki butona tıklar. */
   private void satirButonunaTikla(String veriSetiAdi, String butonAdi) {
@@ -298,6 +318,11 @@ public class OpenDataPublishPage extends BasePage {
   /** Açık pencereyi İptal ile kapatır. */
   public void popupIptalTiklama() {
     popupButonunaTikla("İptal");
+  }
+
+  /** Yeniden Yayınla penceresinde Yeniden Yayınla'ya tıklar. */
+  public void popupYenidenYayinlaTiklama() {
+    popupButonunaTikla(YENIDEN_YAYINLA);
   }
 
   /** Ret penceresinde "Ret nedeni zorunludur." uyarısı görünüyorsa true döner. */
@@ -481,16 +506,49 @@ public class OpenDataPublishPage extends BasePage {
   // Asenkron değişiklikleri bekleme (liste yenilenerek)
   // =====================================================================
 
-  /** Veri setinin statüsü beklenen değere ulaşırsa true; süre dolarsa false döner. */
   public boolean durumaGectiMi(String veriSetiAdi, String beklenenDurum) {
     return listedeBekle(
             veriSetiAdi,
             "state",
-            Locator::innerText,
+            OpenDataPublishPage::durumEtiketi,
             beklenenDurum::equals,
             "Statü: " + beklenenDurum,
             STATU_TIMEOUT_MS,
             STATU_YENILEME_ARALIGI_MS);
+  }
+  /** Durum hücresindeki ilk etiket; "Planlandı" gibi ek etiketler sayılmaz. */
+  private static String durumEtiketi(Locator hucre) {
+    return (String)
+            hucre
+                    .locator(".MuiChip-label")
+                    .evaluateAll("els => els.length ? els[0].innerText : ''");
+  }
+
+  /**
+   * Listede veri setinin yanında "Planlandı" etiketi verilen tarihle görünürse true döner
+   * (etiketin açıklaması: "dd.MM.yyyy HH:mm tarihinde yayınlanacak").
+   */
+  public boolean yayinPlanlandiMi(String veriSetiAdi, String tarihSaat) {
+    String beklenen = tarihSaat + " tarihinde yayınlanacak";
+    return listedeBekle(
+            veriSetiAdi,
+            "state",
+            hucre ->
+                    (String)
+                            hucre
+                                    .locator("[aria-label$='tarihinde yayınlanacak']")
+                                    .evaluateAll(
+                                            "els => els.map(e => e.getAttribute('aria-label') + ' | ' + e.innerText)"
+                                                    + ".join(', ')"),
+            deger -> deger.contains(beklenen) && deger.contains(PLANLANDI),
+            PLANLANDI + ": " + tarihSaat,
+            STATU_TIMEOUT_MS,
+            STATU_YENILEME_ARALIGI_MS);
+  }
+
+  /** Açık olan pencerenin kapanmasını bekler. */
+  public void popupKapanmaBekleme() {
+    popup.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
   }
 
   /** Veri setinin portal aktarım durumu beklenen değere ulaşırsa true döner (ör. "Aktarıldı"). */

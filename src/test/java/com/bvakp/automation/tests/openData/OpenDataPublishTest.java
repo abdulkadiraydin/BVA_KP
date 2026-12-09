@@ -187,9 +187,8 @@ public class OpenDataPublishTest extends AvpBaseTest {
   }
 
   /**
-   * Yayınla penceresinde "Belirtilen tarihte yayınla" seçilince yayın tarihi alanının açıldığını ve
-   * ileri bir tarihin seçilebildiğini doğrular. Yayın yapılmaz: pencere İptal ile kapatılır ve
-   * veri seti Yayın Onayında kalır. Seçilen tarihte yayınlandığı kontrol edilmez.
+   * "Belirtilen tarihte yayınla" ile yayının ileri bir tarihe planlandığını doğrular: veri seti
+   * Yayın Onayında kalır ve listede seçilen tarihle "Planlandı" etiketi görünür.
    */
   @Test
   public void yayinTarihiSecilebilir() {
@@ -214,12 +213,17 @@ public class OpenDataPublishTest extends AvpBaseTest {
             ctx.publishPage().zamanliYayinSeciliMi(), "'Belirtilen tarihte yayınla' seçilmedi.");
     soft.assertEquals(ctx.publishPage().yayinTarihiOkuma(), tarih, "Seçilen yayın tarihi.");
 
-    ReportManager.step("Pencere İptal ile kapatılıyor; yayın yapılmıyor.");
-    ctx.publishPage().popupIptalTiklama();
+    ReportManager.step("Yayınla'ya basılıyor; yayın " + tarih + " için planlanıyor.");
+    ctx.publishPage().popupYayinlaTiklama();
+    ctx.publishPage().popupKapanmaBekleme();
     soft.assertAll();
-    durumDogrulama(ctx, veriSeti, "Yayın Onayında");
 
-    ReportManager.pass("Yayın tarihi seçilebiliyor: " + tarih);
+    durumDogrulama(ctx, veriSeti, "Yayın Onayında");
+    Assert.assertTrue(
+            ctx.publishPage().yayinPlanlandiMi(veriSeti, tarih),
+            "Listede '" + tarih + " tarihinde yayınlanacak' Planlandı etiketi görünmedi.");
+
+    ReportManager.pass("Yayın planlandı: " + veriSeti + " | " + tarih);
   }
 
   /** Yayını reddedilen veri setinin Düzenleme Bekliyor durumuna geçtiğini doğrular. */
@@ -342,45 +346,37 @@ public class OpenDataPublishTest extends AvpBaseTest {
                     + veriSeti);
   }
 
-  /** KVKK Onayındaki (yayınlanmamış) veri setinin silinip listeden kalktığını doğrular. */
-  @Test
-  public void veriSetiYayinOncesiSilme() {
-
-    TestContext ctx = testHazirligi();
-    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_oncesi_silme");
-
-    ctx.publishFlow().yayinOncesiSilme(veriSeti);
-    Assert.assertTrue(
-            ctx.publishPage().listedenKalktiMi(veriSeti),
-            "Silinen veri seti listeden kalkmadı: " + veriSeti);
-
-    ReportManager.pass("Veri seti yayın öncesinde silindi: " + veriSeti);
-  }
-
   /**
-   * Yayınlanıp arşivlenen veri setinin silinip listeden ve kamuya açık portaldan kalktığını
-   * doğrular.
+   * Arşivlenen veri setinin silinemediğini ve "Yeniden Yayınla" ile onay sürecine girmeden tekrar
+   * yayına alındığını doğrular: durum Yayında olur, portala aktarılır, versiyon değişmez ve kamuya
+   * açık portalda yeniden görünür.
    */
   @Test
-  public void veriSetiYayinSonrasiSilme() {
+  public void arsivlenenYenidenYayinlanir() {
 
     TestContext ctx = testHazirligi();
-    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yayin_sonrasi_silme");
+    String veriSeti = kvkkOnayindaVeriSetiOlusturma(ctx, "otomasyon_yeniden_yayin");
     yayinaKadarGetirme(ctx, veriSeti);
+    String versiyon = ctx.publishPage().guncelVersiyonAlma(veriSeti);
 
-    // Yayındaki veri seti doğrudan silinemez; önce arşivlenir.
     ctx.publishFlow().veriSetiArsivleme(veriSeti);
     durumDogrulama(ctx, veriSeti, "Arşivlendi");
-
-    ctx.publishFlow().yayinSonrasiSilme(veriSeti);
-    Assert.assertTrue(
-            ctx.publishPage().listedenKalktiMi(veriSeti),
-            "Silinen veri seti listeden kalkmadı: " + veriSeti);
     Assert.assertTrue(
             PublicPortalApi.portaldan().paketKalkanaKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
-            "Silinen veri seti hâlâ kamuya açık portalda: " + veriSeti);
+            "Arşivlenen veri seti hâlâ kamuya açık portalda: " + veriSeti);
 
-    ReportManager.pass("Arşivlenen veri seti silindi: " + veriSeti);
+    ctx.publishFlow().yenidenYayinlama(veriSeti);
+    durumDogrulama(ctx, veriSeti, "Yayında");
+    portalAktarimiDogrulama(ctx, veriSeti);
+    Assert.assertEquals(
+            ctx.publishPage().guncelVersiyonAlma(veriSeti),
+            versiyon,
+            "Yeniden yayından sonra versiyon değişti.");
+    Assert.assertTrue(
+            PublicPortalApi.portaldan().paketGorunenKadarBekleme(veriSeti, PORTAL_BEKLEME_SN),
+            "Yeniden yayınlanan veri seti kamuya açık portalda bulunamadı: " + veriSeti);
+
+    ReportManager.pass("Arşivlenen veri seti yeniden yayınlandı (" + versiyon + "): " + veriSeti);
   }
 
   // =====================================================================
