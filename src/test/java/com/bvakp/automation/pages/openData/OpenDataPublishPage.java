@@ -40,6 +40,7 @@ public class OpenDataPublishPage extends BasePage {
 
   private static final String KAYIT_BULUNAMADI = "Kayıt bulunamadı";
   private static final String DATA_API_ETIKETI = "Data API";
+  private static final String KVKK_NOTU_ETIKETI = "Portaldaki KVKK Notu";
 
   private final Locator veriSetiYonetimiSekmesi;
   private final Locator aramaAlani;
@@ -668,6 +669,15 @@ public class OpenDataPublishPage extends BasePage {
   private Locator yayinTarihiAlani() {
     return popup.getByLabel("Yayın Tarihi ve Saati");
   }
+  /** Yayınla penceresindeki "Portaldaki KVKK Notu" alanı (KVKK onaycısı yazar, salt okunur). */
+  private Locator kvkkNotuAlani() {
+    return popup.getByLabel(KVKK_NOTU_ETIKETI, new Locator.GetByLabelOptions().setExact(true));
+  }
+
+  /** Yayınla penceresinde KVKK notu değiştirilebiliyorsa true döner. */
+  public boolean kvkkNotuDuzenlenebilirMi() {
+    return kvkkNotuAlani().isEditable();
+  }
 
   /**
    * "Veri Setini Yayınla" penceresindeki ayarları okur: işaretli formatlar, Data API, yayın
@@ -706,7 +716,7 @@ public class OpenDataPublishPage extends BasePage {
                     ? "scheduled"
                     : "now";
 
-    String kvkkNotu = popup.locator("textarea[name='privacyNote']").inputValue().trim();
+    String kvkkNotu = kvkkNotuAlani().inputValue().trim();
 
     return new YayinAyarlari(formatlar, dataApiAcik, zamanlama, kvkkNotu, yayinAciklamasi);
   }
