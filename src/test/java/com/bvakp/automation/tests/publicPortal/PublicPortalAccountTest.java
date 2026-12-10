@@ -1117,7 +1117,8 @@ public class PublicPortalAccountTest extends BaseTest {
 
   /**
    * Takip edilen veri setinin Takip Ettiklerim sekmesinde listelendiğini, listeden detayının
-   * açıldığını ve Genel Bakış'taki "takip edilen veri seti" sayısının bir arttığını doğrular.
+   * açıldığını ve Genel Bakış'taki "takip edilen veri seti" sayısının bir arttığını; takip
+   * bırakılınca listeden çıktığını ve sayının eski değerine döndüğünü doğrular.
    */
   @Test
   public void takipEdilenListelenir() {
@@ -1130,7 +1131,7 @@ public class PublicPortalAccountTest extends BaseTest {
     PublicPortalDataSetPage veriSetiPage = new PublicPortalDataSetPage(page());
     String veriSetiAdresi = veriSetiPage.getCurrentUrl();
     Assert.assertTrue(
-        veriSetiPage.takipEdilmiyorMu(), "Ön koşul: veri seti zaten takip ediliyor: " + veriSeti);
+            veriSetiPage.takipEdilmiyorMu(), "Ön koşul: veri seti zaten takip ediliyor: " + veriSeti);
 
     try {
       ReportManager.step("Veri seti takip ediliyor: " + veriSeti);
@@ -1142,27 +1143,45 @@ public class PublicPortalAccountTest extends BaseTest {
       int sonraki = ctx.hesapPage().profilSayilariniOkuma().getOrDefault(TAKIP_SAYISI, -1);
       SoftAssert soft = new SoftAssert();
       soft.assertEquals(
-          sonraki, onceki + 1, "Genel Bakış'taki takip edilen veri seti sayısı artmadı.");
+              sonraki, onceki + 1, "Genel Bakış'taki takip edilen veri seti sayısı artmadı.");
 
       ReportManager.step("Takip Ettiklerim sekmesi açılıyor.");
       ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
       soft.assertTrue(
-          ctx.hesapPage().getCurrentUrl().endsWith("/user/" + ctx.kullanici() + "/followed"),
-          "Takip Ettiklerim açılmadı: " + ctx.hesapPage().getCurrentUrl());
+              ctx.hesapPage().getCurrentUrl().endsWith("/user/" + ctx.kullanici() + "/followed"),
+              "Takip Ettiklerim açılmadı: " + ctx.hesapPage().getCurrentUrl());
       soft.assertEquals(
-          ctx.hesapPage().takipSayisiOkuma(), onceki + 1, "Takip Ettiklerim'deki sayı farklı.");
+              ctx.hesapPage().takipSayisiOkuma(), onceki + 1, "Takip Ettiklerim'deki sayı farklı.");
       soft.assertTrue(
-          ctx.hesapPage().takipListesindeMi(veriSeti),
-          "Takip edilen veri seti listede yok: " + veriSeti);
+              ctx.hesapPage().takipListesindeMi(veriSeti),
+              "Takip edilen veri seti listede yok: " + veriSeti);
       soft.assertAll();
 
       ReportManager.step("Listeden veri setinin detayı açılıyor.");
       ctx.hesapPage().takipListesindenAcma(veriSeti);
       Assert.assertTrue(
-          veriSetiPage.veriSetiSayfasiGoruntulendiMi(veriSeti),
-          "Takip Ettiklerim'den veri setinin detayı açılmadı: " + veriSeti);
+              veriSetiPage.veriSetiSayfasiGoruntulendiMi(veriSeti),
+              "Takip Ettiklerim'den veri setinin detayı açılmadı: " + veriSeti);
 
-      ReportManager.pass("Takip edilen veri seti listelendi, detayı açıldı: " + veriSeti);
+      ReportManager.step("Takip bırakılıyor: " + veriSeti);
+      veriSetiPage.takipDurumunuDegistirme();
+      Assert.assertTrue(
+              veriSetiPage.takipEdilmiyorMu(), "Takip bırakılmadı; düğme hâlâ takipte görünüyor.");
+
+      ReportManager.step("Takip bırakıldıktan sonra sayı ve liste kontrol ediliyor.");
+      ctx.hesapPage().hesabimAcma(ctx.kullanici());
+      int birakmaSonrasi = ctx.hesapPage().profilSayilariniOkuma().getOrDefault(TAKIP_SAYISI, -1);
+      SoftAssert birakma = new SoftAssert();
+      birakma.assertEquals(
+              birakmaSonrasi, onceki, "Takip bırakılınca Genel Bakış'taki sayı azalmadı.");
+      ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
+      birakma.assertFalse(
+              ctx.hesapPage().takipListesindeMi(veriSeti),
+              "Takibi bırakılan veri seti hâlâ Takip Ettiklerim'de: " + veriSeti);
+      birakma.assertAll();
+
+      ReportManager.pass(
+              "Veri seti takip edildi, listelendi, detayı açıldı ve takip bırakıldı: " + veriSeti);
     } finally {
       takibiBirakma(veriSetiPage, veriSetiAdresi, veriSeti);
     }
