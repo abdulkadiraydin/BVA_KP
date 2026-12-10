@@ -38,7 +38,7 @@ spec:
 
     parameters {
         // Listedeki ilk değer varsayılandır (zamanlanmış koşular da bunu kullanır).
-        choice(name: 'SUITE', choices: ['regression.xml', 'smoke.xml'], description: 'Koşturulacak TestNG paketi')
+        choice(name: 'SUITE', choices: ['regression.xml', 'smoke.xml', 'regression-orta.xml', 'regression-genis.xml'], description: 'Koşturulacak TestNG paketi')
     }
 
     triggers {

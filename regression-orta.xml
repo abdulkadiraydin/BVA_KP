@@ -65,8 +65,8 @@
                     <include name="gecmisSonucFiltresiCalisir"/>
                     <include name="gunListesindeKayitGorunur"/>
                     <include name="guncelVeriMaskelidir"/>
-                    <include name="guncellemeYeniVersiyonOlusturur"/>
-                    <include name="otomatikGuncellemeTetikleyiciGosterilir"/>
+                    <include name="guncellemeVersiyonOlusturur"/>
+                    <include name="otomatikTetikleyiciGorunur"/>
                     <include name="periyodikPlanDuzenlenir"/>
                     <include name="periyodikPlanTakvimdeGorunur"/>
                     <include name="planSiklikFiltresiCalisir"/>
@@ -104,7 +104,7 @@
                 <methods>
                     <include name="aciklamasizTalepOlusturulur"/>
                     <include name="apiAnahtariOlusturma"/>
-                    <include name="apiAnahtariYalnizBirKezGosterilir"/>
+                    <include name="apiAnahtariTekKezGorunur"/>
                     <include name="bekleyenTalepGizliKalir"/>
                     <include name="bosGerekceyleReddedilemez"/>
                     <include name="iptalEdilenApiAnahtariCalismaz"/>
@@ -143,7 +143,7 @@
                     <include name="basariliGirisYapma"/>
                     <include name="cikisYapma"/>
                     <include name="cikistaOturumGecersizlesir"/>
-                    <include name="girisYapmadanTalepGirisEkraninaYonlendirir"/>
+                    <include name="oturumsuzTalepGiriseGider"/>
                     <include name="hataliKullaniciAdiEngellenir"/>
                     <include name="hataliSifreIleGirisEngellenir"/>
                 </methods>

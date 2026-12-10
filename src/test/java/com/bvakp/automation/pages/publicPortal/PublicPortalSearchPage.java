@@ -155,13 +155,6 @@ public class PublicPortalSearchPage extends PublicPortalBasePage {
     ReportManager.info("Filtre seçildi: " + filtreBasligi + " = " + secenek);
   }
 
-  /** Sonuç listesinde görünen kartların kategorileri (bu sayfadaki kartlar). */
-  public List<String> sonucKategorileriniOkuma() {
-    return page.locator(".bvakp-result-list .bvakp-card-cat").allInnerTexts().stream()
-        .map(String::trim)
-        .toList();
-  }
-
   /** Sonuç listesindeki kart sayısı (bu sayfadaki). */
   public int sonucKartiSayisi() {
     return page.locator(".bvakp-result-list li.bvakp-card").count();

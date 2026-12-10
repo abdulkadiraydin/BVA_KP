@@ -34,11 +34,6 @@ public abstract class BasePage {
     return page.url();
   }
 
-  /** Sayfanın başlığını (title) döndürür. */
-  public String getTitle() {
-    return page.title();
-  }
-
   /** Sayfanın bağlı olduğu Playwright Page'i döndürür (ör. kullanıcı değiştirmek için). */
   public Page getPage() {
     return page;

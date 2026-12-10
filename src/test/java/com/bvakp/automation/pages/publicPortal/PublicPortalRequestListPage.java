@@ -23,6 +23,7 @@ public class PublicPortalRequestListPage extends PublicPortalBasePage {
 
   /** Listedeki bir talep kartı: başlık ve durum etiketi. */
   public record TalepKarti(String baslik, String durum) {}
+
   /** Listedeki bir talep kartının özeti: başlık, durum, amaç ve yorum sayısı. */
   public record TalepOzeti(String baslik, String durum, String amac, int yorumSayisi) {}
 
@@ -101,6 +102,7 @@ public class PublicPortalRequestListPage extends PublicPortalBasePage {
   public String talepOlusturAdresiOkuma() {
     return page.locator(".bvakp-dr-head a.bvakp-request-open").getAttribute("href");
   }
+
   /** Sayfadaki talep kartlarının özetleri, ekrandaki sırayla. */
   public List<TalepOzeti> kartOzetleriniOkuma() {
     return kartlar.all().stream().map(PublicPortalRequestListPage::kartOzeti).toList();
@@ -109,13 +111,12 @@ public class PublicPortalRequestListPage extends PublicPortalBasePage {
   private static TalepOzeti kartOzeti(Locator kart) {
     Locator amac = kart.locator(".bvakp-my-request-purpose");
     Locator altSatir = kart.locator(".bvakp-my-request-meta");
-    Matcher yorum =
-            YORUM_SAYISI.matcher(altSatir.count() > 0 ? altSatir.textContent() : "");
+    Matcher yorum = YORUM_SAYISI.matcher(altSatir.count() > 0 ? altSatir.textContent() : "");
     return new TalepOzeti(
-            kart.locator("h2 a").textContent().trim(),
-            kart.locator(".bvakp-history-kind").textContent().trim(),
-            amac.count() > 0 ? amac.textContent().trim() : "",
-            yorum.find() ? Integer.parseInt(yorum.group(1)) : 0);
+        kart.locator("h2 a").textContent().trim(),
+        kart.locator(".bvakp-history-kind").textContent().trim(),
+        amac.count() > 0 ? amac.textContent().trim() : "",
+        yorum.find() ? Integer.parseInt(yorum.group(1)) : 0);
   }
 
   /** "Sırala" alanında seçili seçenek (ör. "En yeni"). */
@@ -128,8 +129,8 @@ public class PublicPortalRequestListPage extends PublicPortalBasePage {
     String onceki = page.url();
     siralamaFormu.locator(".bvakp-pill-button").click();
     siralamaFormu
-            .getByRole(AriaRole.OPTION, new Locator.GetByRoleOptions().setName(secenek).setExact(true))
-            .click();
+        .getByRole(AriaRole.OPTION, new Locator.GetByRoleOptions().setName(secenek).setExact(true))
+        .click();
     page.waitForURL(url -> !url.equals(onceki) && url.contains("sort="));
     sayfaHazirOlanaKadarBekleme();
   }
@@ -174,23 +175,24 @@ public class PublicPortalRequestListPage extends PublicPortalBasePage {
   public boolean yonetimDugmesiVarMi() {
     return yonetimDugmeleri.count() > 0;
   }
+
   /** Detay başlığının altındaki durum notu (ör. "Talep uygun bulunmamıştır. …"). */
   public String detayDurumNotuOkuma() {
     return page.getByRole(AriaRole.MAIN)
-            .locator("header .bvakp-dr-status-note")
-            .textContent()
-            .trim();
+        .locator("header .bvakp-dr-status-note")
+        .textContent()
+        .trim();
   }
 
   /** Detaydaki yorumlar, ekrandaki sırayla. */
   public List<Yorum> yorumlariOkuma() {
     return page.locator(".bvakp-dr-comment").all().stream()
-            .map(
-                    yorum ->
-                            new Yorum(
-                                    yorum.locator(".bvakp-dr-comment-head strong").textContent().trim(),
-                                    yorum.locator(".bvakp-dr-text").textContent().trim()))
-            .toList();
+        .map(
+            yorum ->
+                new Yorum(
+                    yorum.locator(".bvakp-dr-comment-head strong").textContent().trim(),
+                    yorum.locator(".bvakp-dr-text").textContent().trim()))
+        .toList();
   }
 
   /** Yorum alanı yerine "Yorumları portal yöneticileri yazar." notu görünüyorsa true döner. */

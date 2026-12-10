@@ -28,7 +28,7 @@ public final class PlaywrightManager {
   private static final ThreadLocal<APIRequestContext> apiRequestContextThread = new ThreadLocal<>();
 
   private static final DateTimeFormatter ZAMAN_BICIMI =
-          DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+      DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
   /** assertThat(...) beklemeleri; BasePage'deki varsayılan bekleme ile aynı. */
   private static final double ASSERT_BEKLEME_MS = 15_000;
@@ -48,9 +48,9 @@ public final class PlaywrightManager {
   /** İstenirse kayıtlı authentication state kullanılarak tarayıcıyı başlatır. */
   public static void initialize(boolean authStateKullan) {
     initialize(
-            BrowserName.from(ConfigManager.get("browser")),
-            ConfigManager.getBoolean("headless"),
-            authStateKullan);
+        BrowserName.from(ConfigManager.get("browser")),
+        ConfigManager.getBoolean("headless"),
+        authStateKullan);
   }
 
   /** Belirtilen tarayıcı ve headless ayarıyla, auth state olmadan başlatır. */
@@ -63,7 +63,7 @@ public final class PlaywrightManager {
    * alınır; kapanışta temizlenebilir.
    */
   public static void initialize(
-          BrowserName browserName, boolean headless, boolean authStateKullan) {
+      BrowserName browserName, boolean headless, boolean authStateKullan) {
 
     Locale.setDefault(Locale.ENGLISH);
 
@@ -79,16 +79,16 @@ public final class PlaywrightManager {
 
       // Tarih/sayı biçimleri tarayıcı diline göre değişir; bilgisayara ve sürüme göre değişmesin.
       Browser.NewContextOptions contextOptions =
-              new Browser.NewContextOptions()
-                      .setViewportSize(genislik, yukseklik)
-                      .setLocale(ConfigManager.getOrDefault("browser.locale", "tr-TR"))
-                      .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi());
+          new Browser.NewContextOptions()
+              .setViewportSize(genislik, yukseklik)
+              .setLocale(ConfigManager.getOrDefault("browser.locale", "tr-TR"))
+              .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi());
 
       // video.mode=off ise kayıt hiç başlatılmaz.
       if (VideoManager.kayitAcikMi()) {
         contextOptions
-                .setRecordVideoDir(VideoManager.getVideoDirectory())
-                .setRecordVideoSize(genislik, yukseklik);
+            .setRecordVideoDir(VideoManager.getVideoDirectory())
+            .setRecordVideoSize(genislik, yukseklik);
       }
 
       BrowserContext context = browser.newContext(contextOptions);
@@ -104,11 +104,11 @@ public final class PlaywrightManager {
       page.onResponse(PlaywrightManager::sunucuHatasiniLoglama);
 
       APIRequestContext apiRequestContext =
-              playwright
-                      .request()
-                      .newContext(
-                              new APIRequest.NewContextOptions()
-                                      .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi()));
+          playwright
+              .request()
+              .newContext(
+                  new APIRequest.NewContextOptions()
+                      .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi()));
       apiRequestContextThread.set(apiRequestContext);
 
     } catch (RuntimeException | Error e) {
@@ -127,11 +127,11 @@ public final class PlaywrightManager {
       Playwright playwright = Playwright.create();
       playwrightThread.set(playwright);
       apiRequestContextThread.set(
-              playwright
-                      .request()
-                      .newContext(
-                              new APIRequest.NewContextOptions()
-                                      .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi())));
+          playwright
+              .request()
+              .newContext(
+                  new APIRequest.NewContextOptions()
+                      .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi())));
 
     } catch (RuntimeException | Error e) {
       kaynaklariTemizle();
@@ -143,12 +143,12 @@ public final class PlaywrightManager {
   private static void sunucuHatasiniLoglama(Response yanit) {
     if (yanit.status() >= 500) {
       ReportManager.warn(
-              "ORTAM HATASI | "
-                      + yanit.status()
-                      + " | "
-                      + yanit.request().resourceType()
-                      + " | "
-                      + yanit.url());
+          "ORTAM HATASI | "
+              + yanit.status()
+              + " | "
+              + yanit.request().resourceType()
+              + " | "
+              + yanit.url());
     }
   }
 
@@ -169,9 +169,9 @@ public final class PlaywrightManager {
    */
   public static BrowserContext ayriBaglamAcma(String storageState) {
     Browser.NewContextOptions secenekler =
-            new Browser.NewContextOptions()
-                    .setLocale(ConfigManager.getOrDefault("browser.locale", "tr-TR"))
-                    .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi());
+        new Browser.NewContextOptions()
+            .setLocale(ConfigManager.getOrDefault("browser.locale", "tr-TR"))
+            .setIgnoreHTTPSErrors(sertifikaHatalariYoksayilsinMi());
     if (storageState != null) {
       secenekler.setStorageState(storageState);
     }
@@ -191,11 +191,6 @@ public final class PlaywrightManager {
   /** main branch'inin kullandığı Browser erişimini korur. */
   public static Browser getBrowser() {
     return browserThread.get();
-  }
-
-  /** Aktif thread'e ait Playwright nesnesini döndürür. */
-  public static Playwright getPlaywright() {
-    return playwrightThread.get();
   }
 
   /** Aktif thread'e ait API istek nesnesini döndürür. */
@@ -310,7 +305,7 @@ public final class PlaywrightManager {
 
   /** Kaydedilen videoyu test adı ve benzersiz kimlikle yeniden adlandırır. */
   private static Path renameVideo(Path generatedVideoPath, String testName, String status)
-          throws IOException {
+      throws IOException {
 
     if (generatedVideoPath == null || !Files.exists(generatedVideoPath)) {
       return null;
@@ -318,14 +313,14 @@ public final class PlaywrightManager {
 
     // Trace ile aynı sıra: testAdi_DURUM_2026-10-22_19-41-05_ab12cd34.webm
     String fileName =
-            sanitizeFileName(testName)
-                    + "_"
-                    + sanitizeFileName(status)
-                    + "_"
-                    + LocalDateTime.now().format(ZAMAN_BICIMI)
-                    + "_"
-                    + UUID.randomUUID().toString().substring(0, 8)
-                    + ".webm";
+        sanitizeFileName(testName)
+            + "_"
+            + sanitizeFileName(status)
+            + "_"
+            + LocalDateTime.now().format(ZAMAN_BICIMI)
+            + "_"
+            + UUID.randomUUID().toString().substring(0, 8)
+            + ".webm";
 
     Path targetDirectory = VideoManager.getVideoDirectory();
     Path targetVideoPath = targetDirectory.resolve(fileName);

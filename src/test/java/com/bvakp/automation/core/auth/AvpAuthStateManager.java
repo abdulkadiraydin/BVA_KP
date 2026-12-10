@@ -19,8 +19,8 @@ import java.util.Map;
  *
  * <p>Dosya adı oturumun sahibini gösterir (ör. target/auth/avp-auth-test.steward.json). Test
  * başlarken yalnız o testin rolünün kullanıcısına ait dosya yüklenir; böylece başka kullanıcının
- * oturumuyla açılıp kullanıcı değiştirmek gerekmez. Dosya yoksa ya da oturumun süresi dolmuşsa
- * test giriş yapar ve oturumu kendi kullanıcısının dosyasına kaydeder.
+ * oturumuyla açılıp kullanıcı değiştirmek gerekmez. Dosya yoksa ya da oturumun süresi dolmuşsa test
+ * giriş yapar ve oturumu kendi kullanıcısının dosyasına kaydeder.
  */
 public final class AvpAuthStateManager {
 
@@ -32,11 +32,6 @@ public final class AvpAuthStateManager {
   /** Kullanıcının oturum dosyasının yolu. */
   public static Path dosyaYolu(String kullaniciAdi) {
     return KLASOR.resolve("avp-auth-" + kullaniciAdi.replaceAll("[^A-Za-z0-9._-]", "_") + ".json");
-  }
-
-  /** Kullanıcının kayıtlı oturum dosyası varsa true döner. */
-  public static boolean authStateVarMi(String kullaniciAdi) {
-    return Files.exists(dosyaYolu(kullaniciAdi));
   }
 
   /**
@@ -55,7 +50,7 @@ public final class AvpAuthStateManager {
 
       try {
         Files.move(
-                gecici, hedef, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            gecici, hedef, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
       } catch (AtomicMoveNotSupportedException e) {
         Files.move(gecici, hedef, StandardCopyOption.REPLACE_EXISTING);
       }
@@ -85,15 +80,15 @@ public final class AvpAuthStateManager {
     List<Cookie> cerezler = new ArrayList<>();
     for (JsonNode c : durum.path("cookies")) {
       Cookie cerez =
-              new Cookie(c.path("name").asText(), c.path("value").asText())
-                      .setDomain(c.path("domain").asText())
-                      .setPath(c.path("path").asText("/"))
-                      .setExpires(c.path("expires").asDouble(-1))
-                      .setHttpOnly(c.path("httpOnly").asBoolean())
-                      .setSecure(c.path("secure").asBoolean());
+          new Cookie(c.path("name").asText(), c.path("value").asText())
+              .setDomain(c.path("domain").asText())
+              .setPath(c.path("path").asText("/"))
+              .setExpires(c.path("expires").asDouble(-1))
+              .setHttpOnly(c.path("httpOnly").asBoolean())
+              .setSecure(c.path("secure").asBoolean());
       if (c.hasNonNull("sameSite")) {
         cerez.setSameSite(
-                SameSiteAttribute.valueOf(c.path("sameSite").asText().toUpperCase(Locale.ROOT)));
+            SameSiteAttribute.valueOf(c.path("sameSite").asText().toUpperCase(Locale.ROOT)));
       }
       cerezler.add(cerez);
     }
@@ -127,8 +122,8 @@ public final class AvpAuthStateManager {
       return false;
     }
     page.evaluate(
-            "kayitlar => Object.entries(kayitlar).forEach(([k, v]) => localStorage.setItem(k, v))",
-            kayitlar);
+        "kayitlar => Object.entries(kayitlar).forEach(([k, v]) => localStorage.setItem(k, v))",
+        kayitlar);
     return true;
   }
 

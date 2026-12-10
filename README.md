@@ -59,6 +59,8 @@ mvn test "-Dtest.retry.count=1"                  # kırılan testi 1 kez tekrar 
 |---|---|---|
 | `smoke.xml` | Her modülün ana akışı (giriş, dashboard, kaynak oluşturma, onaya gönderme, yayın, portalda arama ve maske) | Her değişiklikten sonra |
 | `regression.xml` | Bütün test sınıfları (`parallel="methods"`, 3 thread) | Jenkins'te her gece 02:00 ve her push'ta, sürüm öncesi; `mvn test` ile varsayılan |
+| `regression-orta.xml` | Orta ölçekli regresyon dokümanındaki case'lerin otomasyonu olan testleri | Orta ölçekli regresyon koşusunda |
+| `regression-genis.xml` | Geniş kapsamlı regresyon dokümanındaki case'lerin otomasyonu olan testleri | Geniş kapsamlı regresyon koşusunda |
 
 Paket `pom.xml`'deki `suite.xml` özelliğiyle seçilir; IntelliJ'de xml dosyasına sağ tık → *Run* de kullanılabilir.
 
@@ -66,7 +68,7 @@ Paket `pom.xml`'deki `suite.xml` özelliğiyle seçilir; IntelliJ'de xml dosyas�
 
 - Test ortamı yüksek paralellikte yetişemiyor (5'te tablolar yüklenmedi); `thread-count` 3'ün üstüne çıkarılmamalı.
 - Smoke'ta yalnızca seçilen testler koşsa da sınıfın `@BeforeClass` hazırlığı yine çalışır.
-- `<include name="...">` içindeki metot adı yanlışsa TestNG hata vermez, testi atlar; metot adı değişirse `smoke.xml` de güncellenmelidir.
+- `<include name="...">` içindeki metot adı yanlışsa TestNG hata vermez, testi atlar; metot adı değişirse `smoke.xml`, `regression-orta.xml` ve `regression-genis.xml` de güncellenmelidir.
 
 ## Ayarlar
 
@@ -76,7 +78,6 @@ src/test/resources/config/
   env/test.properties            test ortamı (VPN): adresler, kullanıcılar, test verisi (Git'te)
   env/dev.properties             dev ortamı (Contabo): adresler, kullanıcılar, test verisi (Git'te)
   config.local.properties        kişisel ayarlar, isteğe bağlı           (Git'e girmez)
-  config.local.properties.ornek  kişisel ayar dosyası örneği
 ```
 
 Ortam `-Denv=<ad>` (veya `BVAKP_ENV`) ile seçilir; verilmezse `test` kullanılır.
@@ -123,14 +124,16 @@ Bir değer şu öncelikle okunur:
 |---|---|---|
 | `base.url` | Kapalı portal adresi (test ortamı) | |
 | `public.data.url` | Kamuya açık portal adresi | |
-| `username` | Test kullanıcısı (ortam dosyasında) | |
-| `password` | Parola; yalnızca `BVAKP_PASSWORD` ortam değişkeniyle | |
+| `username.<rol>` | Kapalı portal rol kullanıcıları (ortam dosyasında): `hazirlayan`, `kvkk`, `yayin`, `temizlik`, `yetkisiz` | |
+| `password` | Ortak parola; yalnızca `BVAKP_PASSWORD` ortam değişkeniyle. Rolün kendi parolası (`BVAKP_PASSWORD_<ROL>`) tanımlı değilse bu kullanılır | |
+| `portal.username.<rol>` | Kamuya açık portal kullanıcıları (ortam dosyasında): `talep`, `onay`; parolaları `BVAKP_PORTAL_PASSWORD_<ROL>` | |
+| `mailpit.url` | Portalın gönderdiği e-postaların okunduğu Mailpit adresi (kayıt doğrulama, şifre sıfırlama testleri) | |
 | `browser`, `headless` | Tarayıcı (`chromium`, `firefox`, `webkit`) ve görünmez mod (CI'da `headless=true`) | `chromium` |
 | `browser.locale` | Tarayıcı dili; sayı ve tarih biçimini belirler (`3.529`) | `tr-TR` |
 | `ignore.https.errors` | Sertifika hatalarını yok say (kamuya açık portal self-signed sertifika kullanıyor). **Yalnızca `env/test.properties`'te** `true`; canlı ortamda açılmamalı | `false` |
 | `viewport.width`, `viewport.height` | Pencere boyutu | 1280 × 720 |
-| `auth.state.reuse` | Kapalı portal oturumunu dosyada saklayıp testler arasında paylaş; paralel koşuda `false` kalmalı | `false` |
-| `public.portal.auth.state.reuse` | Kamuya açık portalda rol oturumunu dosyada saklayıp sonraki testlerde kullan; `false` ise her test kendi girişini yapar (ortam dosyalarında `false`) | `true` |
+| `auth.state.reuse` | Kapalı portal oturumunu kullanıcı başına dosyada saklayıp testler arasında paylaş; paralel koşuda da çalışır, girişler `AvpOturum`'da sıraya alınır (`config.properties`'te `true`) | `false` |
+| `public.portal.auth.state.reuse` | Kamuya açık portalda rol oturumunu dosyada saklayıp sonraki testlerde kullan; `false` ise her test kendi girişini yapar | `true` |
 | `trace.mode` | `off`, `on`, `retain-on-failure`; Jenkins'te `off` (bkz. Raporlar) | `retain-on-failure` |
 | `video.mode` | `off`, `on`, `retain-on-failure` | `retain-on-failure` |
 | `allure.attach.trace`, `allure.attach.video` | Trace/videoyu Allure raporuna ekle | `true` / `false` |
@@ -139,10 +142,10 @@ Bir değer şu öncelikle okunur:
 | `kosu.saklama.adedi` | Saklanacak koşu sayısı; eskiler silinir (`0` = silme) | `20` |
 | `test.retry.count` | Kırılan test kaç kez tekrar denensin (Jenkins'te `1`) | `0` |
 | `failure.tracking.enabled`, `failure.alert.threshold` | Ardışık hata sayacı ve alarm maili eşiği | `false` / `5` |
-| `cleanup.enabled` | Koşu sonunda otomasyon kaynaklarını sil | |
+| `cleanup.enabled` | Koşu sonunda otomasyonun bıraktığı veri setlerini ve kaynakları kapat/sil (bkz. Temizlik) | `false` |
 | `cleanup.allowed.hosts` | Temizliğin çalışabileceği host'lar (ortam dosyasında); boşsa hiçbir yerde silmez | |
-| `cleanup.name.prefix` | Yalnızca bu önekle başlayan kaynaklar silinir | `otomasyon_` |
-| `cleanup.max.delete` | Bir koşuda silinebilecek en fazla kaynak | |
+| `cleanup.name.prefix` | Yalnızca bu önekle başlayan kayıtlara dokunulur | `otomasyon_` |
+| `cleanup.min.age.hours` | Adındaki tarihe göre en az bu kadar saat önce oluşturulmuş kayıtlara dokunulur | `48` |
 
 ## Kod biçimi
 
@@ -181,6 +184,7 @@ scripts/
   Generate-AllureReport.ps1   Yerelde (Windows) Allure raporunu ve history'yi üretir
   generate-allure-report.sh   Aynı işin Linux/macOS karşılığı
 regression.xml, smoke.xml   TestNG paketleri (bkz. Testleri çalıştırma)
+regression-orta.xml, regression-genis.xml   Regresyon dokümanlarına göre paketler
 Jenkinsfile                 Jenkins pipeline'ı, Linux/Kubernetes (bkz. Jenkins)
 .gitattributes              .sh dosyaları her zaman LF satır sonuyla saklanır
 ```
@@ -200,7 +204,7 @@ Jenkinsfile                 Jenkins pipeline'ı, Linux/Kubernetes (bkz. Jenkins)
 
 ## Kamuya açık portal: oturum ve robot doğrulaması
 
-- **Oturum tekrar kullanımı:** CKAN, kısa sürede çok giriş yapılınca `429 (RATE_LIMIT_EXCEEDED)` döner. `public.portal.auth.state.reuse=true` iken her rolün (TALEP, ONAY) oturum çerezleri ilk girişte `.automation-state/public-portal-<rol>.json` dosyasına yazılır ve sonraki testlerde yüklenir; oturum geçersizse yeniden giriş yapılır. `false` iken (ortam dosyalarındaki değer) her test kendi girişini yapar. Bu ayar `auth.state.reuse`'dan bağımsızdır.
+- **Oturum tekrar kullanımı:** CKAN, kısa sürede çok giriş yapılınca `429 (RATE_LIMIT_EXCEEDED)` döner. `public.portal.auth.state.reuse=true` iken (ortam dosyalarındaki değer) her rolün (TALEP, ONAY) oturum çerezleri ilk girişte `.automation-state/public-portal-<rol>.json` dosyasına yazılır ve sonraki testlerde yüklenir; oturum geçersizse yeniden giriş yapılır. `false` iken her test kendi girişini yapar. Bu ayar `auth.state.reuse`'dan bağımsızdır.
 - **Rol değiştirme:** Gerçek girişten önce portal çerezleri her zaman silinir. Başka bir rolün oturumu açıkken sağ üstte "Giriş Yap" linki olmadığı için giriş ekranına geçilemezdi (dev'de TALEP ve ONAY aynı kullanıcıdır).
 - `PublicPortalLoginTest.cikisYapma` kayıtlı oturumu bozmamak için kendi gerçek girişini yapar (`gercekGirisYapma`).
 - **Robot doğrulaması (ALTCHA):** Giriş ve veri talebi formunda çıkabilir. Kutu sayfaya alanlardan biraz sonra eklendiği için en fazla 10 sn beklenir; gelmezse adım atlanır. Kutu varsa `PublicPortalBasePage.robotDogrulamasiniTamamlama` doğrulamanın başlamasını bekler, başlamazsa kutuya tıklar ve `verified` durumunu en fazla 120 sn bekler. Chromium'da birkaç saniye sürer; WebKit'te 50–80 sn sürebilir.
@@ -304,7 +308,24 @@ Jenkins'te tanımlanması gerekenler:
 
 ## Temizlik
 
-`cleanup.enabled=true` iken koşu sonunda `otomasyon_` önekli kaynaklar silinir. Temizlik yalnızca `cleanup.allowed.hosts` listesindeki ortamlarda çalışır (her ortamın kendi dosyasında tanımlıdır); liste boşsa hiçbir şey silinmez. Canlı ortam bu listeye **eklenmemelidir**.
+`cleanup.enabled=true` iken koşu sonunda (`@AfterSuite`) otomasyonun bıraktığı veri setleri ve kaynaklar `OtomasyonKaynakTemizleyici` ile temizlenir.
+
+**Hangi kayıtlara dokunulur:** Adı `cleanup.name.prefix` (`otomasyon_`) ile başlayan ve adındaki tarihe göre `cleanup.min.age.hours` saatten (varsayılan 48) eski olanlara. Adından tarih okunamayan kayda dokunulmaz. Böylece o sırada çalışan koşuların verisi silinmez; her koşu önceki günlerin artığını temizler.
+
+**Veri setleri** statüsüne göre kapatılır (çoğu silinemez):
+
+| Statü | İşlem | Kullanıcı |
+|---|---|---|
+| Yayında | Arşivlenir; arşivlenen veri seti silinemez, öyle kalır | TEMIZLIK |
+| KVKK Onayında, Yayın Onayında, Düzenleme Bekliyor | İptal edilir ve listeden kalkar | Veri setini oluşturan rol (detay sayfasındaki "Oluşturan"dan okunur; İptal Et yalnız oluşturana görünür) |
+| Satırında Sil olan (ör. Taslak) | Silinir | TEMIZLIK |
+| Arşivlendi, iptal edilmiş vb. | Dokunulmaz | |
+
+**Kaynaklar** veri setlerinden sonra silinir. Bağlı veri seti (arşivlenmiş ya da iptal edilmiş olsa bile) kalan kaynak silinemez ve atlanır. İşlenemeyen kayıt atlanır, temizlik durmaz; sonunda özet yazılır (`… silindi, … arşivlendi, … iptal edildi, … zaten kapalı, … atlandı`).
+
+**Güvenlik:** Temizlik yalnızca `base.url`'in host'u `cleanup.allowed.hosts` listesindeyse çalışır (her ortamın kendi dosyasında tanımlıdır); liste boşsa hiçbir şey silinmez. Canlı ortam bu listeye **eklenmemelidir**. İşlemler için `username.temizlik` kullanıcısı ve `BVAKP_PASSWORD_TEMIZLIK` gerekir.
+
+Temizliği testlerden bağımsız elle çalıştırmak için IntelliJ'de `OtomasyonKaynakTemizleyici.main` çalıştırılır; `cleanup.enabled`'dan bağımsızdır, host kilidi yine geçerlidir.
 
 ## Git'e eklenmeyenler
 

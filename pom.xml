@@ -59,7 +59,7 @@
         <surefire.plugin.version>3.5.4</surefire.plugin.version>
 
         <!-- Koşturulacak TestNG paketi; -Dsuite.xml=smoke.xml ile değiştirilir -->
-        <suite.xml>testng.xml</suite.xml>
+        <suite.xml>regression.xml</suite.xml>
     </properties>
 
 

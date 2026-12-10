@@ -108,12 +108,6 @@ public final class AllureArtifactCollector {
     }
   }
 
-  /** Arsivleyicinin fiziksel kanit dosyalarini siniflara ayirmasi icindir. */
-  public static String findArtifactClass(Path path) {
-    KanitSahibi sahip = findArtifactOwner(path);
-    return sahip == null ? null : sahip.sinifAdi();
-  }
-
   /** Dosyanın ait olduğu sınıf ve test; eşleşme yoksa null. */
   public static KanitSahibi findArtifactOwner(Path path) {
     if (path == null) {

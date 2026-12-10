@@ -64,7 +64,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
 
   /** Oluşturan kullanıcının İptal Et ile kapatabildiği statüler. */
   private static final Set<String> IPTAL_EDILEBILIR =
-          Set.of("KVKK Onayında", "Yayın Onayında", "Düzenleme Bekliyor");
+      Set.of("KVKK Onayında", "Yayın Onayında", "Düzenleme Bekliyor");
 
   /**
    * Kapanmış statüler: bir daha işlem yapılamaz, beklemeden geçilir. Bu kayıtlar her temizlikte
@@ -90,10 +90,10 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
   private static final Pattern AD_TARIHI = Pattern.compile("_(\\d{8}_\\d{6})_\\d{3}(?=_|$)");
 
   private static final DateTimeFormatter AD_TARIH_BICIMI =
-          DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+      DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
   private static final DateTimeFormatter LOG_TARIH_BICIMI =
-          DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+      DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
   /** Manuel çalıştırma: cleanup.enabled'dan bağımsızdır, ortam kilidi yine geçerlidir. */
   public static void main(String[] args) {
@@ -133,18 +133,18 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     String host = URI.create(ConfigManager.get("base.url")).getHost();
 
     Set<String> izinliHostlar =
-            Arrays.stream(ConfigManager.getOrDefault("cleanup.allowed.hosts", "").split(","))
-                    .map(String::trim)
-                    .filter(deger -> !deger.isEmpty())
-                    .map(deger -> deger.toLowerCase(Locale.ROOT))
-                    .collect(Collectors.toSet());
+        Arrays.stream(ConfigManager.getOrDefault("cleanup.allowed.hosts", "").split(","))
+            .map(String::trim)
+            .filter(deger -> !deger.isEmpty())
+            .map(deger -> deger.toLowerCase(Locale.ROOT))
+            .collect(Collectors.toSet());
 
     if (host == null || !izinliHostlar.contains(host.toLowerCase(Locale.ROOT))) {
       ReportManager.warn(
-              "Temizlik ATLANDI: '"
-                      + host
-                      + "' cleanup.allowed.hosts listesinde değil. "
-                      + "Silme yalnızca izin verilen test ortamlarında yapılır.");
+          "Temizlik ATLANDI: '"
+              + host
+              + "' cleanup.allowed.hosts listesinde değil. "
+              + "Silme yalnızca izin verilen test ortamlarında yapılır.");
       return false;
     }
 
@@ -159,13 +159,13 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     LocalDateTime sinir = LocalDateTime.now().minusHours(minimumSaat);
 
     ReportManager.info(
-            "OTOMASYON TEMİZLİĞİ BAŞLADI | Ön ek: '"
-                    + onEk
-                    + "' | "
-                    + minimumSaat
-                    + " saatten eski kayıtlar ("
-                    + sinir.format(LOG_TARIH_BICIMI)
-                    + " öncesi)");
+        "OTOMASYON TEMİZLİĞİ BAŞLADI | Ön ek: '"
+            + onEk
+            + "' | "
+            + minimumSaat
+            + " saatten eski kayıtlar ("
+            + sinir.format(LOG_TARIH_BICIMI)
+            + " öncesi)");
 
     avpOturumuHazirlama(PortalRol.TEMIZLIK);
 
@@ -178,7 +178,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     Sayac kaynaklar = kaynaklariTemizle(aktifPage, openDataPage, onEk, sinir);
 
     ReportManager.info(
-            "OTOMASYON TEMİZLİĞİ TAMAMLANDI | Veri seti: " + veriSetleri + " | Kaynak: " + kaynaklar);
+        "OTOMASYON TEMİZLİĞİ TAMAMLANDI | Veri seti: " + veriSetleri + " | Kaynak: " + kaynaklar);
   }
 
   // =====================================================================
@@ -187,15 +187,15 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
 
   /**
    * Eski otomasyon veri setlerini en eskiden başlayarak statüsüne göre kapatır: Yayında olanı
-   * arşivler, onay sürecindekini iptal eder, Sil butonu olanı siler. Önce TEMIZLIK rolünün
-   * işleri, sonra oluşturana göre gruplanan iptaller yapılır; böylece kullanıcı az değişir.
+   * arşivler, onay sürecindekini iptal eder, Sil butonu olanı siler. Önce TEMIZLIK rolünün işleri,
+   * sonra oluşturana göre gruplanan iptaller yapılır; böylece kullanıcı az değişir.
    */
   private Sayac veriSetleriniTemizle(
-          Page aktifPage,
-          OpenDataPublishPage publishPage,
-          OpenDataPublishFlow publishFlow,
-          String onEk,
-          LocalDateTime sinir) {
+      Page aktifPage,
+      OpenDataPublishPage publishPage,
+      OpenDataPublishFlow publishFlow,
+      String onEk,
+      LocalDateTime sinir) {
 
     Sayac sayac = new Sayac();
 
@@ -206,10 +206,10 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     adlariRaporla("Veri seti", bulunanlar.stream().map(VeriSetiSatiri::ad).toList());
 
     List<VeriSetiSatiri> silinecekler =
-            bulunanlar.stream()
-                    .filter(satir -> eskiMi(satir.ad(), sinir))
-                    .sorted(Comparator.comparing(satir -> adTarihi(satir.ad()).orElseThrow()))
-                    .toList();
+        bulunanlar.stream()
+            .filter(satir -> eskiMi(satir.ad(), sinir))
+            .sorted(Comparator.comparing(satir -> adTarihi(satir.ad()).orElseThrow()))
+            .toList();
 
     ReportManager.info("İşlenecek veri seti sayısı: " + silinecekler.size());
 
@@ -259,24 +259,24 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     }
 
     olusturanaGore.forEach(
-            (rol, satirlar) -> {
-              ReportManager.info(
-                      "İptal edilecek " + satirlar.size() + " veri seti | Oluşturan rol: " + rol);
-              for (VeriSetiSatiri satir : satirlar) {
-                try {
-                  if (!publishFlow.iptalEdilebilirMi(satir.ad(), rol, BUTON_KISA_TIMEOUT_MS)) {
-                    sayac.atla(satir.ad(), "İptal Et butonu yok (oluşturan rol: " + rol + ")");
-                    continue;
-                  }
-                  publishFlow.veriSetiIptalEtme(satir.ad(), rol, IPTAL_GEREKCESI);
-                  sayac.iptal(satir.ad());
-                } catch (RuntimeException e) {
-                  sayac.atla(
-                          satir.ad(), "İptal edilemedi (statü: " + satir.durum() + "): " + e.getMessage());
-                  ekraniToparla(aktifPage);
-                }
+        (rol, satirlar) -> {
+          ReportManager.info(
+              "İptal edilecek " + satirlar.size() + " veri seti | Oluşturan rol: " + rol);
+          for (VeriSetiSatiri satir : satirlar) {
+            try {
+              if (!publishFlow.iptalEdilebilirMi(satir.ad(), rol, BUTON_KISA_TIMEOUT_MS)) {
+                sayac.atla(satir.ad(), "İptal Et butonu yok (oluşturan rol: " + rol + ")");
+                continue;
               }
-            });
+              publishFlow.veriSetiIptalEtme(satir.ad(), rol, IPTAL_GEREKCESI);
+              sayac.iptal(satir.ad());
+            } catch (RuntimeException e) {
+              sayac.atla(
+                  satir.ad(), "İptal edilemedi (statü: " + satir.durum() + "): " + e.getMessage());
+              ekraniToparla(aktifPage);
+            }
+          }
+        });
 
     return sayac;
   }
@@ -287,7 +287,7 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
 
   /** Eski otomasyon kaynaklarını en eskiden başlayarak siler. */
   private Sayac kaynaklariTemizle(
-          Page aktifPage, OpenDataPage openDataPage, String onEk, LocalDateTime sinir) {
+      Page aktifPage, OpenDataPage openDataPage, String onEk, LocalDateTime sinir) {
 
     Sayac sayac = new Sayac();
 
@@ -297,10 +297,10 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
     adlariRaporla("Kaynak", bulunanlar);
 
     List<String> silinecekler =
-            bulunanlar.stream()
-                    .filter(ad -> eskiMi(ad, sinir))
-                    .sorted(Comparator.comparing(ad -> adTarihi(ad).orElseThrow()))
-                    .toList();
+        bulunanlar.stream()
+            .filter(ad -> eskiMi(ad, sinir))
+            .sorted(Comparator.comparing(ad -> adTarihi(ad).orElseThrow()))
+            .toList();
 
     ReportManager.info("Silinecek kaynak sayısı: " + silinecekler.size());
 
@@ -349,29 +349,29 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
   private static void adlariRaporla(String tur, List<String> adlar) {
 
     List<LocalDateTime> tarihler =
-            adlar.stream()
-                    .map(OtomasyonKaynakTemizleyici::adTarihi)
-                    .flatMap(Optional::stream)
-                    .sorted()
-                    .toList();
+        adlar.stream()
+            .map(OtomasyonKaynakTemizleyici::adTarihi)
+            .flatMap(Optional::stream)
+            .sorted()
+            .toList();
 
     if (!tarihler.isEmpty()) {
       ReportManager.info(
-              tur
-                      + " tarih aralığı | En eski: "
-                      + tarihler.get(0).format(LOG_TARIH_BICIMI)
-                      + " | En yeni: "
-                      + tarihler.get(tarihler.size() - 1).format(LOG_TARIH_BICIMI));
+          tur
+              + " tarih aralığı | En eski: "
+              + tarihler.get(0).format(LOG_TARIH_BICIMI)
+              + " | En yeni: "
+              + tarihler.get(tarihler.size() - 1).format(LOG_TARIH_BICIMI));
     }
 
     List<String> tarihsizler = adlar.stream().filter(ad -> adTarihi(ad).isEmpty()).toList();
     if (!tarihsizler.isEmpty()) {
       ReportManager.warn(
-              tur
-                      + " adından tarih okunamadı, dokunulmayacak ("
-                      + tarihsizler.size()
-                      + "): "
-                      + String.join(", ", tarihsizler));
+          tur
+              + " adından tarih okunamadı, dokunulmayacak ("
+              + tarihsizler.size()
+              + "): "
+              + String.join(", ", tarihsizler));
     }
   }
 
@@ -414,8 +414,8 @@ public class OtomasyonKaynakTemizleyici extends AvpBaseTest {
   /** cleanup.min.age.hours ayarını okur; geçersiz veya 1'den küçükse varsayılanı döndürür. */
   private static int minimumSaat() {
     String deger =
-            ConfigManager.getOrDefault(
-                    "cleanup.min.age.hours", String.valueOf(VARSAYILAN_MINIMUM_SAAT));
+        ConfigManager.getOrDefault(
+            "cleanup.min.age.hours", String.valueOf(VARSAYILAN_MINIMUM_SAAT));
     try {
       int saat = Integer.parseInt(deger.trim());
       return saat >= 1 ? saat : VARSAYILAN_MINIMUM_SAAT;

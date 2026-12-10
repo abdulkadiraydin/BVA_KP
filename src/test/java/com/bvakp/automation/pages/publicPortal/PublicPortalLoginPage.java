@@ -148,13 +148,14 @@ public class PublicPortalLoginPage extends PublicPortalBasePage {
     hesapMenusu.click();
     cikisButonu.click();
   }
+
   /** Hesap menüsünü açıp "Hesabım"a tıklar. */
   public void hesapMenusundenHesabimAcma() {
     sayfaHazirOlanaKadarBekleme();
     hesapMenusu.click();
     page.locator(".bvakp-account-menu a.dropdown-item")
-            .filter(new Locator.FilterOptions().setHasText("Hesabım"))
-            .click();
+        .filter(new Locator.FilterOptions().setHasText("Hesabım"))
+        .click();
     sayfaHazirOlanaKadarBekleme();
   }
 

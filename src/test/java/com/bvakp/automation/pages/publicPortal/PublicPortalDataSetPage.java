@@ -7,7 +7,6 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -363,6 +362,7 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
     String metin = ozetBilgiler.filter(new Locator.FilterOptions().setHasText(birim)).innerText();
     return Integer.parseInt(metin.replaceAll("\\D", ""));
   }
+
   // =====================================================================
   // Paylaş
   // =====================================================================
@@ -394,16 +394,16 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
   @SuppressWarnings("unchecked")
   public List<PaylasimSecenegi> paylasimSecenekleriniOkuma() {
     List<Map<String, String>> ham =
-            (List<Map<String, String>>)
-                    paylasMenusu()
-                            .locator(".dropdown-item")
-                            .evaluateAll(
-                                    "els => els.map(e => ({"
-                                            + " ad: Array.from(e.childNodes)"
-                                            + "   .filter(n => !(n.classList && n.classList.contains('visually-hidden')))"
-                                            + "   .map(n => n.textContent).join('').trim(),"
-                                            + " adres: e.getAttribute('href') || e.getAttribute('data-url') || ''"
-                                            + "}))");
+        (List<Map<String, String>>)
+            paylasMenusu()
+                .locator(".dropdown-item")
+                .evaluateAll(
+                    "els => els.map(e => ({"
+                        + " ad: Array.from(e.childNodes)"
+                        + "   .filter(n => !(n.classList && n.classList.contains('visually-hidden')))"
+                        + "   .map(n => n.textContent).join('').trim(),"
+                        + " adres: e.getAttribute('href') || e.getAttribute('data-url') || ''"
+                        + "}))");
     List<PaylasimSecenegi> secenekler = new ArrayList<>();
     for (Map<String, String> s : ham) {
       secenekler.add(new PaylasimSecenegi(s.get("ad"), s.get("adres")));
@@ -417,13 +417,12 @@ public class PublicPortalDataSetPage extends PublicPortalBasePage {
   public String baglantiyiKopyalama() {
     String origin = page.evaluate("() => location.origin").toString();
     page.context()
-            .grantPermissions(
-                    List.of("clipboard-read", "clipboard-write"),
-                    new BrowserContext.GrantPermissionsOptions().setOrigin(origin));
+        .grantPermissions(
+            List.of("clipboard-read", "clipboard-write"),
+            new BrowserContext.GrantPermissionsOptions().setOrigin(origin));
     paylasMenusu()
-            .getByRole(
-                    AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(BAGLANTIYI_KOPYALA))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(BAGLANTIYI_KOPYALA))
+        .click();
     return page.evaluate("() => navigator.clipboard.readText()").toString().trim();
   }
 }

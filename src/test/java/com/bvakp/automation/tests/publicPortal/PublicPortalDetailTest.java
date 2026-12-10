@@ -183,11 +183,11 @@ public class PublicPortalDetailTest extends AvpBaseTest {
 
     if (sonraki > onceki + 1) {
       ReportManager.warn(
-              "İndirme sayısı birden fazla arttı ("
-                      + onceki
-                      + " → "
-                      + sonraki
-                      + "); aynı anda başka test de indirmiş olabilir.");
+          "İndirme sayısı birden fazla arttı ("
+              + onceki
+              + " → "
+              + sonraki
+              + "); aynı anda başka test de indirmiş olabilir.");
     }
     ReportManager.pass("İndirme sayısı güncellendi: " + onceki + " → " + sonraki);
   }

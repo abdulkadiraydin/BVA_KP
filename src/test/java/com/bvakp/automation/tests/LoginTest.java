@@ -31,8 +31,8 @@ public class LoginTest extends BaseTest {
     loginPage.girisSayfasiAcma();
 
     Assert.assertTrue(
-            loginPage.girisEkraniGoruntuleniyorMu(),
-            "Login ekranı gerekli alanlarla birlikte görüntülenemedi.");
+        loginPage.girisEkraniGoruntuleniyorMu(),
+        "Login ekranı gerekli alanlarla birlikte görüntülenemedi.");
 
     return loginPage;
   }
@@ -53,11 +53,12 @@ public class LoginTest extends BaseTest {
     LoginPage loginPage = girisEkraniniAc();
 
     String kullanici = PortalRol.HAZIRLAYAN.kullaniciAdi();
-    ReportManager.step("Geçerli kullanıcı bilgileri ile giriş yapılıyor | Rol: HAZIRLAYAN | " + kullanici);
+    ReportManager.step(
+        "Geçerli kullanıcı bilgileri ile giriş yapılıyor | Rol: HAZIRLAYAN | " + kullanici);
     loginPage.girisYapma(kullanici, PortalRol.HAZIRLAYAN.parola());
 
     Assert.assertTrue(
-            loginPage.basariliGirisYapildiMi(), "Geçerli kullanıcı bilgileri ile giriş yapılamadı.");
+        loginPage.basariliGirisYapildiMi(), "Geçerli kullanıcı bilgileri ile giriş yapılamadı.");
 
     ReportManager.info("BAŞARILI GİRİŞ KONTROLÜ TAMAMLANDI");
   }
@@ -73,9 +74,9 @@ public class LoginTest extends BaseTest {
     String gecerliSifre = PortalRol.HAZIRLAYAN.parola();
 
     return new Object[][] {
-            {"Hatalı kullanıcı adı", HATALI_KULLANICI_ADI, gecerliSifre},
-            {"Hatalı şifre", gecerliKullaniciAdi, HATALI_SIFRE},
-            {"Hatalı kullanıcı adı ve şifre", HATALI_KULLANICI_ADI, HATALI_SIFRE}
+      {"Hatalı kullanıcı adı", HATALI_KULLANICI_ADI, gecerliSifre},
+      {"Hatalı şifre", gecerliKullaniciAdi, HATALI_SIFRE},
+      {"Hatalı kullanıcı adı ve şifre", HATALI_KULLANICI_ADI, HATALI_SIFRE}
     };
   }
 
@@ -89,15 +90,15 @@ public class LoginTest extends BaseTest {
     loginPage.girisYapma(kullaniciAdi, sifre);
 
     Assert.assertTrue(
-            loginPage.girisHataMesajiGoruntulendiMi(), senaryo + ": hata mesajı görüntülenmedi.");
+        loginPage.girisHataMesajiGoruntulendiMi(), senaryo + ": hata mesajı görüntülenmedi.");
 
     Assert.assertEquals(
-            loginPage.girisHataMesajiAlma(),
-            GIRIS_HATA_MESAJI,
-            senaryo + ": beklenen hata mesajı görüntülenmedi.");
+        loginPage.girisHataMesajiAlma(),
+        GIRIS_HATA_MESAJI,
+        senaryo + ": beklenen hata mesajı görüntülenmedi.");
     Assert.assertTrue(
-            loginPage.girisEkraniGoruntuleniyorMu(),
-            senaryo + ": başarısız girişten sonra login ekranında kalınmadı.");
+        loginPage.girisEkraniGoruntuleniyorMu(),
+        senaryo + ": başarısız girişten sonra login ekranında kalınmadı.");
 
     ReportManager.info("HATALI GİRİŞ KONTROLÜ BAŞARILI | " + senaryo);
   }
@@ -114,11 +115,11 @@ public class LoginTest extends BaseTest {
 
     String kullanici = PortalRol.YETKISIZ.kullaniciAdi();
     ReportManager.step(
-            "Açık Veri Yönetimi yetkisi olmayan kullanıcıyla giriş yapılıyor | Rol: YETKISIZ | "
-                    + kullanici);
+        "Açık Veri Yönetimi yetkisi olmayan kullanıcıyla giriş yapılıyor | Rol: YETKISIZ | "
+            + kullanici);
     loginPage.girisYapma(kullanici, PortalRol.YETKISIZ.parola());
     Assert.assertTrue(
-            loginPage.basariliGirisYapildiMi(), "Ön koşul: yetkisiz kullanıcıyla giriş yapılamadı.");
+        loginPage.basariliGirisYapildiMi(), "Ön koşul: yetkisiz kullanıcıyla giriş yapılamadı.");
 
     ReportManager.step("Açık Veri Yönetimi açılıyor.");
     OpenDataPage openDataPage = new OpenDataPage(page());
@@ -127,22 +128,22 @@ public class LoginTest extends BaseTest {
     String uyari = openDataPage.yetkiHatasiOkuma();
     SoftAssert soft = new SoftAssert();
     soft.assertTrue(
-            uyari.contains("Bu işlem için yetkiniz bulunmuyor"), "Yetki uyarısı görünmedi: " + uyari);
+        uyari.contains("Bu işlem için yetkiniz bulunmuyor"), "Yetki uyarısı görünmedi: " + uyari);
     soft.assertTrue(uyari.contains("SECURITY.ACCESS_DENIED"), "Hata kodu yok: " + uyari);
 
     ReportManager.step("Veri Seti Yönetimi sekmesi açılıyor.");
     OpenDataPublishPage publishPage = new OpenDataPublishPage(page());
     publishPage.veriSetiYonetimiSekmesineGecme();
     Assert.assertTrue(
-            publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi sekmesi açılmadı.");
+        publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi sekmesi açılmadı.");
 
     String yonetimUyarisi = openDataPage.yetkiHatasiOkuma();
     soft.assertTrue(
-            yonetimUyarisi.contains("Bu işlem için yetkiniz bulunmuyor"),
-            "Veri Seti Yönetimi'nde yetki uyarısı görünmedi: " + yonetimUyarisi);
+        yonetimUyarisi.contains("Bu işlem için yetkiniz bulunmuyor"),
+        "Veri Seti Yönetimi'nde yetki uyarısı görünmedi: " + yonetimUyarisi);
     soft.assertTrue(
-            yonetimUyarisi.contains("SECURITY.ACCESS_DENIED"),
-            "Veri Seti Yönetimi'nde hata kodu yok: " + yonetimUyarisi);
+        yonetimUyarisi.contains("SECURITY.ACCESS_DENIED"),
+        "Veri Seti Yönetimi'nde hata kodu yok: " + yonetimUyarisi);
     soft.assertAll();
 
     ReportManager.info("YETKİSİZ ERİŞİM KONTROLÜ BAŞARILI | İki sekmede SECURITY.ACCESS_DENIED");

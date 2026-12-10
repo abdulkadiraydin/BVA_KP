@@ -35,3 +35,6 @@ logs/
 # İşletim sistemi
 .DS_Store
 Thumbs.db
+
+*.rar
+*.zip

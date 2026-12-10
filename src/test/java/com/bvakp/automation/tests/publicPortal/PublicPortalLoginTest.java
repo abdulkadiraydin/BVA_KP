@@ -188,6 +188,7 @@ public class PublicPortalLoginTest extends BaseTest {
 
     ReportManager.pass("Çıkıştan önceki oturum çerezleri geçersiz.");
   }
+
   /**
    * Yöneticinin oturumu açıkken Yönetim ekranına eriştiğini; çıkış yaptıktan sonra aynı adresin
    * oturumsuz açılamadığını (403 ya da giriş ekranı) doğrular.
@@ -218,11 +219,12 @@ public class PublicPortalLoginTest extends BaseTest {
     ReportManager.info("Çıkıştan sonra yanıt: " + sonra.status() + " | " + page().url());
 
     Assert.assertTrue(
-            sonra.status() == 403 || page().url().contains("/user/login"),
-            "Çıkıştan sonra Yönetim ekranı açıldı: " + sonra.status() + " | " + page().url());
+        sonra.status() == 403 || page().url().contains("/user/login"),
+        "Çıkıştan sonra Yönetim ekranı açıldı: " + sonra.status() + " | " + page().url());
 
     ReportManager.pass("Çıkıştan sonra Yönetim ekranına erişilemiyor: " + sonra.status());
   }
+
   /**
    * Verilen oturum çerezleriyle ayrı bir tarayıcı açar ve adreste kullanıcının girişli görünüp
    * görünmediğini döner. Tarayıcı her durumda kapatılır.
@@ -241,7 +243,7 @@ public class PublicPortalLoginTest extends BaseTest {
 
   /** Giriş yapmadan "Veri Talebi Oluştur"a tıklanınca giriş ekranına yönlendirildiğini doğrular. */
   @Test
-  public void girisYapmadanTalepGirisEkraninaYonlendirir() {
+  public void oturumsuzTalepGiriseGider() {
 
     PublicPortalLoginPage loginPage = new PublicPortalLoginPage(page());
 

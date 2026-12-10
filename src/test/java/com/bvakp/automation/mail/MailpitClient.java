@@ -26,9 +26,9 @@ public class MailpitClient {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
   private static final Pattern DOGRULAMA_BAGLANTISI =
-          Pattern.compile("https?://\\S+/user/verify/\\S+");
+      Pattern.compile("https?://\\S+/user/verify/\\S+");
   private static final Pattern SIFIRLAMA_BAGLANTISI =
-          Pattern.compile("https?://\\S+/user/reset/\\S+");
+      Pattern.compile("https?://\\S+/user/reset/\\S+");
   private static final Duration EPOSTA_BEKLEME = Duration.ofSeconds(60);
 
   private final APIRequestContext istek;
@@ -68,14 +68,14 @@ public class MailpitClient {
   private String baglantiBekleme(String eposta, Pattern kalip, String tur) {
     ReportManager.step("Mailpit'te " + tur.toLowerCase() + " e-postası bekleniyor: " + eposta);
     String baglanti =
-            Awaitility.await(tur + " e-postası: " + eposta)
-                    .atMost(EPOSTA_BEKLEME)
-                    .pollInterval(Duration.ofSeconds(2))
-                    .ignoreExceptions()
-                    .until(
-                            () -> sonMesajMetni(eposta).flatMap(metin -> baglantiBulma(metin, kalip)),
-                            Optional::isPresent)
-                    .orElseThrow();
+        Awaitility.await(tur + " e-postası: " + eposta)
+            .atMost(EPOSTA_BEKLEME)
+            .pollInterval(Duration.ofSeconds(2))
+            .ignoreExceptions()
+            .until(
+                () -> sonMesajMetni(eposta).flatMap(metin -> baglantiBulma(metin, kalip)),
+                Optional::isPresent)
+            .orElseThrow();
     ReportManager.info(tur + " e-postası geldi; bağlantı alındı (anahtar loglanmaz).");
     return baglanti;
   }
@@ -88,12 +88,12 @@ public class MailpitClient {
   /** Adrese gelen en son e-postanın tamamı (konu, metin…); e-posta yoksa boş. */
   private Optional<JsonNode> sonMesaj(String eposta) {
     JsonNode arama =
-            jsonOkuma(
-                    istek.get(
-                            kokAdres + "/api/v1/search",
-                            RequestOptions.create()
-                                    .setQueryParam("query", "to:\"" + eposta + "\"")
-                                    .setQueryParam("limit", 1)));
+        jsonOkuma(
+            istek.get(
+                kokAdres + "/api/v1/search",
+                RequestOptions.create()
+                    .setQueryParam("query", "to:\"" + eposta + "\"")
+                    .setQueryParam("limit", 1)));
     JsonNode mesajlar = arama.path("messages");
     if (mesajlar.isEmpty()) {
       return Optional.empty();
@@ -110,7 +110,7 @@ public class MailpitClient {
   private static JsonNode jsonOkuma(APIResponse yanit) {
     if (!yanit.ok()) {
       throw new IllegalStateException(
-              "Mailpit yanıtı başarısız: " + yanit.status() + " " + yanit.url());
+          "Mailpit yanıtı başarısız: " + yanit.status() + " " + yanit.url());
     }
     try {
       return MAPPER.readTree(yanit.text());

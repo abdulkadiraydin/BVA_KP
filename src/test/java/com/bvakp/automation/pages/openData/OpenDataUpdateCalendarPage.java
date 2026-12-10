@@ -50,10 +50,10 @@ public class OpenDataUpdateCalendarPage extends BasePage {
       guncellemeTakvimiSekmesi().click(new Locator.ClickOptions().setTimeout(15_000));
     } catch (PlaywrightException e) {
       throw new IllegalStateException(
-              "Güncelleme Takvimi sekmesi bulunamadı. URL: "
-                      + page.url()
-                      + " | Hata: "
-                      + e.getMessage());
+          "Güncelleme Takvimi sekmesi bulunamadı. URL: "
+              + page.url()
+              + " | Hata: "
+              + e.getMessage());
     }
     planTablosu().waitFor();
   }
@@ -63,11 +63,6 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     return gorunurMu(guncellemeTakvimiSekmesi().and(page.locator("[aria-selected='true']")));
   }
 
-  /** Güncelleme Takvimi sekmesi görünüyorsa true döner (yetkisiz kullanıcıda görünmemeli). */
-  public boolean takvimSekmesiGorunurMu() {
-    return guncellemeTakvimiSekmesi().isVisible();
-  }
-
   // =====================================================================
   // Dönem seçici ve özet kartları
   // =====================================================================
@@ -75,7 +70,7 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** "İşlem dönemi" açılır listesi; erişilebilir adı seçili değeri de içerir. */
   private Locator donemSecici() {
     return page.getByRole(
-            AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(Pattern.compile("^İşlem dönemi")));
+        AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName(Pattern.compile("^İşlem dönemi")));
   }
 
   /** Listede seçili dönemin değeri (7d, 30d, 90d, 1y); listenin yanındaki gizli alandan okunur. */
@@ -92,7 +87,7 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     page.locator("li[role='option'][data-value='" + value + "']").click();
     try {
       page.waitForLoadState(
-              LoadState.NETWORKIDLE, new Page.WaitForLoadStateOptions().setTimeout(10_000));
+          LoadState.NETWORKIDLE, new Page.WaitForLoadStateOptions().setTimeout(10_000));
     } catch (PlaywrightException e) {
       // Sayfa arka planda sürekli istek atıyorsa ağ hiç durulmaz; kart kontrolleri yine bekler.
     }
@@ -102,8 +97,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   public boolean donemSeciliMi(String value) {
     try {
       page.waitForCondition(
-              () -> value.equals(seciliDonem()),
-              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+          () -> value.equals(seciliDonem()),
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
       return true;
     } catch (PlaywrightException e) {
       return false;
@@ -113,9 +108,9 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Başlığı verilen özet kartının değer alanı. */
   private Locator ozetKartiDegeri(String baslik) {
     return page.locator("div.MuiCard-root")
-            .filter(new Locator.FilterOptions().setHasText(baslik))
-            .locator("p")
-            .first();
+        .filter(new Locator.FilterOptions().setHasText(baslik))
+        .locator("p")
+        .first();
   }
 
   /** Kartın değeri Türkçe biçimli bir sayı olana kadar bekler (ör. "30", "1.234"). */
@@ -131,8 +126,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Kartın değeri boş değilse true döner (ör. "10 sn"). */
   public boolean ozetKartiDoluMu(String baslik) {
     return gorunurMu(
-            ozetKartiDegeri(baslik)
-                    .filter(new Locator.FilterOptions().setHasText(Pattern.compile("\\S"))));
+        ozetKartiDegeri(baslik)
+            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("\\S"))));
   }
 
   // =====================================================================
@@ -152,10 +147,10 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Plan tablosunda veri setinin satırı. */
   private Locator planSatiri(String veriSetiAdi) {
     return planBolumu()
-            .locator("[role='row']")
-            .filter(
-                    new Locator.FilterOptions()
-                            .setHas(page.locator("[data-field='name'] p[title='" + veriSetiAdi + "']")));
+        .locator("[role='row']")
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(page.locator("[data-field='name'] p[title='" + veriSetiAdi + "']")));
   }
 
   /** Plan tablosunun arama kutusuna metin yazar. */
@@ -199,13 +194,13 @@ public class OpenDataUpdateCalendarPage extends BasePage {
    */
   public void planSiklikFiltresiDegistirme(String secenek) {
     planBolumu()
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sıklık filtrele"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Sıklık filtrele"))
+        .click();
     Locator pencere = page.locator(".MuiPopover-paper");
     pencere
-            .locator("label")
-            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + secenek + "$")))
-            .click();
+        .locator("label")
+        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + secenek + "$")))
+        .click();
     page.keyboard().press("Escape");
     pencere.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
   }
@@ -219,8 +214,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     Locator hucreler = planTablosu().locator("[role='row'][data-id] [data-field='frequency']");
     try {
       page.waitForCondition(
-              () -> hucreler.allInnerTexts().stream().allMatch(s -> beklenen.matcher(s).find()),
-              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+          () -> hucreler.allInnerTexts().stream().allMatch(s -> beklenen.matcher(s).find()),
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
     } catch (TimeoutError e) {
       // Filtre uygulanmadıysa testteki kontrol bunu raporlar.
     }
@@ -230,8 +225,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Plan satırındaki "Veri setine git" butonuna tıklar. */
   public void planSatirindanVeriSetineGitme(String veriSetiAdi) {
     planSatiri(veriSetiAdi)
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Veri setine git"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Veri setine git"))
+        .click();
   }
 
   // =====================================================================
@@ -240,28 +235,28 @@ public class OpenDataUpdateCalendarPage extends BasePage {
 
   private Locator planDuzenlemePenceresi() {
     return page.getByRole(AriaRole.DIALOG)
-            .filter(new Locator.FilterOptions().setHasText("Güncelleme Planını Düzenle"));
+        .filter(new Locator.FilterOptions().setHasText("Güncelleme Planını Düzenle"));
   }
 
   /** Plan tablosunda veri setinin "Planı düzenle" butonuna tıklar ve pencereyi bekler. */
   public void planDuzenlemeAcma(String veriSetiAdi) {
     planSatiri(veriSetiAdi)
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Planı düzenle"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Planı düzenle"))
+        .click();
     planDuzenlemePenceresi().waitFor();
   }
 
   /** Penceredeki "Şu anki plan: …" ve "Sonraki çalışma: …" satırları, tek metin olarak. */
   public String planDuzenlemeMevcutBilgiAlma() {
     return planDuzenlemePenceresi()
-            .locator("p")
-            .filter(
-                    new Locator.FilterOptions()
-                            .setHasText(Pattern.compile("^(Şu anki plan|Sonraki çalışma):")))
-            .allInnerTexts()
-            .stream()
-            .map(String::trim)
-            .collect(java.util.stream.Collectors.joining(" | "));
+        .locator("p")
+        .filter(
+            new Locator.FilterOptions()
+                .setHasText(Pattern.compile("^(Şu anki plan|Sonraki çalışma):")))
+        .allInnerTexts()
+        .stream()
+        .map(String::trim)
+        .collect(java.util.stream.Collectors.joining(" | "));
   }
 
   /** Penceredeki Sıklık değeri. */
@@ -283,14 +278,14 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   public void planDuzenlemeAralikSecme(String aralik) {
     aralikKutusu().click();
     page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(aralik).setExact(true))
-            .click();
+        .click();
   }
 
   /** "Sıradaki çalışmalar" önizlemesindeki tarihler ("08.12.2026 03:00"; gün adı atılır). */
-  public List<String> planDuzenlemeSiradakiCalismalar() {
+  public List<String> planSiradakiCalismalar() {
     return planDuzenlemePenceresi().locator("ol li").allInnerTexts().stream()
-            .map(metin -> metin.split(",")[0].trim())
-            .toList();
+        .map(metin -> metin.split(",")[0].trim())
+        .toList();
   }
 
   /** Kaydet butonu aktifse true döner (değişiklik yokken pasiftir). */
@@ -302,22 +297,22 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   public void planDuzenlemeKaydetme() {
     planDuzenlemeButonu("Kaydet").click();
     planDuzenlemePenceresi()
-            .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
   }
 
   /** İptal ile pencereyi kapatır. */
   public void planDuzenlemeIptal() {
     planDuzenlemeButonu("İptal").click();
     planDuzenlemePenceresi()
-            .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
   }
 
   /** Plan tablosunda veri setinin sıklığı eski değerden farklı olana kadar bekler (10 sn). */
   public boolean planSikligiDegistiMi(String veriSetiAdi, String eskiSiklik) {
     try {
       page.waitForCondition(
-              () -> !planSikligiAlma(veriSetiAdi).equals(eskiSiklik),
-              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+          () -> !planSikligiAlma(veriSetiAdi).equals(eskiSiklik),
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
       return true;
     } catch (PlaywrightException e) {
       return false;
@@ -326,12 +321,12 @@ public class OpenDataUpdateCalendarPage extends BasePage {
 
   private Locator aralikKutusu() {
     return planDuzenlemePenceresi()
-            .getByRole(AriaRole.COMBOBOX, new Locator.GetByRoleOptions().setName("Aralık"));
+        .getByRole(AriaRole.COMBOBOX, new Locator.GetByRoleOptions().setName("Aralık"));
   }
 
   private Locator planDuzenlemeButonu(String ad) {
     return planDuzenlemePenceresi()
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(ad).setExact(true));
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(ad).setExact(true));
   }
 
   // =====================================================================
@@ -341,7 +336,7 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Ay dışı günler (dayOutsideMonth) elenir. */
   private Locator takvimGunu(int gun) {
     return page.locator("button.MuiPickersDay-root:not(.MuiPickersDay-dayOutsideMonth)")
-            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + gun + "$")));
+        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + gun + "$")));
   }
 
   /**
@@ -350,8 +345,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
    */
   public boolean gunBasariliMi(int gun) {
     return gorunurMu(
-            takvimGunu(gun)
-                    .and(page.locator("[aria-label*=' başarılı']:not([aria-label*=', 0 başarılı'])")));
+        takvimGunu(gun)
+            .and(page.locator("[aria-label*=' başarılı']:not([aria-label*=', 0 başarılı'])")));
   }
 
   /** Seçili günün listesinde veri seti görünüyorsa true döner. */
@@ -368,13 +363,13 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   public void takvimAyiDegistirme(boolean sonraki) {
     String onceki = takvimAyiAlma();
     page.getByRole(
-                    AriaRole.BUTTON,
-                    new Page.GetByRoleOptions().setName(sonraki ? "Next month" : "Previous month"))
-            .click();
+            AriaRole.BUTTON,
+            new Page.GetByRoleOptions().setName(sonraki ? "Next month" : "Previous month"))
+        .click();
     page.waitForCondition(
-            () ->
-                    page.locator(".MuiPickersCalendarHeader-label").count() == 1
-                            && !takvimAyiAlma().equals(onceki));
+        () ->
+            page.locator(".MuiPickersCalendarHeader-label").count() == 1
+                && !takvimAyiAlma().equals(onceki));
   }
 
   /**
@@ -389,9 +384,9 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     takvim.locator("button.MuiPickersDay-root").first().waitFor();
     page.waitForCondition(() -> page.locator(".MuiDayCalendarSkeleton-root").count() == 0);
     return (List<String>)
-            takvim
-                    .locator("button.MuiPickersDay-root[aria-label]")
-                    .evaluateAll("gunler => gunler.map(g => g.getAttribute('aria-label'))");
+        takvim
+            .locator("button.MuiPickersDay-root[aria-label]")
+            .evaluateAll("gunler => gunler.map(g => g.getAttribute('aria-label'))");
   }
 
   // =====================================================================
@@ -406,18 +401,18 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** İşlem Geçmişinde veri setinin satırı. */
   private Locator gecmisSatiri(String veriSetiAdi) {
     return gecmisBolumu()
-            .locator("[role='row']")
-            .filter(
-                    new Locator.FilterOptions()
-                            .setHas(page.locator("[data-field='datasetName'] p[title='" + veriSetiAdi + "']")));
+        .locator("[role='row']")
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(page.locator("[data-field='datasetName'] p[title='" + veriSetiAdi + "']")));
   }
 
   /** İşlem geçmişinde "Durum" listesinden sonucu seçer (ör. SUCCEEDED, FAILED). */
   public void gecmisSonucFiltresiSecme(String sonuc) {
     gecmisBolumu()
-            .getByRole(
-                    AriaRole.COMBOBOX, new Locator.GetByRoleOptions().setName(Pattern.compile("^Durum")))
-            .click();
+        .getByRole(
+            AriaRole.COMBOBOX, new Locator.GetByRoleOptions().setName(Pattern.compile("^Durum")))
+        .click();
     page.locator("li[role='option'][data-value='" + sonuc + "']").click();
   }
 
@@ -428,22 +423,22 @@ public class OpenDataUpdateCalendarPage extends BasePage {
    */
   public void gecmisVeriSetiFiltreleme(String veriSetiAdi) {
     Locator giris =
-            gecmisBolumu()
-                    .getByRole(
-                            AriaRole.COMBOBOX,
-                            new Locator.GetByRoleOptions().setName("Veri seti").setExact(true));
+        gecmisBolumu()
+            .getByRole(
+                AriaRole.COMBOBOX,
+                new Locator.GetByRoleOptions().setName("Veri seti").setExact(true));
     giris.click();
     giris.fill(veriSetiAdi);
     page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(veriSetiAdi))
-            .first()
-            .click();
+        .first()
+        .click();
     try {
       page.waitForCondition(
-              () -> {
-                List<String> satirlar = gecmisVeriSetleriniOkuma();
-                return !satirlar.isEmpty() && satirlar.stream().allMatch(veriSetiAdi::equals);
-              },
-              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+          () -> {
+            List<String> satirlar = gecmisVeriSetleriniOkuma();
+            return !satirlar.isEmpty() && satirlar.stream().allMatch(veriSetiAdi::equals);
+          },
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
     } catch (TimeoutError e) {
       // Filtre uygulanmadıysa testteki kontrol bunu raporlar.
     }
@@ -518,14 +513,14 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     }
 
     ReportManager.warn(
-            "Geçmiş sonucu "
-                    + GECMIS_SONUC_TIMEOUT_MS / 1000
-                    + " sn içinde '"
-                    + beklenenSonuc
-                    + "' olmadı: "
-                    + veriSetiAdi
-                    + " | Son görülen: "
-                    + sonDurum);
+        "Geçmiş sonucu "
+            + GECMIS_SONUC_TIMEOUT_MS / 1000
+            + " sn içinde '"
+            + beklenenSonuc
+            + "' olmadı: "
+            + veriSetiAdi
+            + " | Son görülen: "
+            + sonDurum);
     return false;
   }
 
@@ -533,15 +528,15 @@ public class OpenDataUpdateCalendarPage extends BasePage {
    * İşlem Geçmişinin Tetikleyen filtresinde seçeneği işaretler ya da işareti kaldırır (ör.
    * "Otomatik", "Manuel") ve filtre penceresini kapatır.
    */
-  public void gecmisTetikleyenFiltresiDegistirme(String secenek) {
+  public void gecmisTetikleyenFiltresiSecme(String secenek) {
     gecmisBolumu()
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Tetikleyen filtrele"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Tetikleyen filtrele"))
+        .click();
     Locator pencere = page.locator(".MuiPopover-paper");
     pencere
-            .locator("label")
-            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + secenek + "$")))
-            .click();
+        .locator("label")
+        .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + secenek + "$")))
+        .click();
     page.keyboard().press("Escape");
     pencere.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
   }
@@ -555,12 +550,12 @@ public class OpenDataUpdateCalendarPage extends BasePage {
     Locator hucreler = gecmisBolumu().locator("[role='row'][data-id] [data-field='trigger']");
     try {
       page.waitForCondition(
-              () -> {
-                List<String> degerler = hucreler.allInnerTexts();
-                return !degerler.isEmpty()
-                        && degerler.stream().allMatch(d -> d.trim().startsWith(beklenen));
-              },
-              new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
+          () -> {
+            List<String> degerler = hucreler.allInnerTexts();
+            return !degerler.isEmpty()
+                && degerler.stream().allMatch(d -> d.trim().startsWith(beklenen));
+          },
+          new Page.WaitForConditionOptions().setTimeout(SATIR_TIMEOUT_MS));
     } catch (TimeoutError e) {
       // Filtre uygulanmadıysa ya da kayıt yoksa testteki kontrol bunu raporlar.
     }
@@ -576,11 +571,11 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** İşlem Geçmişi tablosunda görünen satırların veri seti adları. */
   public List<String> gecmisVeriSetleriniOkuma() {
     return gecmisBolumu()
-            .locator("[role='row'] [data-field='datasetName'] p")
-            .allInnerTexts()
-            .stream()
-            .map(String::trim)
-            .toList();
+        .locator("[role='row'] [data-field='datasetName'] p")
+        .allInnerTexts()
+        .stream()
+        .map(String::trim)
+        .toList();
   }
 
   // =====================================================================
@@ -595,9 +590,9 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Takvimde seçili günün listesinden veri setinin kaydına tıklar ve çekmeceyi bekler. */
   public void gunListesindenKayitAcma(String veriSetiAdi) {
     page.locator("li")
-            .filter(new Locator.FilterOptions().setHas(page.locator("p[title='" + veriSetiAdi + "']")))
-            .first()
-            .click();
+        .filter(new Locator.FilterOptions().setHas(page.locator("p[title='" + veriSetiAdi + "']")))
+        .first()
+        .click();
     detayCekmecesi().waitFor();
   }
 
@@ -614,11 +609,11 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Etiket metnine göre değer okur. Örn: "Tetikleyen", "Versiyon", "İşlenen kayıt", "Deneme" */
   public String detayAlanDegeriAlma(String etiket) {
     return detayCekmecesi()
-            .getByText(etiket, new Locator.GetByTextOptions().setExact(true))
-            .first()
-            .locator("xpath=following-sibling::div[1]")
-            .innerText()
-            .trim();
+        .getByText(etiket, new Locator.GetByTextOptions().setExact(true))
+        .first()
+        .locator("xpath=following-sibling::div[1]")
+        .innerText()
+        .trim();
   }
 
   /** Çekmecedeki Akış bölümünün metnini döndürür. */
@@ -629,8 +624,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Çekmecedeki Veri setine git butonuna tıklar. */
   public void detaydaVeriSetineGitTiklama() {
     detayCekmecesi()
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Veri setine git"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Veri setine git"))
+        .click();
   }
 
   /** Çekmeceyi Kapat ile kapatır. */
@@ -650,8 +645,8 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Veri seti detay sayfası açıldıysa ve başlık veri seti adıysa true döner. */
   public boolean detayBasligiDogruMu(String veriSetiAdi) {
     return gorunurMu(
-            page.getByRole(
-                    AriaRole.HEADING, new Page.GetByRoleOptions().setName(veriSetiAdi).setExact(true)));
+        page.getByRole(
+            AriaRole.HEADING, new Page.GetByRoleOptions().setName(veriSetiAdi).setExact(true)));
   }
 
   /** Veri seti detayında adı verilen sekmeye geçer. */
@@ -667,22 +662,22 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Versiyonlar tablosunda verilen versiyonun "Verileri Görüntüle" butonuna tıklar. */
   public void versiyonVerileriniGoruntuleme(String versiyon) {
     versiyonSatiri(versiyon)
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Verileri Görüntüle"))
-            .click();
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Verileri Görüntüle"))
+        .click();
   }
 
   /** "v1 Verileri" gibi versiyon önizlemesi açıldıysa true döner. */
   public boolean versiyonVerileriAcikMi(String versiyon) {
     return gorunurMu(
-            page.getByText(versiyon + " Verileri", new Page.GetByTextOptions().setExact(true)));
+        page.getByText(versiyon + " Verileri", new Page.GetByTextOptions().setExact(true)));
   }
 
   /** Açılan versiyon önizlemesindeki kayıt satırı sayısı; Versiyon Geçmişi tablosu sayılmaz. */
   public int versiyonOnizlemeSatirSayisi() {
     Locator satirlar =
-            page.locator("table")
-                    .filter(new Locator.FilterOptions().setHasNotText("Oluşma Nedeni"))
-                    .locator("tbody tr");
+        page.locator("table")
+            .filter(new Locator.FilterOptions().setHasNotText("Oluşma Nedeni"))
+            .locator("tbody tr");
     satirlar.first().waitFor();
     return satirlar.count();
   }
@@ -690,10 +685,10 @@ public class OpenDataUpdateCalendarPage extends BasePage {
   /** Versiyonlar tablosunda ilk hücresi verilen versiyon (ör. "v1") olan satır. */
   private Locator versiyonSatiri(String versiyon) {
     return page.locator("tbody tr")
-            .filter(
-                    new Locator.FilterOptions()
-                            .setHas(
-                                    page.locator("td")
-                                            .getByText(versiyon, new Locator.GetByTextOptions().setExact(true))));
+        .filter(
+            new Locator.FilterOptions()
+                .setHas(
+                    page.locator("td")
+                        .getByText(versiyon, new Locator.GetByTextOptions().setExact(true))));
   }
 }

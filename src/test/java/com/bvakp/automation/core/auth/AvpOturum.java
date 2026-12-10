@@ -36,10 +36,10 @@ public final class AvpOturum {
 
       if (!loginPage.basariliGirisYapildiMi()) {
         throw new IllegalStateException(
-                "AVP kullanıcı girişi başarısız ("
-                        + rol
-                        + "). Gösterge Panosu görüntülenemedi. "
-                        + "Keycloak brute force kilidi olabilir (Events: user_temporarily_disabled).");
+            "AVP kullanıcı girişi başarısız ("
+                + rol
+                + "). Gösterge Panosu görüntülenemedi. "
+                + "Keycloak brute force kilidi olabilir (Events: user_temporarily_disabled).");
       }
     }
 
@@ -56,7 +56,9 @@ public final class AvpOturum {
     AKTIF_KULLANICI.set(kullaniciAdi);
   }
 
-  /** auth.state.reuse=true ise oturumlar kullanıcı başına kaydedilip sonraki testlerde kullanılır. */
+  /**
+   * auth.state.reuse=true ise oturumlar kullanıcı başına kaydedilip sonraki testlerde kullanılır.
+   */
   public static boolean kayitliOturumKullanilsinMi() {
     return Boolean.parseBoolean(ConfigManager.getOrDefault("auth.state.reuse", "false"));
   }

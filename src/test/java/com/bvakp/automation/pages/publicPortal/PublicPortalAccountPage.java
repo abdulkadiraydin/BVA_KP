@@ -200,9 +200,9 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   @SuppressWarnings("unchecked")
   public List<String> talepFormuAlanlariOkuma() {
     return (List<String>)
-            talepFormu
-                    .locator("label.bvakp-label, label.bvakp-check")
-                    .evaluateAll("els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())");
+        talepFormu
+            .locator("label.bvakp-label, label.bvakp-check")
+            .evaluateAll("els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())");
   }
 
   /** Talep formundaki e-posta alanının değeri. */
@@ -219,26 +219,27 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   public String oturumEpostasiOkuma() {
     return page.locator(".bvakp-account-mail").first().textContent().trim();
   }
+
   /** Taleplerim'deki bir tarih: gerçek zamanı ve ekranda görünen metni. */
   public record TalepZamani(Instant zaman, String gorunen) {}
 
   /** Taleplerim'de talebin tarihlerini okur: [Talep Tarihi, Son Güncelleme Tarihi]. */
   public List<TalepZamani> talepTarihleriOkuma(String baslik) {
     Locator satir =
-            page.locator(".bvakp-my-requests-list > li")
-                    .filter(
-                            new Locator.FilterOptions()
-                                    .setHas(
-                                            page.getByRole(
-                                                    AriaRole.LINK,
-                                                    new Page.GetByRoleOptions().setName(baslik).setExact(true))));
+        page.locator(".bvakp-my-requests-list > li")
+            .filter(
+                new Locator.FilterOptions()
+                    .setHas(
+                        page.getByRole(
+                            AriaRole.LINK,
+                            new Page.GetByRoleOptions().setName(baslik).setExact(true))));
     return satir.locator(".bvakp-my-request-meta time").all().stream()
-            .map(
-                    t ->
-                            new TalepZamani(
-                                    OffsetDateTime.parse(t.getAttribute("datetime")).toInstant(),
-                                    t.innerText().trim()))
-            .toList();
+        .map(
+            t ->
+                new TalepZamani(
+                    OffsetDateTime.parse(t.getAttribute("datetime")).toInstant(),
+                    t.innerText().trim()))
+        .toList();
   }
 
   // =====================================================================
@@ -351,17 +352,6 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
         .toList();
   }
 
-  /**
-   * Talebi "Karşılandı" olarak kapatır. Karşılayan veri seti olarak listedeki ilk veri setini seçer
-   * ve adını döndürür.
-   */
-  public String talebiKarsilandiOlarakKapatma() {
-    karsilamaPaneliniAcma();
-    String veriSetiAdi = ilkVeriSetiniSecme();
-    karsilamayiTamamlama();
-    return veriSetiAdi;
-  }
-
   /** "Karşılandı" ile veri seti seçim panelini açar. */
   public void karsilamaPaneliniAcma() {
     // Yorum eklendikten sonra sayfa yenilenir; "Karşılandı" da sayfayı yeniden yükler.
@@ -384,19 +374,20 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
     ilkVeriSeti.click();
     return veriSetiAdi;
   }
+
   /** Karşılandı panelinde listelenen veri setlerinin adlarını döner. */
   @SuppressWarnings("unchecked")
   public List<String> panelSecenekleriniOkuma() {
     return (List<String>)
-            page.locator("[data-bvakp-dataset-list] input[type='radio']")
-                    .evaluateAll("els => els.map(e => e.value)");
+        page.locator("[data-bvakp-dataset-list] input[type='radio']")
+            .evaluateAll("els => els.map(e => e.value)");
   }
 
   /** Karşılandı panelindeki arama kutusuna yazar ve sonuç gelene kadar bekler. */
   public void panelVeriSetiArama(String ifade) {
     page.waitForResponse(
-            r -> r.url().contains("/datarequest/datasets"),
-            () -> page.locator("#field-request-dataset").fill(ifade));
+        r -> r.url().contains("/datarequest/datasets"),
+        () -> page.locator("#field-request-dataset").fill(ifade));
     page.waitForCondition(() -> !panelIpucuOkuma().equals("Yükleniyor…"));
   }
 
@@ -509,11 +500,6 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
         .locator(".bvakp-history-kind")
         .innerText()
         .trim();
-  }
-
-  /** Talep detayında yönetici işlemleri (Reddet) görünmüyorsa true döner. */
-  public boolean talepYonetimIslemleriGizliMi() {
-    return gorunmuyorMu(buton(yoneticiIslemleri, "Reddet"));
   }
 
   // =====================================================================
@@ -708,6 +694,7 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
         .distinct()
         .collect(Collectors.joining(" | "));
   }
+
   /** Profil Ayarları kaydedildikten sonra çıkan başarı mesajı; süre içinde gelmezse boş metin. */
   public String basariMesajiOkuma() {
     Locator mesaj = page.locator(".bvakp-auth-alert.is-success").first();
@@ -722,9 +709,10 @@ public class PublicPortalAccountPage extends PublicPortalBasePage {
   /** Yeni şifre alanını tarayıcı engelliyorsa uyarı metni; engellemiyorsa boş metin. */
   public String yeniSifreTarayiciUyarisi() {
     return (String)
-            page.locator("#field-password")
-                    .evaluate("e => e.validity.valid ? '' : e.validationMessage");
+        page.locator("#field-password")
+            .evaluate("e => e.validity.valid ? '' : e.validationMessage");
   }
+
   // =====================================================================
   // Yardımcılar
   // =====================================================================

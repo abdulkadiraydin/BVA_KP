@@ -266,11 +266,6 @@ public class OpenDataDashboardPage extends BasePage {
   // İndirme ve API erişim trendi
   // =====================================================================
 
-  /** İndirme/API trendi başlığı görünüyorsa true döner. */
-  public boolean trendBasligiGorunurMu() {
-    return gorunurMu(indirmeApiTrendiBasligi, DASHBOARD_TIMEOUT_MS);
-  }
-
   /** "Dönem" listesinden verilen dönemi seçer. */
   public void trendDonemiSecme(TrendDonemi donem) {
     donemSecici().click();

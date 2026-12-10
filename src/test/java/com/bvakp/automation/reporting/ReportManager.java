@@ -98,8 +98,8 @@ public final class ReportManager {
     // Aktif test yokken eklenen dosya Allure'da hiçbir teste bağlanamaz.
     if (Allure.getLifecycle().getCurrentTestCase().isEmpty()) {
       logger.warn(
-              "Aktif Allure testi bulunamadı. Screenshot yalnızca HTML raporuna eklendi: {}",
-              screenshotPath);
+          "Aktif Allure testi bulunamadı. Screenshot yalnızca HTML raporuna eklendi: {}",
+          screenshotPath);
       return;
     }
 

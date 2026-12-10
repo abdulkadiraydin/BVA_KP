@@ -22,7 +22,7 @@ import org.testng.Assert;
 public class OpenDataPublishFlow {
 
   private static final String YAYIN_ACIKLAMASI =
-          "Otomasyon testi kapsamında yayınlama işlemi gerçekleştirilmiştir.";
+      "Otomasyon testi kapsamında yayınlama işlemi gerçekleştirilmiştir.";
 
   private final OpenDataPublishPage publishPage;
 
@@ -59,13 +59,13 @@ public class OpenDataPublishFlow {
   private void kvkkOnayi(String veriSetiAdi, String aciklama) {
 
     ReportManager.step(
-            "KVKK onayı veriliyor" + (aciklama == null ? " (açıklamasız): " : ": ") + veriSetiAdi);
+        "KVKK onayı veriliyor" + (aciklama == null ? " (açıklamasız): " : ": ") + veriSetiAdi);
 
     rolIleVeriSetiYonetiminiAcma(PortalRol.KVKK);
     publishPage.kvkkOnaylaTiklama(veriSetiAdi);
     if (aciklama == null) {
       Assert.assertEquals(
-              publishPage.popupAciklamaAlma(), "", "Ön koşul: KVKK onay açıklaması boş gelmedi.");
+          publishPage.popupAciklamaAlma(), "", "Ön koşul: KVKK onay açıklaması boş gelmedi.");
     } else {
       publishPage.popupAciklamaGirme(aciklama);
     }
@@ -134,7 +134,7 @@ public class OpenDataPublishFlow {
    */
   public void kvkkRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-            veriSetiAdi, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
+        veriSetiAdi, "Güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
   }
 
   /**
@@ -143,9 +143,9 @@ public class OpenDataPublishFlow {
    */
   public void yayinRedSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-            veriSetiAdi,
-            "Yayın reddi sonrası güncellenmiş test veri seti açıklaması",
-            PortalRol.HAZIRLAYAN);
+        veriSetiAdi,
+        "Yayın reddi sonrası güncellenmiş test veri seti açıklaması",
+        PortalRol.HAZIRLAYAN);
   }
 
   /**
@@ -153,7 +153,7 @@ public class OpenDataPublishFlow {
    * değerleri doğrular, değişikliği onaya gönderir ve listeye geri döner.
    */
   private void veriSetiniDuzenleVeOnayaGonder(
-          String veriSetiAdi, String yeniAciklama, PortalRol rol) {
+      String veriSetiAdi, String yeniAciklama, PortalRol rol) {
 
     ReportManager.step("Veri seti düzenleniyor: " + veriSetiAdi);
 
@@ -161,17 +161,17 @@ public class OpenDataPublishFlow {
     publishPage.duzenleTiklama(veriSetiAdi);
 
     String yeniSorumluBirim =
-            publishPage.farkliSecenekSecme("Sorumlu Birim", TestDataConfig.duzenlemeSorumluBirim());
+        publishPage.farkliSecenekSecme("Sorumlu Birim", TestDataConfig.duzenlemeSorumluBirim());
     String yeniKategori =
-            publishPage.farkliSecenekSecme("Kategori", TestDataConfig.duzenlemeKategori());
+        publishPage.farkliSecenekSecme("Kategori", TestDataConfig.duzenlemeKategori());
     publishPage.duzenlemeAciklamasiGirme(yeniAciklama);
 
     publishPage.duzenlemeKaydetTiklama();
     publishPage.bildirimBekleme("Veri seti güncellendi");
 
     Assert.assertTrue(
-            publishPage.kaydedilenDegerlerGorunuyorMu(yeniSorumluBirim, yeniKategori, yeniAciklama),
-            "Ön koşul: düzenlenen değerler (sorumlu birim, kategori, açıklama) ekranda görünmedi.");
+        publishPage.kaydedilenDegerlerGorunuyorMu(yeniSorumluBirim, yeniKategori, yeniAciklama),
+        "Ön koşul: düzenlenen değerler (sorumlu birim, kategori, açıklama) ekranda görünmedi.");
 
     ReportManager.step("Değişiklikler onaya gönderiliyor: " + veriSetiAdi);
 
@@ -181,16 +181,18 @@ public class OpenDataPublishFlow {
 
     publishPage.geriDonTiklama();
     Assert.assertTrue(
-            publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
+        publishPage.veriSetiYonetimiAcikMi(), "Ön koşul: Veri Seti Yönetimi ekranına dönülemedi.");
   }
+
   /**
-   * Revize sonrası "Düzenleme Bekliyor" durumundaki veri setini hazırlayan rolüyle düzenleyip tekrar
-   * onaya gönderir.
+   * Revize sonrası "Düzenleme Bekliyor" durumundaki veri setini hazırlayan rolüyle düzenleyip
+   * tekrar onaya gönderir.
    */
   public void revizeSonrasiDuzenleme(String veriSetiAdi) {
     veriSetiniDuzenleVeOnayaGonder(
-            veriSetiAdi, "Revize sonrası güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
+        veriSetiAdi, "Revize sonrası güncellenmiş test veri seti açıklaması", PortalRol.HAZIRLAYAN);
   }
+
   // =====================================================================
   // Revize
   // =====================================================================
@@ -205,8 +207,7 @@ public class OpenDataPublishFlow {
   }
 
   /**
-   * Açık Revize Talebi ekranında gerekçeyi yazıp revize talep eder ve Veri Seti Yönetimi'ne
-   * döner.
+   * Açık Revize Talebi ekranında gerekçeyi yazıp revize talep eder ve Veri Seti Yönetimi'ne döner.
    */
   public void revizeTalepEtme(String gerekce) {
 
@@ -223,6 +224,7 @@ public class OpenDataPublishFlow {
     new OpenDataPage(publishPage.getPage()).acikVeriPortalinaGitme();
     publishPage.veriSetiYonetimiSekmesineGecme();
   }
+
   // =====================================================================
   // Arşivleme ve silme
   // =====================================================================
@@ -265,6 +267,7 @@ public class OpenDataPublishFlow {
     publishPage.popupSilTiklama();
     publishPage.bildirimBekleme("Veri seti silindi");
   }
+
   /** Veri setini verilen rolün kullanıcısıyla gerekçe yazarak iptal eder ve bildirimi bekler. */
   public void veriSetiIptalEtme(String veriSetiAdi, PortalRol rol, String gerekce) {
 
@@ -279,6 +282,7 @@ public class OpenDataPublishFlow {
     publishPage.popupIptalEtTiklama();
     publishPage.bildirimBekleme("Veri seti iptal edildi");
   }
+
   /** Veri setinin detayını açıp oluşturan kullanıcının adını okur ve listeye geri döner. */
   public String olusturanOkuma(String veriSetiAdi, PortalRol rol) {
     rolIleVeriSetiYonetiminiAcma(rol);
@@ -358,8 +362,8 @@ public class OpenDataPublishFlow {
     YayinAyarlari ayarlar = publishPage.yayinAyarlariniOkuma(YAYIN_ACIKLAMASI);
     if (haricFormat != null) {
       Assert.assertFalse(
-              ayarlar.formatlar().contains(haricFormat),
-              "Ön koşul: " + haricFormat + " formatının işareti kaldırılamadı.");
+          ayarlar.formatlar().contains(haricFormat),
+          "Ön koşul: " + haricFormat + " formatının işareti kaldırılamadı.");
     }
 
     publishPage.popupYayinlaTiklama();
