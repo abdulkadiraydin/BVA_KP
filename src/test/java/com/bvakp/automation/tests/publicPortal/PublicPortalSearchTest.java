@@ -407,16 +407,18 @@ public class PublicPortalSearchTest extends AvpBaseTest {
   }
 
   /**
-   * Küçük harfe çevirir, şapkalı harfleri (â, î, û) düz harfe indirir; harf ve rakam dışındaki her
-   * şeyi (boşluk, noktalama) atar.
+   * Küçük harfe çevirir, şapkalı harfleri (â, î, û) düz harfe indirir; harf, rakam ve boşluk
+   * dışındaki işaretleri atar. Boşluk korunur ve her karakterden önce gelir (portal öyle sıralıyor).
    */
   private static String sadelestir(String metin) {
     return metin
-        .toLowerCase(TR)
-        .replace('â', 'a')
-        .replace('î', 'i')
-        .replace('û', 'u')
-        .replaceAll("[^\\p{L}\\p{N}]", "");
+            .toLowerCase(TR)
+            .replace('â', 'a')
+            .replace('î', 'i')
+            .replace('û', 'u')
+            .replaceAll("[^\\p{L}\\p{N} ]", "")
+            .replaceAll(" +", " ")
+            .trim();
   }
 
   /** Harflerin alfabedeki yeri; harf dışı işaretler karakter koduyla harflerden önce gelir. */

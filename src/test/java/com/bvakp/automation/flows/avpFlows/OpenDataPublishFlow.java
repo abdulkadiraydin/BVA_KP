@@ -243,11 +243,6 @@ public class OpenDataPublishFlow {
     publishPage.bildirimBekleme("Veri seti arşivlendi");
   }
 
-  /** Yayınlanmadan önce (KVKK Onayında) veri setini siler. */
-  public void yayinOncesiSilme(String veriSetiAdi) {
-    veriSetiSilme(veriSetiAdi, PortalRol.KVKK);
-  }
-
   /** Arşivlenmiş veri setini yayın rolüyle yeniden yayınlar ve pencerenin kapanmasını bekler. */
   public void yenidenYayinlama(String veriSetiAdi) {
 
@@ -269,6 +264,37 @@ public class OpenDataPublishFlow {
     publishPage.silTiklama(veriSetiAdi);
     publishPage.popupSilTiklama();
     publishPage.bildirimBekleme("Veri seti silindi");
+  }
+  /** Veri setini verilen rolün kullanıcısıyla gerekçe yazarak iptal eder ve bildirimi bekler. */
+  public void veriSetiIptalEtme(String veriSetiAdi, PortalRol rol, String gerekce) {
+
+    ReportManager.step("Veri seti iptal ediliyor: " + veriSetiAdi);
+
+    rolIleVeriSetiYonetiminiAcma(rol);
+    publishPage.iptalEtTiklama(veriSetiAdi);
+    publishPage.popupAciklamaGirme(gerekce);
+    if (!gerekce.equals(publishPage.popupAciklamaAlma())) {
+      throw new IllegalStateException("İptal gerekçesi alana yazılamadı: " + veriSetiAdi);
+    }
+    publishPage.popupIptalEtTiklama();
+    publishPage.bildirimBekleme("Veri seti iptal edildi");
+  }
+  /** Veri setinin detayını açıp oluşturan kullanıcının adını okur ve listeye geri döner. */
+  public String olusturanOkuma(String veriSetiAdi, PortalRol rol) {
+    rolIleVeriSetiYonetiminiAcma(rol);
+    publishPage.goruntuleTiklama(veriSetiAdi);
+    if (!publishPage.detayEkraniAcikMi(veriSetiAdi)) {
+      throw new IllegalStateException("Detay ekranı açılmadı: " + veriSetiAdi);
+    }
+    String olusturan = publishPage.olusturanOkuma();
+    publishPage.geriDonTiklama();
+    return olusturan;
+  }
+
+  /** Verilen rolle girildiğinde veri setinin satırında İptal Et butonu varsa true döner. */
+  public boolean iptalEdilebilirMi(String veriSetiAdi, PortalRol rol, int timeoutMs) {
+    rolIleVeriSetiYonetiminiAcma(rol);
+    return publishPage.islemButonuVarMi(veriSetiAdi, "İptal Et", timeoutMs);
   }
 
   // =====================================================================

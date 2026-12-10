@@ -21,17 +21,26 @@ public final class ReportManager {
 
   private ReportManager() {}
 
+  /** Aktif bir Allure testi varsa true; test dışında (ör. temizlik) Allure'a yazılmaz. */
+  private static boolean allureTestiVar() {
+    return Allure.getLifecycle().getCurrentTestCase().isPresent();
+  }
+
   /** Adımı loga, Allure'a ve özet rapora yazar. */
   public static void step(String message) {
     logger.info("STEP | {}", message);
-    Allure.step(message);
+    if (allureTestiVar()) {
+      Allure.step(message);
+    }
     HtmlReportManager.addStep(message);
   }
 
   /** Başarılı kontrolü loga, Allure'a ve özet rapora yazar. */
   public static void pass(String message) {
     logger.info("PASS | {}", message);
-    Allure.step("PASS | " + message, Status.PASSED);
+    if (allureTestiVar()) {
+      Allure.step("PASS | " + message, Status.PASSED);
+    }
     HtmlReportManager.addStep("PASS | " + message);
   }
 
@@ -43,7 +52,9 @@ public final class ReportManager {
    */
   public static void fail(String message) {
     logger.error("FAIL | {}", message);
-    Allure.step("FAIL | " + message, Status.FAILED);
+    if (allureTestiVar()) {
+      Allure.step("FAIL | " + message, Status.FAILED);
+    }
     HtmlReportManager.addStep("FAIL | " + message);
   }
 
@@ -87,8 +98,8 @@ public final class ReportManager {
     // Aktif test yokken eklenen dosya Allure'da hiçbir teste bağlanamaz.
     if (Allure.getLifecycle().getCurrentTestCase().isEmpty()) {
       logger.warn(
-          "Aktif Allure testi bulunamadı. Screenshot yalnızca HTML raporuna eklendi: {}",
-          screenshotPath);
+              "Aktif Allure testi bulunamadı. Screenshot yalnızca HTML raporuna eklendi: {}",
+              screenshotPath);
       return;
     }
 

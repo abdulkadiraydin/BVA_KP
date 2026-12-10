@@ -242,19 +242,6 @@ public class OpenDataPublishPage extends BasePage {
     satirButonunaTikla(veriSetiAdi, "Revize Et");
     revizeGerekcesiInput.waitFor();
   }
-  /** Veri setini arar; satırında adı verilen işlem butonu varsa true döner. */
-  public boolean satirdaButonVarMi(String veriSetiAdi, String butonAdi) {
-    veriSetiArama(veriSetiAdi);
-    Locator satir = veriSetiSatiri(veriSetiAdi);
-    satir
-            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Görüntüle"))
-            .waitFor(new Locator.WaitForOptions().setTimeout(SATIR_TIMEOUT_MS));
-    return satir
-            .getByRole(
-                    AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(butonAdi).setExact(true))
-            .count()
-            > 0;
-  }
 
   /** Veri setini arar, satırın görünmesini bekler ve satırdaki butona tıklar. */
   private void satirButonunaTikla(String veriSetiAdi, String butonAdi) {
@@ -430,6 +417,16 @@ public class OpenDataPublishPage extends BasePage {
             page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Genel Bilgi"));
     Locator baslik = page.getByText(veriSetiAdi, new Page.GetByTextOptions().setExact(true));
     return gorunurMu(genelBilgi) && gorunurMu(baslik);
+  }
+  /** Detay ekranındaki "Oluşturan" bilgisinden kullanıcı adını döndürür (ör. "test.steward"). */
+  public String olusturanOkuma() {
+    Locator deger =
+            page.locator("span.MuiTypography-caption")
+                    .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^Oluşturan$")))
+                    .first()
+                    .locator("xpath=following-sibling::*[1]");
+    deger.waitFor();
+    return deger.innerText().split("·")[0].trim();
   }
 
   /** Detay ekranında etiketi verilen alan (ör. "Kategori") görünüyorsa true döner. */
@@ -616,6 +613,35 @@ public class OpenDataPublishPage extends BasePage {
             "Sil butonu",
             timeoutMs,
             STATU_YENILEME_ARALIGI_MS);
+  }
+  /** Veri setinin satırında adı verilen işlem butonu süre içinde görünürse true döner. */
+  public boolean islemButonuVarMi(String veriSetiAdi, String butonAdi, int timeoutMs) {
+    return listedeBekle(
+            veriSetiAdi,
+            "actions",
+            hucre ->
+                    hucre.getByRole(
+                                    AriaRole.BUTTON,
+                                    new Locator.GetByRoleOptions().setName(butonAdi).setExact(true))
+                            .count()
+                            > 0
+                            ? "var"
+                            : "yok",
+            "var"::equals,
+            butonAdi + " butonu",
+            timeoutMs,
+            STATU_YENILEME_ARALIGI_MS);
+  }
+
+  /** Veri setinin satırındaki İptal Et butonuna tıklar. */
+  public void iptalEtTiklama(String veriSetiAdi) {
+    satirButonunaTiklaVePencereyiBekle(veriSetiAdi, "İptal Et");
+  }
+
+
+  /** Açık penceredeki "İptal Et" butonuna tıklar. */
+  public void popupIptalEtTiklama() {
+    popupButonunaTikla("İptal Et");
   }
 
   /** İşlemler hücresinde Sil butonu varsa true döner. */
