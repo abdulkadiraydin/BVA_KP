@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+  Orta Ölçekli regresyon: dokümandaki 307 case'ten otomasyonu olan 202 case, 110 test metodu.
+  Metot düzeyinde paralel (3 thread). AVP girişleri AvpOturum'da sıraya alındığı için Keycloak kilitlenmez.
+  Çalıştırma: mvn test "-Dsuite.xml=regression-orta.xml"
+-->
+<suite name="BVA KP - Orta Ölçekli Regresyon" parallel="methods" thread-count="3" verbose="1">
+    <listeners>
+        <listener class-name="com.bvakp.automation.reporting.RetryTransformer"/>
+    </listeners>
+    <test name="Kapalı portal (AVP)">
+        <classes>
+            <class name="com.bvakp.automation.tests.LoginTest">
+                <methods>
+                    <include name="basariliGirisYapma"/>
+                    <include name="yetkisizModulErisimi"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.openData.OpenDataDashboardTest">
+                <methods>
+                    <include name="donemSecimi"/>
+                    <include name="istatistikKartlariGoruntuleme"/>
+                    <include name="kategoriDagiliminiGoruntuleme"/>
+                    <include name="raporIndirme"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.openData.OpenDataCreateTest">
+                <methods>
+                    <include name="hazirSorguGecersizDmlKomutlari"/>
+                    <include name="hazirSorguIleKaynakOlusturma"/>
+                    <include name="ileriKaynakSecilmedenPasif"/>
+                    <include name="kaynakAramaNegatif"/>
+                    <include name="kaynakAramaPozitif"/>
+                    <include name="kaynakDuzenleme"/>
+                    <include name="kaynakGoruntuleme"/>
+                    <include name="kaynakOlusturma"/>
+                    <include name="kaynakSilme"/>
+                    <include name="kisiselVeriTespitVeOneri"/>
+                    <include name="veriSetiKolonMaskelemeKontrolu"/>
+                    <include name="veriSetiOnayaGonderme"/>
+                    <include name="veriSetiTaslakKaydetme"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest">
+                <methods>
+                    <include name="arsivlenenYenidenYayinlanir"/>
+                    <include name="kvkkRedRetNedeniZorunlu"/>
+                    <include name="veriSetiArsiveAlma"/>
+                    <include name="veriSetiGoruntuleme"/>
+                    <include name="veriSetiKvkkOnayiDuzenleme"/>
+                    <include name="veriSetiKvkkOnaylama"/>
+                    <include name="veriSetiKvkkReddetme"/>
+                    <include name="veriSetiManuelGuncelleme"/>
+                    <include name="veriSetiYayinOnayiDuzenleme"/>
+                    <include name="veriSetiYayiniReddetme"/>
+                    <include name="veriSetiYayinlama"/>
+                    <include name="yayinRedRetNedeniZorunlu"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.openData.OpenDataUpdateCalendarTest">
+                <methods>
+                    <include name="gecmisKaydiDogruOlusur"/>
+                    <include name="gecmisSonucFiltresiCalisir"/>
+                    <include name="gunListesindeKayitGorunur"/>
+                    <include name="guncelVeriMaskelidir"/>
+                    <include name="guncellemeYeniVersiyonOlusturur"/>
+                    <include name="otomatikGuncellemeTetikleyiciGosterilir"/>
+                    <include name="periyodikPlanDuzenlenir"/>
+                    <include name="periyodikPlanTakvimdeGorunur"/>
+                    <include name="planSiklikFiltresiCalisir"/>
+                    <include name="planTablosundaVeriSetiGorunur"/>
+                    <include name="sekmeGoruntuleme"/>
+                    <include name="sonGuncellemeZamaniGuncellenir"/>
+                    <include name="takvimBugunuBasariliGosterir"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    <test name="Açık portal (CKAN)">
+        <classes>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest">
+                <methods>
+                    <include name="apiKayitlariMaskelidir"/>
+                    <include name="apiKayitlariOnizlemeIleAynidir"/>
+                    <include name="apiPaketBilgileriDogrudur"/>
+                    <include name="apiSayfalamaEksiksizdir"/>
+                    <include name="apiSorguParametreleriCalisir"/>
+                    <include name="apiVarsayilanLimitUygulanir"/>
+                    <include name="apiYazmaIslemleriReddedilir"/>
+                    <include name="aramadaVeriSetiKartiGorunur"/>
+                    <include name="detaySayfasiBilgileriDogrudur"/>
+                    <include name="indirmeLinkleriCalisir"/>
+                    <include name="kayitSayilariApiIleTutarlidir"/>
+                    <include name="kvkkNotuGorunur"/>
+                    <include name="onizlemeSayfalamaCalisir"/>
+                    <include name="paylasimBaglantisiKopyalanir"/>
+                    <include name="paylasimSecenekleriGorunur"/>
+                    <include name="veriSozluguVeApiBolumuDogrudur"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalAccountTest">
+                <methods>
+                    <include name="aciklamasizTalepOlusturulur"/>
+                    <include name="apiAnahtariOlusturma"/>
+                    <include name="apiAnahtariYalnizBirKezGosterilir"/>
+                    <include name="bekleyenTalepGizliKalir"/>
+                    <include name="bosGerekceyleReddedilemez"/>
+                    <include name="iptalEdilenApiAnahtariCalismaz"/>
+                    <include name="kullaniciAdiDegistirilemez"/>
+                    <include name="takipEdilenListelenir"/>
+                    <include name="talepBasligiZorunludur"/>
+                    <include name="talepGorunurlugu"/>
+                    <include name="talepOlusturma"/>
+                    <include name="talepOnaylanipKarsilanir"/>
+                    <include name="talepReddetme"/>
+                    <include name="talepVazgecme"/>
+                    <include name="yanlisSifreIleDegismez"/>
+                    <include name="yayinlanmamisVeriSetiSecilemez"/>
+                    <include name="yetkisizTalepIslemiYapamaz"/>
+                    <include name="yetkisizYonetimeErisemez"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalDetailTest">
+                <methods>
+                    <include name="apiOrnekKodlariCalisir"/>
+                    <include name="benzerVeriSetiAcilir"/>
+                    <include name="gecmisVersiyonIndirilir"/>
+                    <include name="indirmeSayisiAnindaArtar"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalHomeTest">
+                <methods>
+                    <include name="istatistiklerGoruntulenir"/>
+                    <include name="kategorilerTumunuGorAcilir"/>
+                    <include name="oneCikanVeriSetleriAcilir"/>
+                    <include name="ustBolumGoruntulenir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalLoginTest">
+                <methods>
+                    <include name="basariliGirisYapma"/>
+                    <include name="cikisYapma"/>
+                    <include name="cikistaOturumGecersizlesir"/>
+                    <include name="girisYapmadanTalepGirisEkraninaYonlendirir"/>
+                    <include name="hataliKullaniciAdiEngellenir"/>
+                    <include name="hataliSifreIleGirisEngellenir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalPasswordTest">
+                <methods>
+                    <include name="sifreDegistirilir"/>
+                    <include name="sifreSifirlanir"/>
+                    <include name="sifremiUnuttumEkraniAcilir"/>
+                    <include name="zayifYeniSifreReddedilir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRegisterTest">
+                <methods>
+                    <include name="gecerliBilgilerleKayitOlunur"/>
+                    <include name="mevcutEpostaReddedilir"/>
+                    <include name="mevcutKullaniciAdiReddedilir"/>
+                    <include name="zayifSifreKabulEdilmez"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalRequestListTest">
+                <methods>
+                    <include name="durumSekmesiFiltreler"/>
+                    <include name="talepBasligiylaAranir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalSearchTest">
+                <methods>
+                    <include name="anaSayfaKategorileriListelenir"/>
+                    <include name="apiDokumantasyonuGoruntulenir"/>
+                    <include name="cokluKategoriFiltrelenir"/>
+                    <include name="eslesmeyenAramaMesajGosterir"/>
+                    <include name="farkliGruplarBirlikteUygulanir"/>
+                    <include name="filtreIleListelenir"/>
+                    <include name="gorunumDegisinceKriterKorunur"/>
+                    <include name="siralamaDegistirilir"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+
+</suite>
