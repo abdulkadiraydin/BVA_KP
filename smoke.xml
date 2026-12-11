@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 
-<!-- Hızlı kontrol: her modülün ana akışı. Ayrıntılı senaryolar regression.xml'de. -->
+<!-- Hızlı kontrol: sistem ayakta mı, her KS'nin ana akışı çalışıyor mu. Ayrıntılı senaryolar regression.xml'de. -->
 <suite name="BVA Smoke" verbose="1" parallel="classes" thread-count="3">
     <listeners>
         <listener class-name="com.bvakp.automation.reporting.RetryTransformer"/>
@@ -19,12 +19,6 @@
                     <include name="istatistikKartlariGoruntuleme"/>
                 </methods>
             </class>
-            <class name="com.bvakp.automation.tests.openData.OpenDataCreateTest">
-                <methods>
-                    <include name="kaynakOlusturma"/>
-                    <include name="veriSetiOnayaGonderme"/>
-                </methods>
-            </class>
             <class name="com.bvakp.automation.tests.openData.OpenDataPublishTest">
                 <methods>
                     <include name="veriSetiYayinlama"/>
@@ -33,13 +27,24 @@
             <class name="com.bvakp.automation.tests.publicPortal.PublicOpenDataTest">
                 <methods>
                     <include name="aramadaVeriSetiKartiGorunur"/>
+                    <include name="apiPaketBilgileriDogrudur"/>
                     <include name="apiKayitlariMaskelidir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalHomeTest">
+                <methods>
+                    <include name="ustBolumGoruntulenir"/>
                 </methods>
             </class>
             <class name="com.bvakp.automation.tests.publicPortal.PublicPortalLoginTest">
                 <methods>
                     <include name="basariliGirisYapma"/>
-                    <include name="hataliSifreIleGirisEngellenir"/>
+                </methods>
+            </class>
+            <class name="com.bvakp.automation.tests.publicPortal.PublicPortalAccountTest">
+                <methods>
+                    <include name="talepOlusturma"/>
+                    <include name="yoneticiHesabimaGecer"/>
                 </methods>
             </class>
         </classes>

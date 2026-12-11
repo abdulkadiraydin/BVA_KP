@@ -2,7 +2,6 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 
 <!--
-  Geniş Kapsamlı regresyon: dokümandaki 631 case'ten otomasyonu olan 384 case, 142 test metodu.
   Metot düzeyinde paralel (3 thread). AVP girişleri AvpOturum'da sıraya alındığı için Keycloak kilitlenmez.
   Çalıştırma: mvn test "-Dsuite.xml=regression-genis.xml"
 -->
@@ -83,7 +82,6 @@
                     <include name="planListesindenDetayAcilir"/>
                     <include name="planSiklikFiltresiCalisir"/>
                     <include name="planTablosundaVeriSetiGorunur"/>
-                    <include name="sekmeGoruntuleme"/>
                     <include name="sonGuncellemeZamaniGuncellenir"/>
                     <include name="takvimBugunuBasariliGosterir"/>
                     <include name="takvimdeAyGecisiCalisir"/>
@@ -114,11 +112,8 @@
             <class name="com.bvakp.automation.tests.publicPortal.PublicPortalAccountTest">
                 <methods>
                     <include name="anaSayfadanTalepFormuAcilir"/>
-                    <include name="apiAnahtariOlusturma"/>
-                    <include name="apiAnahtariTekKezGorunur"/>
                     <include name="bekleyenTalepGizliKalir"/>
                     <include name="bosGerekceyleReddedilemez"/>
-                    <include name="iptalEdilenApiAnahtariCalismaz"/>
                     <include name="kullaniciAdiDegistirilemez"/>
                     <include name="oturumsuzTakipEdemez"/>
                     <include name="profilAyarlariAcilir"/>
@@ -166,18 +161,14 @@
                     <include name="cikistaOturumGecersizlesir"/>
                     <include name="cikistanSonraYonetimKapanir"/>
                     <include name="epostaIleGirisYapilir"/>
-                    <include name="oturumsuzTalepGiriseGider"/>
                     <include name="hataliKullaniciAdiEngellenir"/>
                     <include name="hataliSifreIleGirisEngellenir"/>
+                    <include name="oturumsuzTalepGiriseGider"/>
                 </methods>
             </class>
             <class name="com.bvakp.automation.tests.publicPortal.PublicPortalPasswordTest">
                 <methods>
-                    <include name="bosAlanlaSifirlamaYapilamaz"/>
-                    <include name="kullaniciAdiylaBaglantiGelir"/>
                     <include name="sifreDegistirilir"/>
-                    <include name="sifreSifirlanir"/>
-                    <include name="sifremiUnuttumEkraniAcilir"/>
                     <include name="zayifYeniSifreReddedilir"/>
                 </methods>
             </class>

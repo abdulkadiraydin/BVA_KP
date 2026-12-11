@@ -57,8 +57,9 @@ mvn test "-Dtest.retry.count=1"                  # kırılan testi 1 kez tekrar 
 
 | Paket | İçerik | Ne zaman |
 |---|---|---|
-| `smoke.xml` | Her modülün ana akışı (giriş, dashboard, kaynak oluşturma, onaya gönderme, yayın, portalda arama ve maske) | Her değişiklikten sonra |
+| `smoke.xml` | Sistem ayakta mı: her KS'nin ana akışı (AVP girişi, dashboard, kaynaktan yayına veri seti, portalda arama, API ve maske, ana sayfa, portal girişi, veri talebi, yönetim ekranı) | Her değişiklikten sonra |
 | `regression.xml` | Bütün test sınıfları (`parallel="methods"`, 3 thread) | Jenkins'te her gece 02:00 ve her push'ta, sürüm öncesi; `mvn test` ile varsayılan |
+| `regression-kucuk.xml` | Küçük ölçekli regresyon dokümanındaki case'lerin otomasyonu olan testleri | Küçük ölçekli regresyon koşusunda |
 | `regression-orta.xml` | Orta ölçekli regresyon dokümanındaki case'lerin otomasyonu olan testleri | Orta ölçekli regresyon koşusunda |
 | `regression-genis.xml` | Geniş kapsamlı regresyon dokümanındaki case'lerin otomasyonu olan testleri | Geniş kapsamlı regresyon koşusunda |
 
@@ -68,7 +69,7 @@ Paket `pom.xml`'deki `suite.xml` özelliğiyle seçilir; IntelliJ'de xml dosyas�
 
 - Test ortamı yüksek paralellikte yetişemiyor (5'te tablolar yüklenmedi); `thread-count` 3'ün üstüne çıkarılmamalı.
 - Smoke'ta yalnızca seçilen testler koşsa da sınıfın `@BeforeClass` hazırlığı yine çalışır.
-- `<include name="...">` içindeki metot adı yanlışsa TestNG hata vermez, testi atlar; metot adı değişirse `smoke.xml`, `regression-orta.xml` ve `regression-genis.xml` de güncellenmelidir.
+- `<include name="...">` içindeki metot adı yanlışsa TestNG hata vermez, testi atlar; metot adı değişirse `smoke.xml`, `regression-kucuk.xml`, `regression-orta.xml` ve `regression-genis.xml` de güncellenmelidir.
 
 ## Ayarlar
 
@@ -184,7 +185,7 @@ scripts/
   Generate-AllureReport.ps1   Yerelde (Windows) Allure raporunu ve history'yi üretir
   generate-allure-report.sh   Aynı işin Linux/macOS karşılığı
 regression.xml, smoke.xml   TestNG paketleri (bkz. Testleri çalıştırma)
-regression-orta.xml, regression-genis.xml   Regresyon dokümanlarına göre paketler
+regression-kucuk.xml, regression-orta.xml, regression-genis.xml   Regresyon dokümanlarına göre paketler
 Jenkinsfile                 Jenkins pipeline'ı, Linux/Kubernetes (bkz. Jenkins)
 .gitattributes              .sh dosyaları her zaman LF satır sonuyla saklanır
 ```
