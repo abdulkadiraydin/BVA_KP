@@ -20,6 +20,7 @@
             <class name="com.bvakp.automation.tests.openData.OpenDataDashboardTest">
                 <methods>
                     <include name="donemSecimi"/>
+                    <include name="indirmeSayisiGuncellenir"/>
                     <include name="istatistikKartlariGoruntuleme"/>
                     <include name="kategoriDagiliminiGoruntuleme"/>
                     <include name="raporIndirme"/>
@@ -101,6 +102,7 @@
                     <include name="aciklamasizTalepOlusturulur"/>
                     <include name="bekleyenTalepGizliKalir"/>
                     <include name="bosGerekceyleReddedilemez"/>
+                    <include name="hakkimdaGuncellenir"/>
                     <include name="kullaniciAdiDegistirilemez"/>
                     <include name="takipEdilenListelenir"/>
                     <include name="talepBasligiZorunludur"/>

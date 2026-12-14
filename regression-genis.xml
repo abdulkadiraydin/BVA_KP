@@ -22,6 +22,7 @@
                     <include name="enCokIndirilenlerGoruntuleme"/>
                     <include name="enCokSorgulananlarGoruntuleme"/>
                     <include name="formatDagiliminiGoruntuleme"/>
+                    <include name="indirmeSayisiGuncellenir"/>
                     <include name="istatistikKartlariGoruntuleme"/>
                     <include name="kategoriDagiliminiGoruntuleme"/>
                     <include name="raporIndirme"/>
@@ -114,6 +115,7 @@
                     <include name="anaSayfadanTalepFormuAcilir"/>
                     <include name="bekleyenTalepGizliKalir"/>
                     <include name="bosGerekceyleReddedilemez"/>
+                    <include name="hakkimdaGuncellenir"/>
                     <include name="kullaniciAdiDegistirilemez"/>
                     <include name="oturumsuzTakipEdemez"/>
                     <include name="profilAyarlariAcilir"/>

@@ -7,6 +7,7 @@ import com.bvakp.automation.pages.openData.OpenDataDashboardPage.RaporFormati;
 import com.bvakp.automation.pages.openData.OpenDataDashboardPage.TrendDonemi;
 import com.bvakp.automation.pages.openData.OpenDataPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalDataSetPage;
+import com.bvakp.automation.pages.publicPortal.PublicPortalLoginPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage.SonucKarti;
 import com.bvakp.automation.reporting.ReportManager;
@@ -100,6 +101,38 @@ public class OpenDataDashboardTest extends AvpBaseTest {
             dashboardPage.portalZiyaretciKarti());
 
     ReportManager.info("PORTAL İSTATİSTİK KARTLARI DOĞRULANDI");
+  }
+
+  /**
+   * Açık Veri Yönetimi ekranının sağ üstündeki "Açık Veri Portalı" butonuyla portalın yeni sekmede
+   * açıldığını ve kullanıcı adı, şifre yeniden girilmeden oturumun açık geldiğini doğrular.
+   */
+  @Test
+  public void portalaSifresizGecilir() {
+
+    dashboardAc();
+
+    ReportManager.step("Sağ üstteki Açık Veri Portalı butonuna tıklanıyor.");
+    Page portal = new OpenDataPage(page()).portalaGecisYapma();
+    try {
+      PublicPortalLoginPage portalGiris = new PublicPortalLoginPage(portal);
+      ReportManager.info("Açılan adres: " + portalGiris.adresAlma());
+
+      Assert.assertTrue(
+              portalGiris.hesapMenusuGorunurMu(),
+              "Portal oturum açık gelmedi; kullanıcı adı ve şifre isteniyor: "
+                      + portalGiris.adresAlma());
+      String hesabim = portalGiris.hesabimAdresiOkuma();
+      Assert.assertTrue(
+              hesabim != null && hesabim.startsWith("/user/"),
+              "Hesap menüsünde Hesabım bağlantısı yok: " + hesabim);
+
+      ReportManager.pass(
+              "Portala şifre girmeden geçildi; oturumdaki kullanıcı: "
+                      + hesabim.substring("/user/".length()));
+    } finally {
+      portal.close();
+    }
   }
 
   /**
