@@ -9,11 +9,13 @@ import com.bvakp.automation.flows.avpFlows.OpenDataPublishFlow;
 import com.bvakp.automation.model.YayinAyarlari;
 import com.bvakp.automation.pages.openData.OpenDataPage;
 import com.bvakp.automation.pages.openData.OpenDataPublishPage;
+import com.bvakp.automation.pages.openData.OpenDataUpdateCalendarPage;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.TestDataUtil;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -29,6 +31,9 @@ import org.testng.asserts.SoftAssert;
  * bağımsızdır ve paralel çalışabilir.
  */
 public class OpenDataPublishTest extends AvpBaseTest {
+
+  /** Arşivde verisi saklanan son versiyon sayısı (aktif versiyon dahil). */
+  private static final int SAKLANAN_VERSIYON = 3;
 
   /** Detay ekranının Genel Bilgi sekmesinde bulunması gereken alanlar. */
   private static final List<String> DETAY_ALANLARI =
@@ -277,8 +282,9 @@ public class OpenDataPublishTest extends AvpBaseTest {
   }
 
   /**
-   * Yayındaki veri seti manuel güncellenince versiyonun bir arttığını ve portala aktarıldığını
-   * doğrular.
+   * Yayındaki veri seti her manuel güncellemede versiyonun bir arttığını ve portala aktarıldığını;
+   * dört versiyona ulaşınca son üç versiyonun verisinin arşivde saklandığını ve
+   * görüntülenebildiğini, daha eski versiyonun verisinin saklanmadığını doğrular.
    */
   @Test
   public void veriSetiManuelGuncelleme() {
@@ -289,19 +295,60 @@ public class OpenDataPublishTest extends AvpBaseTest {
 
     int eskiVersiyon =
         Integer.parseInt(ctx.publishPage().guncelVersiyonAlma(veriSeti).replace("v", "").trim());
-    int yeniVersiyon = eskiVersiyon + 1;
+    int hedefVersiyon = SAKLANAN_VERSIYON + 1;
 
-    ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
-    Assert.assertTrue(
-        ctx.publishPage().versiyonaGectiMi(veriSeti, yeniVersiyon),
-        veriSeti + " manuel güncelleme sonrası v" + yeniVersiyon + " olmadı.");
+    for (int versiyon = eskiVersiyon + 1; versiyon <= hedefVersiyon; versiyon++) {
+      ctx.publishFlow().manuelGuncellemeBaslatma(veriSeti);
+      Assert.assertTrue(
+          ctx.publishPage().versiyonaGectiMi(veriSeti, versiyon),
+          veriSeti + " manuel güncelleme sonrası v" + versiyon + " olmadı.");
+    }
     portalAktarimiDogrulama(ctx, veriSeti);
 
+    ReportManager.step("Versiyonlar sekmesinde arşivde saklanan veriler kontrol ediliyor.");
+    ctx.publishFlow().veriSetiDetayiAcma(veriSeti);
+    ctx.publishPage().detaySekmesineGecme("Versiyonlar");
+    List<OpenDataPublishPage.VersiyonVerisi> versiyonlar =
+        ctx.publishPage().versiyonVerileriniOkuma().stream()
+            .sorted(
+                Comparator.comparingInt(OpenDataPublishPage.VersiyonVerisi::versiyon).reversed())
+            .toList();
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+        versiyonlar.size(), hedefVersiyon, "Versiyon Geçmişi'nde her versiyon yok: " + versiyonlar);
+    for (int i = 0; i < versiyonlar.size(); i++) {
+      OpenDataPublishPage.VersiyonVerisi v = versiyonlar.get(i);
+      soft.assertEquals(v.durum(), i == 0 ? "Aktif" : "Arşiv", "v" + v.versiyon() + " durumu.");
+      soft.assertEquals(
+          v.veriSaklaniyor(),
+          i < SAKLANAN_VERSIYON,
+          "v"
+              + v.versiyon()
+              + (i < SAKLANAN_VERSIYON ? " verisi saklanmıyor." : " verisi hâlâ saklanıyor."));
+    }
+
+    String enEskiSaklanan = "v" + (hedefVersiyon - SAKLANAN_VERSIYON + 1);
+    ReportManager.step("Arşivde saklanan en eski versiyonun verileri açılıyor: " + enEskiSaklanan);
+    OpenDataUpdateCalendarPage versiyonEkrani = new OpenDataUpdateCalendarPage(page());
+    versiyonEkrani.versiyonVerileriniGoruntuleme(enEskiSaklanan);
+    soft.assertTrue(
+        versiyonEkrani.versiyonVerileriAcikMi(enEskiSaklanan),
+        "Arşivdeki " + enEskiSaklanan + " verileri açılmadı.");
+    soft.assertTrue(
+        versiyonEkrani.versiyonOnizlemeSatirSayisi() > 0,
+        "Arşivdeki " + enEskiSaklanan + " verilerinde kayıt görünmüyor.");
+    soft.assertAll();
+
     ReportManager.pass(
-        "Manuel güncelleme sonrası versiyon arttı ve portala aktarıldı: v"
+        "Manuel güncelleme sonrası versiyon arttı (v"
             + eskiVersiyon
             + " → v"
-            + yeniVersiyon);
+            + hedefVersiyon
+            + "), son "
+            + SAKLANAN_VERSIYON
+            + " versiyonun verisi arşivde saklanıyor: "
+            + veriSeti);
   }
 
   // =====================================================================

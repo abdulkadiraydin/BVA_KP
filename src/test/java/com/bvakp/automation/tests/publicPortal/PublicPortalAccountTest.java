@@ -882,7 +882,8 @@ public class PublicPortalAccountTest extends BaseTest {
    * Yönetici olmayan kullanıcının kendi talebini onaylayamadığını, reddedemediğini ve
    * karşılayamadığını doğrular: düğmeler görünmez, doğrudan gönderilen istek de durumu değiştirmez.
    * Talep sahibinin Taleplerim'i yalnız kendi talebini, yöneticinin bekleyen listesi ise bu talebi
-   * içerir.
+   * içerir; talep, başka kullanıcının (yöneticinin) Genel Bakış'taki "Son taleplerim" listesinde ve
+   * Taleplerim'inde görünmez.
    */
   @Test
   public void yetkisizTalepIslemiYapamaz() {
@@ -910,6 +911,11 @@ public class PublicPortalAccountTest extends BaseTest {
       ReportManager.step("Yöneticiyle talebin hâlâ beklediği kontrol ediliyor.");
       onayKullanicisiylaTalebiAcma(ctx, baslik);
       ctx.hesapPage().hesabimAcma(PublicPortalRol.ONAY.kullaniciAdi());
+      List<SonTalep> yoneticininSonTalepleri = ctx.hesapPage().sonTalepleriOkuma();
+      ReportManager.info("Yöneticinin son talepleri: " + yoneticininSonTalepleri);
+      Assert.assertTrue(
+          yoneticininSonTalepleri.stream().noneMatch(talep -> talep.baslik().equals(baslik)),
+          "Başkasının talebi yöneticinin Son taleplerim listesinde görünüyor: " + baslik);
       ctx.hesapPage().sekmeAcma("Taleplerim");
       Assert.assertTrue(
           ctx.hesapPage().talepListedeYokMu(baslik),

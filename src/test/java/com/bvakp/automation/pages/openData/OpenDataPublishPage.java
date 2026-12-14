@@ -492,6 +492,44 @@ public class OpenDataPublishPage extends BasePage {
   public record VersiyonKaydi(
       String versiyon, String olusmaNedeni, String yayinTarihi, String kayitSayisi) {}
 
+  /**
+   * Versiyon Geçmişi'ndeki bir versiyonun durumu ve verisinin saklanıp saklanmadığı ("Verileri
+   * Görüntüle" butonu varsa saklanıyor, "Veri saklanmıyor" yazıyorsa saklanmıyor).
+   */
+  public record VersiyonVerisi(int versiyon, String durum, boolean veriSaklaniyor) {}
+
+  /** Versiyonlar sekmesindeki her versiyonun durumunu ve verisinin saklanıp saklanmadığını okur. */
+  public List<VersiyonVerisi> versiyonVerileriniOkuma() {
+
+    Locator satirlar =
+        page.locator("table")
+            .filter(new Locator.FilterOptions().setHasText("Oluşma Nedeni"))
+            .locator("tbody tr");
+    satirlar.first().waitFor();
+
+    List<VersiyonVerisi> versiyonlar = new ArrayList<>();
+    for (Locator satir : satirlar.all()) {
+      Locator hucreler = satir.locator("td");
+      versiyonlar.add(
+          new VersiyonVerisi(
+              versiyonNumarasi(hucreler.nth(0).innerText()),
+              hucreler.nth(1).innerText().trim(),
+              satir.locator("button[aria-label='Verileri Görüntüle']").count() > 0));
+    }
+
+    ReportManager.info("Versiyonların veri durumu: " + versiyonlar);
+    return versiyonlar;
+  }
+
+  /** "v4" gibi bir versiyon metnini sayıya çevirir; okunamazsa 0. */
+  private static int versiyonNumarasi(String metin) {
+    if (metin == null) {
+      return 0;
+    }
+    String rakamlar = metin.replaceAll("\\D", "");
+    return rakamlar.isEmpty() ? 0 : Integer.parseInt(rakamlar);
+  }
+
   /** Versiyonlar sekmesindeki Versiyon Geçmişi tablosunu ekrandaki sırayla okur. */
   public List<VersiyonKaydi> versiyonGecmisiniOkuma() {
 

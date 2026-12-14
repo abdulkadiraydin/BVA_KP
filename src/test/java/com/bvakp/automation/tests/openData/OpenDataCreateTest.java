@@ -363,7 +363,7 @@ public class OpenDataCreateTest extends AvpBaseTest {
       soft.assertEquals(yeni[2], toplam, "Toplam kaynak sayısı değişti.");
       // Tablo yalnız görünen satırları çizer; sayfanın sonuna kaydırılıp son kaydın sırası okunur.
       soft.assertEquals(
-          openDataPage.sayfadakiSonKayitSirasi(),
+          openDataPage.sayfadakiSonKayitSirasi(beklenenSon),
           beklenenSon,
           "Yeni sayfa boyunda tablonun son kaydı.");
     } finally {

@@ -591,27 +591,53 @@ public class OpenDataPage extends BasePage {
 
   /**
    * Sayfadaki son kaydın sıra numarası (ör. 25 kayıtlık ilk sayfada 25). Tablo yalnız görünen
-   * satırları çizdiği için önce tablonun sonuna kaydırılır; son satırın aria-rowindex değerinden
-   * başlık satırı düşülür.
+   * satırları çizer ve sayfa boyu değişince satırları aralık yazısından sonra çizer. Bu yüzden son
+   * satır beklenen sıraya gelene kadar (en fazla 10 sn) tablonun sonuna kaydırılır; gelmezse okunan
+   * değer döner ve karşılaştırmayı test yapar.
    */
-  public int sayfadakiSonKayitSirasi() {
+  public int sayfadakiSonKayitSirasi(int beklenen) {
     Locator kaydirma = page.locator(".MuiDataGrid-virtualScroller").first();
-    page.waitForCondition(
-        () ->
-            (Boolean)
-                kaydirma.evaluate(
-                    "e => { e.scrollTop = e.scrollHeight;"
-                        + " return e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }"));
+    try {
+      page.waitForCondition(
+          () -> {
+            kaydirma.evaluate("e => { e.scrollTop = e.scrollHeight; }");
+            return enBuyukSatirSirasi() == beklenen;
+          },
+          new Page.WaitForConditionOptions().setTimeout(10_000));
+    } catch (PlaywrightException e) {
+      // Beklenen satıra ulaşılamadı; gerçek değer döner, test karşılaştırır.
+    }
+    return enBuyukSatirSirasi();
+  }
+
+  /** Çizilmiş satırların en büyük sıra numarası (aria-rowindex'ten başlık satırı düşülür). */
+  private int enBuyukSatirSirasi() {
     Object enBuyuk =
         page.locator("[role='grid'] [role='row'][data-id]")
             .evaluateAll(
-                "satirlar => Math.max(...satirlar.map(s => Number(s.getAttribute('aria-rowindex'))))");
+                "satirlar => Math.max(0, ...satirlar.map(s => Number(s.getAttribute('aria-rowindex'))))");
     return ((Number) enBuyuk).intValue() - 1;
   }
 
-  /** Kaynak listesinde şu an gösterilen satır sayısı. */
+  /**
+   * Kaynak listesinde şu an gösterilen satır sayısı. Tablo satırları aralık yazısından sonra
+   * çizebildiği için satır sayısı aralıktaki kayıt sayısına (ör. "1–10 of 320" için 10) gelene
+   * kadar en fazla 10 sn beklenir; gelmezse okunan değer döner ve karşılaştırmayı test yapar.
+   */
   public int kaynakSatirSayisiOkuma() {
-    return page.locator("[role='grid'] [role='row'][data-id]").count();
+    Locator satirlar = page.locator("[role='grid'] [role='row'][data-id]");
+    Matcher aralik = Pattern.compile("(\\d+)\\D+(\\d+)").matcher(sayfaAraligiOkuma());
+    if (aralik.find()) {
+      int beklenen = Integer.parseInt(aralik.group(2)) - Integer.parseInt(aralik.group(1)) + 1;
+      try {
+        page.waitForCondition(
+            () -> satirlar.count() == beklenen,
+            new Page.WaitForConditionOptions().setTimeout(10_000));
+      } catch (PlaywrightException e) {
+        // Satır sayısı aralığa ulaşmadı; gerçek değer döner, test karşılaştırır.
+      }
+    }
+    return satirlar.count();
   }
 
   /** Önceki sayfa düğmesi tıklanabiliyorsa true döner. */
