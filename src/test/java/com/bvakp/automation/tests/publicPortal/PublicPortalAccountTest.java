@@ -6,18 +6,18 @@ import com.bvakp.automation.base.BaseTest;
 import com.bvakp.automation.core.auth.PublicPortalRol;
 import com.bvakp.automation.pages.publicPortal.*;
 import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage.SonTalep;
-import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage.TalepZamani;
 import com.bvakp.automation.pages.publicPortal.PublicPortalRequestListPage.TalepKarti;
 import com.bvakp.automation.pages.publicPortal.PublicPortalSearchPage.SonucKarti;
 import com.bvakp.automation.reporting.ReportManager;
 import com.bvakp.automation.utils.TestDataUtil;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
+import com.bvakp.automation.pages.publicPortal.PublicPortalAccountPage.TalepZamani;
+
+
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
@@ -28,6 +28,8 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Kamuya açık portalda Hesabım testleri: Genel Bakış, veri talebi, talep yönetimi ve yetki, takip,
@@ -69,7 +71,7 @@ public class PublicPortalAccountTest extends BaseTest {
 
   /** Tek bir testin kullandığı sayfa nesneleri ve girişte kullanılan rol. */
   private record TestContext(
-      PublicPortalLoginPage loginPage, PublicPortalAccountPage hesapPage, PublicPortalRol rol) {
+          PublicPortalLoginPage loginPage, PublicPortalAccountPage hesapPage, PublicPortalRol rol) {
 
     /** Giriş yapılan kullanıcının adı; rol değişince kendiliğinden değişir. */
     String kullanici() {
@@ -113,12 +115,12 @@ public class PublicPortalAccountTest extends BaseTest {
     talepGonderme(ctx, baslik, true);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeMi(baslik), "Talep Taleplerim'de bulunamadı: " + baslik);
+            ctx.hesapPage().talepListedeMi(baslik), "Talep Taleplerim'de bulunamadı: " + baslik);
     Assert.assertEquals(
-        ctx.hesapPage().talepDurumuOkuma(baslik), TALEP_ONAY_BEKLIYOR, "Talep durumu farklı.");
+            ctx.hesapPage().talepDurumuOkuma(baslik), TALEP_ONAY_BEKLIYOR, "Talep durumu farklı.");
     Assert.assertTrue(
-        ctx.hesapPage().talepBilgisiOkuma(baslik).contains("Herkese açık"),
-        "Talep herkese açık görünmüyor: " + ctx.hesapPage().talepBilgisiOkuma(baslik));
+            ctx.hesapPage().talepBilgisiOkuma(baslik).contains("Herkese açık"),
+            "Talep herkese açık görünmüyor: " + ctx.hesapPage().talepBilgisiOkuma(baslik));
 
     ReportManager.step("Talep detayı açılıyor; girilen bilgiler kontrol ediliyor.");
     ctx.hesapPage().talepDetayiAcma(baslik);
@@ -127,11 +129,11 @@ public class PublicPortalAccountTest extends BaseTest {
 
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ONAY_BEKLIYOR, "Detaydaki durum");
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ONAY_BEKLIYOR, "Detaydaki durum");
     soft.assertEquals(ctx.hesapPage().talepAmaciOkuma(), TALEP_AMACI, "Detaydaki amaç");
     soft.assertEquals(bilgiler.get("Oluşturan"), ctx.kullanici(), "Oluşturan");
     soft.assertFalse(
-        bilgiler.getOrDefault("Oluşturulma tarihi", "").isBlank(), "Oluşturulma tarihi boş.");
+            bilgiler.getOrDefault("Oluşturulma tarihi", "").isBlank(), "Oluşturulma tarihi boş.");
     soft.assertEquals(bilgiler.get("Görünürlük"), "Herkese açık", "Görünürlük");
     soft.assertEquals(bilgiler.get("Organizasyon"), "Hiçbiri", "Organizasyon");
     soft.assertEquals(bilgiler.get("Kabul edilen veri seti"), "Hiçbiri", "Kabul edilen veri seti");
@@ -154,7 +156,7 @@ public class PublicPortalAccountTest extends BaseTest {
     talepGonderme(ctx, baslik, null, true);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeMi(baslik), "Açıklamasız talep Taleplerim'de yok: " + baslik);
+            ctx.hesapPage().talepListedeMi(baslik), "Açıklamasız talep Taleplerim'de yok: " + baslik);
 
     ReportManager.step("Talep detayı açılıyor: " + baslik);
     ctx.hesapPage().talepDetayiAcma(baslik);
@@ -163,13 +165,12 @@ public class PublicPortalAccountTest extends BaseTest {
 
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ONAY_BEKLIYOR, "Detaydaki durum");
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ONAY_BEKLIYOR, "Detaydaki durum");
     soft.assertEquals(amac, VARSAYILAN_AMAC, "Açıklamasız talepteki amaç bilgisi");
     soft.assertAll();
 
     ReportManager.pass("Açıklamasız talep oluşturuldu; detayda varsayılan amaç gösteriliyor.");
   }
-
   /**
    * Ana sayfadaki "Veri Talebi Oluştur" butonunun talep formunu açtığını, formun Veri Talepleri
    * sayfasındaki formla aynı alanları sunduğunu ve e-posta alanında oturum sahibinin e-postasının
@@ -185,7 +186,7 @@ public class PublicPortalAccountTest extends BaseTest {
     new PublicPortalRequestListPage(page()).listeyiAcma();
     ctx.hesapPage().talepFormunuAcma();
     Assert.assertTrue(
-        ctx.hesapPage().talepFormuAcikMi(), "Ön koşul: Veri Talepleri'nde talep formu açılmadı.");
+            ctx.hesapPage().talepFormuAcikMi(), "Ön koşul: Veri Talepleri'nde talep formu açılmadı.");
     List<String> listeFormu = ctx.hesapPage().talepFormuAlanlariOkuma();
     ctx.hesapPage().talepVazgecme();
 
@@ -198,19 +199,16 @@ public class PublicPortalAccountTest extends BaseTest {
 
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(
-        anaSayfaFormu,
-        listeFormu,
-        "Ana sayfadaki form alanları Veri Talepleri'ndekiyle aynı değil.");
+            anaSayfaFormu, listeFormu, "Ana sayfadaki form alanları Veri Talepleri'ndekiyle aynı değil.");
     soft.assertEquals(
-        ctx.hesapPage().talepEpostasiOkuma(), eposta, "Formdaki e-posta oturum sahibinin değil.");
+            ctx.hesapPage().talepEpostasiOkuma(), eposta, "Formdaki e-posta oturum sahibinin değil.");
     soft.assertFalse(
-        ctx.hesapPage().talepEpostasiDuzenlenebilirMi(), "Formdaki e-posta değiştirilebiliyor.");
+            ctx.hesapPage().talepEpostasiDuzenlenebilirMi(), "Formdaki e-posta değiştirilebiliyor.");
     ctx.hesapPage().talepVazgecme();
     soft.assertAll();
 
     ReportManager.pass("Ana sayfadan talep formu açılıyor; alanlar ve e-posta doğru.");
   }
-
   /**
    * Değerlendirme bekleyen talebin oturum açmamış ziyaretçiye gösterilmediğini doğrular: genel
    * listede "Değerlendirme bekliyor" sekmesi yok, aramada talep çıkmıyor, detay adresi açılmıyor.
@@ -224,7 +222,7 @@ public class PublicPortalAccountTest extends BaseTest {
     talepGonderme(ctx, baslik, true);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeMi(baslik), "Ön koşul: talep Taleplerim'de yok: " + baslik);
+            ctx.hesapPage().talepListedeMi(baslik), "Ön koşul: talep Taleplerim'de yok: " + baslik);
     String detayAdresi = ctx.hesapPage().talepDetayAdresiOkuma(baslik);
 
     Page anonim = oturumsuzSayfaAcma();
@@ -235,23 +233,23 @@ public class PublicPortalAccountTest extends BaseTest {
       ReportManager.step("Oturumsuz Veri Talepleri listesinde bekleyen talep aranıyor.");
       liste.listeyiAcma();
       soft.assertFalse(
-          liste.durumSekmeleriniOkuma().contains(TALEP_ONAY_BEKLIYOR),
-          "Ziyaretçiye 'Değerlendirme bekliyor' sekmesi gösteriliyor.");
+              liste.durumSekmeleriniOkuma().contains(TALEP_ONAY_BEKLIYOR),
+              "Ziyaretçiye 'Değerlendirme bekliyor' sekmesi gösteriliyor.");
       liste.talepArama(baslik);
       soft.assertTrue(
-          liste.kartlariOkuma().isEmpty(), "Bekleyen talep genel listede görünüyor: " + baslik);
+              liste.kartlariOkuma().isEmpty(), "Bekleyen talep genel listede görünüyor: " + baslik);
 
       ReportManager.step("Bekleyen talebin detay adresi oturumsuz açılıyor: " + detayAdresi);
       liste.talepDetayAdresiniAcma(detayAdresi);
       soft.assertFalse(
-          liste.detayBasligiGorunurMu(baslik), "Bekleyen talebin detayı ziyaretçiye açıldı.");
+              liste.detayBasligiGorunurMu(baslik), "Bekleyen talebin detayı ziyaretçiye açıldı.");
 
       ReportManager.step("Oturumsuz Hesabım / Taleplerim açılmaya çalışılıyor.");
       PublicPortalAccountPage hesap = new PublicPortalAccountPage(anonim);
       String kullanici = ctx.kullanici();
       hesap.hesabimAcma(kullanici);
       soft.assertFalse(
-          hesap.hesabimAcikMi(kullanici), "Ziyaretçi Hesabım / Taleplerim alanını açabildi.");
+              hesap.hesabimAcikMi(kullanici), "Ziyaretçi Hesabım / Taleplerim alanını açabildi.");
       soft.assertAll();
     } finally {
       anonim.context().close();
@@ -271,7 +269,7 @@ public class PublicPortalAccountTest extends BaseTest {
     ctx.hesapPage().talebiGonderme();
 
     Assert.assertTrue(
-        ctx.hesapPage().talepBasligiEksikMi(), "Başlık zorunlu alan olarak işaretlenmedi.");
+            ctx.hesapPage().talepBasligiEksikMi(), "Başlık zorunlu alan olarak işaretlenmedi.");
     Assert.assertTrue(ctx.hesapPage().talepFormuAcikMi(), "Başlık boşken form gönderildi.");
 
     ReportManager.pass("Başlık boşken talep gönderilmedi.");
@@ -281,8 +279,8 @@ public class PublicPortalAccountTest extends BaseTest {
   @DataProvider(name = "talepGorunurlukleri")
   public Object[][] talepGorunurlukleri() {
     return new Object[][] {
-      {"Herkese açık", true, "Herkese açık"},
-      {"Gizli", false, "Yalnız size görünür"}
+            {"Herkese açık", true, "Herkese açık"},
+            {"Gizli", false, "Yalnız size görünür"}
     };
   }
 
@@ -297,11 +295,11 @@ public class PublicPortalAccountTest extends BaseTest {
     ctx.hesapPage().sekmeAcma("Taleplerim");
 
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeMi(baslik), "Talep Taleplerim'de bulunamadı: " + baslik);
+            ctx.hesapPage().talepListedeMi(baslik), "Talep Taleplerim'de bulunamadı: " + baslik);
     String bilgi = ctx.hesapPage().talepBilgisiOkuma(baslik);
     Assert.assertTrue(
-        bilgi.contains(beklenenMetin),
-        senaryo + ": görünürlük \"" + beklenenMetin + "\" olmalıydı | " + bilgi);
+            bilgi.contains(beklenenMetin),
+            senaryo + ": görünürlük \"" + beklenenMetin + "\" olmalıydı | " + bilgi);
 
     ReportManager.pass("Talep görünürlüğü doğru: " + senaryo);
   }
@@ -320,7 +318,7 @@ public class PublicPortalAccountTest extends BaseTest {
     Assert.assertTrue(ctx.hesapPage().talepFormuKapandiMi(), "Vazgeç'ten sonra form kapanmadı.");
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeYokMu(baslik), "Vazgeçilen talep oluşturulmuş: " + baslik);
+            ctx.hesapPage().talepListedeYokMu(baslik), "Vazgeçilen talep oluşturulmuş: " + baslik);
 
     ReportManager.pass("Vazgeçilen talep oluşturulmadı.");
   }
@@ -339,7 +337,7 @@ public class PublicPortalAccountTest extends BaseTest {
     // Başlık link olarak gösterildiği için HTML'de <a> bulunur; aranan, gerçek bir <b> etiketi.
     String html = ctx.hesapPage().talepBasligiHtmlOkuma(isaret);
     Assert.assertFalse(
-        html.toLowerCase().contains("<b>"), "Talep başlığındaki HTML işlendi: " + html);
+            html.toLowerCase().contains("<b>"), "Talep başlığındaki HTML işlendi: " + html);
 
     ReportManager.pass("Talep başlığındaki HTML işlenmedi: " + html);
   }
@@ -351,14 +349,14 @@ public class PublicPortalAccountTest extends BaseTest {
   /** Talep formunu açar, bilgileri girer ve gönderir; amaç null ise alan boş bırakılır. */
   private void talepGonderme(TestContext ctx, String baslik, String amac, boolean herkeseAcik) {
     ReportManager.step(
-        "Veri talebi oluşturuluyor: " + baslik + (amac == null ? " (amaç boş)" : ""));
+            "Veri talebi oluşturuluyor: " + baslik + (amac == null ? " (amaç boş)" : ""));
     ctx.hesapPage().talepFormunuAcma();
     Assert.assertTrue(ctx.hesapPage().talepFormuAcikMi(), "Ön koşul: talep formu açılmadı.");
     ctx.hesapPage().talepBilgileriniGirme(baslik, amac, herkeseAcik);
     ctx.hesapPage().talebiGonderme();
     Assert.assertTrue(
-        ctx.hesapPage().talepAlindiMesajiGorunurMu(),
-        "Ön koşul: talep gönderilemedi (\"Talebiniz alındı\" görünmedi): " + baslik);
+            ctx.hesapPage().talepAlindiMesajiGorunurMu(),
+            "Ön koşul: talep gönderilemedi (\"Talebiniz alındı\" görünmedi): " + baslik);
   }
 
   // =====================================================================
@@ -385,21 +383,21 @@ public class PublicPortalAccountTest extends BaseTest {
 
     onayKullanicisiylaTalebiAcma(ctx, baslik);
     Assert.assertEquals(
-        ctx.hesapPage().yoneticiDugmeleriniOkuma(),
-        BEKLEYEN_TALEP_DUGMELERI,
-        "Bekleyen talepteki yönetici düğmeleri farklı (Karşılandı olmamalı).");
+            ctx.hesapPage().yoneticiDugmeleriniOkuma(),
+            BEKLEYEN_TALEP_DUGMELERI,
+            "Bekleyen talepteki yönetici düğmeleri farklı (Karşılandı olmamalı).");
 
     ReportManager.step("Talep onaylanıyor: " + baslik);
     ctx.hesapPage().talebiOnaylama();
     Assert.assertTrue(
-        ctx.hesapPage().onaylandiMesajiGorunurMu(),
-        "\"Talep onaylandı ve yayınlandı\" mesajı görünmedi.");
+            ctx.hesapPage().onaylandiMesajiGorunurMu(),
+            "\"Talep onaylandı ve yayınlandı\" mesajı görünmedi.");
     Assert.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Onaylanan talebin durumu farklı.");
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Onaylanan talebin durumu farklı.");
     Assert.assertEquals(
-        ctx.hesapPage().yoneticiDugmeleriniOkuma(),
-        ONAYLI_TALEP_DUGMELERI,
-        "Onaylanan talepteki yönetici düğmeleri farklı (Onayla kalkmalı).");
+            ctx.hesapPage().yoneticiDugmeleriniOkuma(),
+            ONAYLI_TALEP_DUGMELERI,
+            "Onaylanan talepteki yönetici düğmeleri farklı (Onayla kalkmalı).");
 
     taleplerimdeDurumKontrolu(ctx, baslik, TALEP_ACIK);
     onaylananTalepOturumsuzGorunur(baslik);
@@ -411,24 +409,24 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.step("Karşılandı paneli açılıyor; veri seti seçmeden kapatma denetleniyor.");
     ctx.hesapPage().karsilamaPaneliniAcma();
     Assert.assertFalse(
-        ctx.hesapPage().karsilamaTamamlanabilirMi(),
-        "Veri seti seçilmeden 'Karşılandı olarak kapat' tıklanabiliyor.");
+            ctx.hesapPage().karsilamaTamamlanabilirMi(),
+            "Veri seti seçilmeden 'Karşılandı olarak kapat' tıklanabiliyor.");
     String veriSeti = ctx.hesapPage().ilkVeriSetiniSecme();
     Assert.assertTrue(
-        ctx.hesapPage().karsilamaTamamlanabilirMi(),
-        "Veri seti seçildiği halde 'Karşılandı olarak kapat' tıklanamıyor.");
+            ctx.hesapPage().karsilamaTamamlanabilirMi(),
+            "Veri seti seçildiği halde 'Karşılandı olarak kapat' tıklanamıyor.");
 
     ReportManager.step("Talep karşılandı olarak kapatılıyor: " + baslik + " | " + veriSeti);
     ctx.hesapPage().karsilamayiTamamlama();
     Assert.assertTrue(
-        ctx.hesapPage().karsilandiMesajiGorunurMu(),
-        "\"Talep karşılandı olarak kapatıldı\" mesajı görünmedi.");
+            ctx.hesapPage().karsilandiMesajiGorunurMu(),
+            "\"Talep karşılandı olarak kapatıldı\" mesajı görünmedi.");
     Assert.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_KARSILANDI, "Karşılanan talebin durumu.");
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_KARSILANDI, "Karşılanan talebin durumu.");
     Assert.assertEquals(
-        ctx.hesapPage().kabulEdilenVeriSetiOkuma(),
-        veriSeti,
-        "Kabul edilen veri seti seçilen veri seti değil.");
+            ctx.hesapPage().kabulEdilenVeriSetiOkuma(),
+            veriSeti,
+            "Kabul edilen veri seti seçilen veri seti değil.");
     kapanmisTalepteIslemYok(ctx);
 
     taleplerimdeDurumKontrolu(ctx, baslik, TALEP_KARSILANDI);
@@ -436,32 +434,32 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.step("Kabul edilen veri seti bağlantısı açılıyor: " + veriSeti);
     ctx.hesapPage().kabulEdilenVeriSetineGitme();
     Assert.assertTrue(
-        new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(veriSeti),
-        "Kabul edilen veri seti bağlantısı veri setinin detayını açmadı: " + veriSeti);
+            new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(veriSeti),
+            "Kabul edilen veri seti bağlantısı veri setinin detayını açmadı: " + veriSeti);
     page().goBack();
 
     ReportManager.step("Veri Talepleri > Tümü listesinde talebin durumu kontrol ediliyor.");
     ctx.hesapPage().veriTaleplerineDonme();
     ctx.hesapPage().talepDurumSekmesiAcma("Tümü");
     Assert.assertEquals(
-        ctx.hesapPage().talepKartiDurumuOkuma(baslik),
-        TALEP_KARSILANDI,
-        "Listede talebin durumu farklı.");
+            ctx.hesapPage().talepKartiDurumuOkuma(baslik),
+            TALEP_KARSILANDI,
+            "Listede talebin durumu farklı.");
 
     ReportManager.step("Karşılanan talep yeniden açılıyor: " + baslik);
     ctx.hesapPage().talepDetayiAcma(baslik);
     ctx.hesapPage().talebiYenidenAcma();
     Assert.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Yeniden açılan talebin durumu.");
+            ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Yeniden açılan talebin durumu.");
     ctx.hesapPage().veriTaleplerineDonme();
     ctx.hesapPage().talepDurumSekmesiAcma(TALEP_ACIK);
     Assert.assertEquals(
-        ctx.hesapPage().talepKartiDurumuOkuma(baslik),
-        TALEP_ACIK,
-        "Yeniden açılan talep '" + TALEP_ACIK + "' listesinde görünmüyor.");
+            ctx.hesapPage().talepKartiDurumuOkuma(baslik),
+            TALEP_ACIK,
+            "Yeniden açılan talep '" + TALEP_ACIK + "' listesinde görünmüyor.");
 
     ReportManager.pass(
-        "Talep onaylandı, karşılandı (" + veriSeti + ") ve yeniden açıldı: " + baslik);
+            "Talep onaylandı, karşılandı (" + veriSeti + ") ve yeniden açıldı: " + baslik);
   }
 
   /**
@@ -481,25 +479,24 @@ public class PublicPortalAccountTest extends BaseTest {
       SoftAssert soft = new SoftAssert();
       TalepKarti beklenen = new TalepKarti(baslik, TALEP_ACIK);
       soft.assertTrue(
-          liste.kartlariOkuma().contains(beklenen),
-          "Onaylanan talep '" + TALEP_ACIK + "' listesinde yok: " + liste.kartlariOkuma());
+              liste.kartlariOkuma().contains(beklenen),
+              "Onaylanan talep '" + TALEP_ACIK + "' listesinde yok: " + liste.kartlariOkuma());
 
       liste.talepDetayiAcma(baslik);
       soft.assertTrue(liste.detayBasligiGorunurMu(baslik), "Talep detayı ziyaretçiye açılmadı.");
       soft.assertEquals(liste.detayDurumuOkuma(), TALEP_ACIK, "Ziyaretçinin gördüğü durum");
       soft.assertFalse(liste.yorumAlaniVarMi(), "Ziyaretçiye yorum yazma alanı gösteriliyor.");
       soft.assertFalse(
-          liste.yonetimDugmesiVarMi(), "Ziyaretçiye yönetici işlem düğmeleri gösteriliyor.");
+              liste.yonetimDugmesiVarMi(), "Ziyaretçiye yönetici işlem düğmeleri gösteriliyor.");
       soft.assertAll();
     } finally {
       anonim.context().close();
     }
   }
-
   /**
-   * Yöneticinin talebi yalnızca yayında olan veri setleriyle karşılayabildiğini doğrular:
-   * Karşılandı panelindeki her veri seti oturumsuz açılır, özel (yayında olmayan) veri seti aramada
-   * çıkmaz. Talep kapatılmaz; test sonunda reddedilir.
+   * Yöneticinin talebi yalnızca yayında olan veri setleriyle karşılayabildiğini doğrular: Karşılandı
+   * panelindeki her veri seti oturumsuz açılır, özel (yayında olmayan) veri seti aramada çıkmaz.
+   * Talep kapatılmaz; test sonunda reddedilir.
    */
   @Test
   public void yayinlanmamisVeriSetiSecilemez() {
@@ -514,19 +511,19 @@ public class PublicPortalAccountTest extends BaseTest {
       onayKullanicisiylaTalebiAcma(ctx, baslik);
       ctx.hesapPage().talebiOnaylama();
       Assert.assertEquals(
-          ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Ön koşul: talep onaylanmadı.");
+              ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Ön koşul: talep onaylanmadı.");
 
       ReportManager.step("Karşılandı paneli açılıyor.");
       ctx.hesapPage().karsilamaPaneliniAcma();
       List<String> secenekler = ctx.hesapPage().panelSecenekleriniOkuma();
       ReportManager.info(
-          "Panelde " + secenekler.size() + " veri seti | " + ctx.hesapPage().panelIpucuOkuma());
+              "Panelde " + secenekler.size() + " veri seti | " + ctx.hesapPage().panelIpucuOkuma());
       Assert.assertFalse(secenekler.isEmpty(), "Ön koşul: panelde veri seti yok.");
 
       ReportManager.step("Paneldeki veri setleri oturumsuz açılıyor mu kontrol ediliyor.");
       List<String> acilmayanlar = oturumsuzAcilmayanlar(secenekler);
       Assert.assertTrue(
-          acilmayanlar.isEmpty(), "Yayında olmayan veri seti seçilebiliyor: " + acilmayanlar);
+              acilmayanlar.isEmpty(), "Yayında olmayan veri seti seçilebiliyor: " + acilmayanlar);
 
       String[] ozel = ozelVeriSetiBulma();
       if (ozel == null) {
@@ -536,12 +533,12 @@ public class PublicPortalAccountTest extends BaseTest {
         ctx.hesapPage().panelVeriSetiArama(ozel[1]);
         SoftAssert soft = new SoftAssert();
         soft.assertFalse(
-            ctx.hesapPage().panelSecenekleriniOkuma().contains(ozel[0]),
-            "Özel veri seti panelde seçilebiliyor: " + ozel[0]);
+                ctx.hesapPage().panelSecenekleriniOkuma().contains(ozel[0]),
+                "Özel veri seti panelde seçilebiliyor: " + ozel[0]);
         soft.assertEquals(ctx.hesapPage().panelIpucuOkuma(), ESLESME_YOK, "Arama sonucu bilgisi");
         soft.assertFalse(
-            ctx.hesapPage().karsilamaTamamlanabilirMi(),
-            "Seçim yokken 'Karşılandı olarak kapat' tıklanabiliyor.");
+                ctx.hesapPage().karsilamaTamamlanabilirMi(),
+                "Seçim yokken 'Karşılandı olarak kapat' tıklanabiliyor.");
         soft.assertAll();
       }
 
@@ -557,14 +554,9 @@ public class PublicPortalAccountTest extends BaseTest {
     Page anonim = oturumsuzSayfaAcma();
     try {
       return adlar.stream()
-          .map(
-              ad ->
-                  ad
-                      + " ("
-                      + anonim.request().get(kok + "/api/3/action/package_show?id=" + ad).status()
-                      + ")")
-          .filter(sonuc -> !sonuc.endsWith("(200)"))
-          .toList();
+              .map(ad -> ad + " (" + anonim.request().get(kok + "/api/3/action/package_show?id=" + ad).status() + ")")
+              .filter(sonuc -> !sonuc.endsWith("(200)"))
+              .toList();
     } finally {
       anonim.context().close();
     }
@@ -574,9 +566,9 @@ public class PublicPortalAccountTest extends BaseTest {
   private String[] ozelVeriSetiBulma() {
     String kok = new PublicPortalLoginPage(page()).kokAdresOkuma();
     APIResponse yanit =
-        page()
-            .request()
-            .get(kok + "/api/3/action/package_search?fq=private:true&include_private=true&rows=1");
+            page()
+                    .request()
+                    .get(kok + "/api/3/action/package_search?fq=private:true&include_private=true&rows=1");
     if (!yanit.ok()) {
       return null;
     }
@@ -592,7 +584,6 @@ public class PublicPortalAccountTest extends BaseTest {
       return null;
     }
   }
-
   /**
    * Taleplerim'de talep tarihinin ve son güncelleme tarihinin doğru gösterildiğini doğrular: yeni
    * talepte ikisi aynıdır ve bugünü gösterir; talep reddedilince talep tarihi değişmez, son
@@ -615,12 +606,11 @@ public class PublicPortalAccountTest extends BaseTest {
 
     SoftAssert soft = new SoftAssert();
     soft.assertTrue(
-        Duration.between(baslangic, talepTarihi.zaman()).abs().toMinutes() < 5,
-        "Talep tarihi oluşturma anına yakın değil: " + talepTarihi.zaman());
+            Duration.between(baslangic, talepTarihi.zaman()).abs().toMinutes() < 5,
+            "Talep tarihi oluşturma anına yakın değil: " + talepTarihi.zaman());
     soft.assertEquals(
-        ilk.get(1).zaman(), talepTarihi.zaman(), "Yeni talepte son güncelleme talep tarihi değil.");
-    soft.assertNull(
-        tarihHatasi("Talep tarihi", talepTarihi), tarihHatasi("Talep tarihi", talepTarihi));
+            ilk.get(1).zaman(), talepTarihi.zaman(), "Yeni talepte son güncelleme talep tarihi değil.");
+    soft.assertNull(tarihHatasi("Talep tarihi", talepTarihi), tarihHatasi("Talep tarihi", talepTarihi));
 
     ReportManager.step("Talep yöneticiyle reddediliyor (güncelleme).");
     onayKullanicisiylaTalebiAcma(ctx, baslik);
@@ -633,14 +623,13 @@ public class PublicPortalAccountTest extends BaseTest {
     List<PublicPortalAccountPage.TalepZamani> son = ctx.hesapPage().talepTarihleriOkuma(baslik);
     ReportManager.info("Retten sonra tarihler: " + son + " | " + detayAdresi);
 
-    soft.assertEquals(
-        son.get(0).zaman(), talepTarihi.zaman(), "Retten sonra talep tarihi değişti.");
+    soft.assertEquals(son.get(0).zaman(), talepTarihi.zaman(), "Retten sonra talep tarihi değişti.");
     soft.assertTrue(
-        son.get(1).zaman().isAfter(talepTarihi.zaman()),
-        "Retten sonra son güncelleme tarihi ilerlemedi: " + son.get(1).zaman());
+            son.get(1).zaman().isAfter(talepTarihi.zaman()),
+            "Retten sonra son güncelleme tarihi ilerlemedi: " + son.get(1).zaman());
     soft.assertNull(
-        tarihHatasi("Son güncelleme tarihi", son.get(1)),
-        tarihHatasi("Son güncelleme tarihi", son.get(1)));
+            tarihHatasi("Son güncelleme tarihi", son.get(1)),
+            tarihHatasi("Son güncelleme tarihi", son.get(1)));
     soft.assertAll();
 
     ReportManager.pass("Talep tarihi ve son güncelleme tarihi doğru gösteriliyor: " + baslik);
@@ -648,7 +637,9 @@ public class PublicPortalAccountTest extends BaseTest {
 
   /** Zamanı verilen saat dilimine göre "9 Aralık 2026" biçiminde döner. */
   private static String tarihMetni(Instant zaman, ZoneId bolge) {
-    return zaman.atZone(bolge).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("tr")));
+    return zaman
+            .atZone(bolge)
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("tr")));
   }
 
   /** Görünen tarih Türkiye saatine göre doğruysa null, değilse açıklayıcı hata mesajı döner. */
@@ -658,15 +649,9 @@ public class PublicPortalAccountTest extends BaseTest {
       return null;
     }
     boolean utcGore = tarihMetni(tarih.zaman(), ZoneOffset.UTC).equals(tarih.gorunen());
-    return alan
-        + " '"
-        + tarih.gorunen()
-        + "' gösteriliyor, '"
-        + beklenen
-        + "' olmalı"
-        + (utcGore ? " (tarih Türkiye saatine değil UTC'ye göre gösteriliyor)" : "");
+    return alan + " '" + tarih.gorunen() + "' gösteriliyor, '" + beklenen + "' olmalı"
+            + (utcGore ? " (tarih Türkiye saatine değil UTC'ye göre gösteriliyor)" : "");
   }
-
   /**
    * Yöneticinin bekleyen talebi gerekçeyle reddettiğini; talebin listede ve sahibinin Taleplerim
    * sekmesinde "Talep reddedildi" göründüğünü doğrular.
@@ -683,22 +668,22 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.step("Talep gerekçeyle reddediliyor: " + baslik);
     ctx.hesapPage().talebiReddetme(RET_GEREKCESI);
     Assert.assertTrue(
-        ctx.hesapPage().reddedildiMesajiGorunurMu(), "\"Talep reddedildi\" mesajı görünmedi.");
+            ctx.hesapPage().reddedildiMesajiGorunurMu(), "\"Talep reddedildi\" mesajı görünmedi.");
     Assert.assertTrue(
-        ctx.hesapPage().yorumGorunurMu(RET_GEREKCESI), "Ret gerekçesi yorum olarak eklenmedi.");
+            ctx.hesapPage().yorumGorunurMu(RET_GEREKCESI), "Ret gerekçesi yorum olarak eklenmedi.");
     Assert.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(),
-        TALEP_REDDEDILDI,
-        "Reddedilen talebin durumu farklı.");
+            ctx.hesapPage().talepDetayDurumuOkuma(),
+            TALEP_REDDEDILDI,
+            "Reddedilen talebin durumu farklı.");
     kapanmisTalepteIslemYok(ctx);
 
     ReportManager.step("Veri Talepleri > Tümü listesinde talebin durumu kontrol ediliyor.");
     ctx.hesapPage().veriTaleplerineDonme();
     ctx.hesapPage().talepDurumSekmesiAcma("Tümü");
     Assert.assertEquals(
-        ctx.hesapPage().talepKartiDurumuOkuma(baslik),
-        TALEP_REDDEDILDI,
-        "Listede talebin durumu farklı.");
+            ctx.hesapPage().talepKartiDurumuOkuma(baslik),
+            TALEP_REDDEDILDI,
+            "Listede talebin durumu farklı.");
 
     ReportManager.step("Talep sahibine dönülüyor; Taleplerim'de sonuç kontrol ediliyor.");
     String kullanici = PublicPortalRol.TALEP.kullaniciAdi();
@@ -706,12 +691,12 @@ public class PublicPortalAccountTest extends BaseTest {
     ctx.hesapPage().hesabimAcma(kullanici);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertEquals(
-        ctx.hesapPage().talepDurumuOkuma(baslik),
-        TALEP_REDDEDILDI,
-        "Reddedilen talep sahibinin Taleplerim listesinde reddedildi görünmüyor.");
+            ctx.hesapPage().talepDurumuOkuma(baslik),
+            TALEP_REDDEDILDI,
+            "Reddedilen talep sahibinin Taleplerim listesinde reddedildi görünmüyor.");
 
     ReportManager.pass(
-        "Talep reddedildi; listede ve sahibinin Taleplerim'inde görünüyor: " + baslik);
+            "Talep reddedildi; listede ve sahibinin Taleplerim'inde görünüyor: " + baslik);
   }
 
   /**
@@ -732,24 +717,24 @@ public class PublicPortalAccountTest extends BaseTest {
       ReportManager.step("Ret penceresi gerekçe girilmeden açılıyor.");
       ctx.hesapPage().retPenceresiniAcma();
       Assert.assertFalse(
-          ctx.hesapPage().onayDugmesiAktifMi(), "Gerekçe boşken 'Talebi reddet' tıklanabiliyor.");
+              ctx.hesapPage().onayDugmesiAktifMi(), "Gerekçe boşken 'Talebi reddet' tıklanabiliyor.");
 
       ReportManager.step("Gerekçeye yalnız boşluk yazılıyor.");
       ctx.hesapPage().retGerekcesiYazma("     ");
       Assert.assertFalse(
-          ctx.hesapPage().onayDugmesiAktifMi(),
-          "Gerekçe yalnız boşlukken 'Talebi reddet' tıklanabiliyor.");
+              ctx.hesapPage().onayDugmesiAktifMi(),
+              "Gerekçe yalnız boşlukken 'Talebi reddet' tıklanabiliyor.");
 
       ReportManager.step("Gerekçe yazılıyor; düğmenin açıldığı kontrol ediliyor.");
       ctx.hesapPage().retGerekcesiYazma(RET_GEREKCESI);
       Assert.assertTrue(
-          ctx.hesapPage().onayDugmesiAktifMi(), "Gerekçe yazıldığı halde 'Talebi reddet' pasif.");
+              ctx.hesapPage().onayDugmesiAktifMi(), "Gerekçe yazıldığı halde 'Talebi reddet' pasif.");
 
       ctx.hesapPage().onayPenceresindenVazgecme();
       Assert.assertEquals(
-          ctx.hesapPage().talepDetayDurumuOkuma(),
-          TALEP_ONAY_BEKLIYOR,
-          "Vazgeç'ten sonra talebin durumu değişti.");
+              ctx.hesapPage().talepDetayDurumuOkuma(),
+              TALEP_ONAY_BEKLIYOR,
+              "Vazgeç'ten sonra talebin durumu değişti.");
 
       ReportManager.pass("Boş ve yalnız boşluk gerekçeyle talep reddedilemedi: " + baslik);
     } finally {
@@ -783,9 +768,9 @@ public class PublicPortalAccountTest extends BaseTest {
     ctx.hesapPage().hesabimAcma(kullanici);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertEquals(
-        ctx.hesapPage().talepDurumuOkuma(baslik),
-        beklenen,
-        "Talep sahibinin Taleplerim listesindeki durum farklı.");
+            ctx.hesapPage().talepDurumuOkuma(baslik),
+            beklenen,
+            "Talep sahibinin Taleplerim listesindeki durum farklı.");
 
     ctx.loginPage().rolIleGirisYapma(PublicPortalRol.ONAY);
     page().navigate(detayAdresi);
@@ -796,8 +781,8 @@ public class PublicPortalAccountTest extends BaseTest {
     List<String> dugmeler = ctx.hesapPage().yoneticiDugmeleriniOkuma();
     ReportManager.info("Kapanmış talepteki yönetici düğmeleri: " + dugmeler);
     Assert.assertTrue(
-        Collections.disjoint(dugmeler, List.of("Onayla", "Reddet", "Karşılandı")),
-        "Kapanmış talepte onay, ret ya da karşılama düğmesi var: " + dugmeler);
+            Collections.disjoint(dugmeler, List.of("Onayla", "Reddet", "Karşılandı")),
+            "Kapanmış talepte onay, ret ya da karşılama düğmesi var: " + dugmeler);
   }
 
   /** Onay rolüne geçer ve "Onay bekliyor" listesinden talebin detayını açar. */
@@ -805,14 +790,14 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.step("Onay kullanıcısına geçiliyor: " + PublicPortalRol.ONAY.kullaniciAdi());
     ctx.loginPage().rolIleGirisYapma(PublicPortalRol.ONAY);
     Assert.assertTrue(
-        ctx.loginPage().girisYapildiMi(PublicPortalRol.ONAY.kullaniciAdi()),
-        "Ön koşul: onay kullanıcısıyla giriş yapılamadı.");
+            ctx.loginPage().girisYapildiMi(PublicPortalRol.ONAY.kullaniciAdi()),
+            "Ön koşul: onay kullanıcısıyla giriş yapılamadı.");
 
     ctx.hesapPage().onayBekleyenTalebiAcma(baslik);
     Assert.assertEquals(
-        ctx.hesapPage().talepDetayDurumuOkuma(),
-        TALEP_ONAY_BEKLIYOR,
-        "Ön koşul: talep onay beklemiyor.");
+            ctx.hesapPage().talepDetayDurumuOkuma(),
+            TALEP_ONAY_BEKLIYOR,
+            "Ön koşul: talep onay beklemiyor.");
   }
 
   // =====================================================================
@@ -831,26 +816,25 @@ public class PublicPortalAccountTest extends BaseTest {
 
     ReportManager.step("Hesap menüsünde Yönetim bağlantısı aranıyor.");
     soft.assertFalse(
-        ctx.loginPage().yonetimLinkiVarMi(), "Yönetici olmayan kullanıcıda Yönetim görünüyor.");
+            ctx.loginPage().yonetimLinkiVarMi(), "Yönetici olmayan kullanıcıda Yönetim görünüyor.");
 
     ReportManager.step("Yönetim sayfası (/ckan-admin/) doğrudan açılıyor.");
     Response yanit = page().navigate(ctx.loginPage().kokAdresOkuma() + "/ckan-admin/");
     ReportManager.info("Yönetim sayfası yanıtı: " + yanit.status() + " | " + page().url());
     soft.assertTrue(
-        yanit.status() == 403 || page().url().contains("/user/login"),
-        "Yönetici olmayan kullanıcıya yönetim sayfası açıldı: " + yanit.status());
+            yanit.status() == 403 || page().url().contains("/user/login"),
+            "Yönetici olmayan kullanıcıya yönetim sayfası açıldı: " + yanit.status());
 
     ReportManager.step("Veri Talepleri'nde 'Değerlendirme bekliyor' sekmesi aranıyor.");
     PublicPortalRequestListPage liste = new PublicPortalRequestListPage(page());
     liste.listeyiAcma();
     soft.assertFalse(
-        liste.durumSekmeleriniOkuma().contains(TALEP_ONAY_BEKLIYOR),
-        "Yönetici olmayan kullanıcıya 'Değerlendirme bekliyor' sekmesi gösteriliyor.");
+            liste.durumSekmeleriniOkuma().contains(TALEP_ONAY_BEKLIYOR),
+            "Yönetici olmayan kullanıcıya 'Değerlendirme bekliyor' sekmesi gösteriliyor.");
     soft.assertAll();
 
     ReportManager.pass("Yönetici olmayan kullanıcı yönetim alanlarına erişemedi.");
   }
-
   /**
    * Yöneticinin hesap menüsünde Yönetim bağlantısını gördüğünü ve menüdeki "Hesabım" ile kendi
    * Hesabım sayfasına geçtiğini doğrular.
@@ -866,18 +850,17 @@ public class PublicPortalAccountTest extends BaseTest {
     loginPage.rolIleGirisYapma(PublicPortalRol.ONAY);
     Assert.assertTrue(loginPage.girisYapildiMi(yonetici), "Ön koşul: giriş yapılamadı.");
     Assert.assertTrue(
-        loginPage.yonetimLinkiVarMi(), "Ön koşul: yöneticinin hesap menüsünde Yönetim yok.");
+            loginPage.yonetimLinkiVarMi(), "Ön koşul: yöneticinin hesap menüsünde Yönetim yok.");
 
     ReportManager.step("Hesap menüsünden Hesabım açılıyor.");
     loginPage.hesapMenusundenHesabimAcma();
 
     Assert.assertTrue(
-        hesapPage.hesabimAcikMi(yonetici),
-        "Yönetici menüden kendi Hesabım sayfasına geçemedi: " + page().url());
+            hesapPage.hesabimAcikMi(yonetici),
+            "Yönetici menüden kendi Hesabım sayfasına geçemedi: " + page().url());
 
     ReportManager.pass("Yönetici hesap menüsünden Hesabım sayfasına geçti.");
   }
-
   /**
    * Yönetici olmayan kullanıcının kendi talebini onaylayamadığını, reddedemediğini ve
    * karşılayamadığını doğrular: düğmeler görünmez, doğrudan gönderilen istek de durumu değiştirmez.
@@ -893,16 +876,16 @@ public class PublicPortalAccountTest extends BaseTest {
     talepGonderme(ctx, baslik, true);
     ctx.hesapPage().sekmeAcma("Taleplerim");
     Assert.assertTrue(
-        ctx.hesapPage().talepListedeMi(baslik), "Talep sahibinin Taleplerim'inde yok: " + baslik);
+            ctx.hesapPage().talepListedeMi(baslik), "Talep sahibinin Taleplerim'inde yok: " + baslik);
     String detayAdresi = ctx.hesapPage().talepDetayAdresiOkuma(baslik);
 
     try {
       ReportManager.step("Talep sahibi kendi bekleyen talebinin detayını açıyor.");
       ctx.hesapPage().talepDetayiAcma(baslik);
       Assert.assertTrue(
-          ctx.hesapPage().yoneticiDugmeleriniOkuma().isEmpty(),
-          "Talep sahibine yönetici düğmeleri gösteriliyor: "
-              + ctx.hesapPage().yoneticiDugmeleriniOkuma());
+              ctx.hesapPage().yoneticiDugmeleriniOkuma().isEmpty(),
+              "Talep sahibine yönetici düğmeleri gösteriliyor: "
+                      + ctx.hesapPage().yoneticiDugmeleriniOkuma());
 
       ReportManager.step("Onay ve ret istekleri doğrudan gönderiliyor.");
       durumIstegiGonderme(detayAdresi, "approve");
@@ -914,26 +897,26 @@ public class PublicPortalAccountTest extends BaseTest {
       List<SonTalep> yoneticininSonTalepleri = ctx.hesapPage().sonTalepleriOkuma();
       ReportManager.info("Yöneticinin son talepleri: " + yoneticininSonTalepleri);
       Assert.assertTrue(
-          yoneticininSonTalepleri.stream().noneMatch(talep -> talep.baslik().equals(baslik)),
-          "Başkasının talebi yöneticinin Son taleplerim listesinde görünüyor: " + baslik);
+              yoneticininSonTalepleri.stream().noneMatch(talep -> talep.baslik().equals(baslik)),
+              "Başkasının talebi yöneticinin Son taleplerim listesinde görünüyor: " + baslik);
       ctx.hesapPage().sekmeAcma("Taleplerim");
       Assert.assertTrue(
-          ctx.hesapPage().talepListedeYokMu(baslik),
-          "Başkasının talebi yöneticinin Taleplerim listesinde görünüyor: " + baslik);
+              ctx.hesapPage().talepListedeYokMu(baslik),
+              "Başkasının talebi yöneticinin Taleplerim listesinde görünüyor: " + baslik);
 
       ReportManager.step("Yönetici talebi onaylıyor.");
       ctx.hesapPage().onayBekleyenTalebiAcma(baslik);
       ctx.hesapPage().talebiOnaylama();
       Assert.assertEquals(
-          ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Ön koşul: talep onaylanmadı.");
+              ctx.hesapPage().talepDetayDurumuOkuma(), TALEP_ACIK, "Ön koşul: talep onaylanmadı.");
 
       ReportManager.step("Talep sahibi onaylanan talepte işlem düğmesi arıyor.");
       ctx.loginPage().rolIleGirisYapma(PublicPortalRol.TALEP);
       page().navigate(ctx.loginPage().kokAdresOkuma() + detayAdresi);
       Assert.assertTrue(
-          ctx.hesapPage().yoneticiDugmeleriniOkuma().isEmpty(),
-          "Onaylanan talepte sahibine Karşılandı / Reddet gösteriliyor: "
-              + ctx.hesapPage().yoneticiDugmeleriniOkuma());
+              ctx.hesapPage().yoneticiDugmeleriniOkuma().isEmpty(),
+              "Onaylanan talepte sahibine Karşılandı / Reddet gösteriliyor: "
+                      + ctx.hesapPage().yoneticiDugmeleriniOkuma());
 
       ReportManager.pass("Yönetici olmayan kullanıcı talep üzerinde işlem yapamadı: " + baslik);
     } finally {
@@ -960,13 +943,13 @@ public class PublicPortalAccountTest extends BaseTest {
 
       SoftAssert soft = new SoftAssert();
       soft.assertTrue(
-          liste.kartlariOkuma().isEmpty(),
-          "Bekleyen talep diğer kullanıcının listesinde görünüyor: " + baslik);
+              liste.kartlariOkuma().isEmpty(),
+              "Bekleyen talep diğer kullanıcının listesinde görünüyor: " + baslik);
 
       ReportManager.step("Diğer kullanıcıyla talebin detay adresi açılıyor: " + detayAdresi);
       liste.talepDetayAdresiniAcma(detayAdresi);
       soft.assertFalse(
-          liste.detayBasligiGorunurMu(baslik), "Bekleyen talebin detayı diğer kullanıcıya açıldı.");
+              liste.detayBasligiGorunurMu(baslik), "Bekleyen talebin detayı diğer kullanıcıya açıldı.");
       soft.assertAll();
 
       ReportManager.pass("Bekleyen talep diğer kayıtlı kullanıcıdan gizlendi: " + baslik);
@@ -983,17 +966,17 @@ public class PublicPortalAccountTest extends BaseTest {
     String token = page().locator("meta[name='_csrf_token']").getAttribute("content");
     String adres = new PublicPortalLoginPage(page()).kokAdresOkuma() + detayAdresi + "/status";
     APIResponse yanit =
-        page()
-            .request()
-            .post(
-                adres,
-                RequestOptions.create()
-                    .setForm(
-                        FormData.create()
-                            .set("_csrf_token", token)
-                            .set("action", islem)
-                            .set("note", RET_GEREKCESI))
-                    .setMaxRedirects(0));
+            page()
+                    .request()
+                    .post(
+                            adres,
+                            RequestOptions.create()
+                                    .setForm(
+                                            FormData.create()
+                                                    .set("_csrf_token", token)
+                                                    .set("action", islem)
+                                                    .set("note", RET_GEREKCESI))
+                                    .setMaxRedirects(0));
     ReportManager.info("Yetkisiz '" + islem + "' isteğinin yanıtı: " + yanit.status());
   }
 
@@ -1032,15 +1015,15 @@ public class PublicPortalAccountTest extends BaseTest {
     SoftAssert soft = new SoftAssert();
     soft.assertFalse(ctx.hesapPage().profilAdiOkuma().isEmpty(), "Profil adı boş.");
     soft.assertTrue(
-        bilgiler.contains("@" + ctx.kullanici()), "Kullanıcı adı gösterilmiyor: " + bilgiler);
+            bilgiler.contains("@" + ctx.kullanici()), "Kullanıcı adı gösterilmiyor: " + bilgiler);
     soft.assertTrue(
-        bilgiler.stream().anyMatch(b -> b.endsWith("tarihinden beri üye")),
-        "Üyelik tarihi gösterilmiyor: " + bilgiler);
+            bilgiler.stream().anyMatch(b -> b.endsWith("tarihinden beri üye")),
+            "Üyelik tarihi gösterilmiyor: " + bilgiler);
     soft.assertTrue(
-        ctx.hesapPage().profilEpostasiOkuma().contains("@"), "Profilde e-posta gösterilmiyor.");
+            ctx.hesapPage().profilEpostasiOkuma().contains("@"), "Profilde e-posta gösterilmiyor.");
     soft.assertTrue(
-        sayilar.keySet().containsAll(BEKLENEN_PROFIL_SAYILARI),
-        "Profil özetinde beklenen sayılar yok: " + sayilar.keySet());
+            sayilar.keySet().containsAll(BEKLENEN_PROFIL_SAYILARI),
+            "Profil özetinde beklenen sayılar yok: " + sayilar.keySet());
     soft.assertAll();
 
     ReportManager.pass("Genel Bakış'ta profil özeti görüntülendi.");
@@ -1052,15 +1035,15 @@ public class PublicPortalAccountTest extends BaseTest {
 
     TestContext ctx = hesabimAcikHazirlik();
     Assert.assertTrue(
-        ctx.hesapPage().hizliErisimBasliklariniOkuma().contains(KESFET_KARTI),
-        "Hızlı erişimde '" + KESFET_KARTI + "' kartı yok.");
+            ctx.hesapPage().hizliErisimBasliklariniOkuma().contains(KESFET_KARTI),
+            "Hızlı erişimde '" + KESFET_KARTI + "' kartı yok.");
 
     ReportManager.step("'" + KESFET_KARTI + "' kartına tıklanıyor.");
     ctx.hesapPage().hizliErisimAcma(KESFET_KARTI);
 
     Assert.assertTrue(
-        ctx.hesapPage().getCurrentUrl().contains("/dataset"),
-        "Veri Setleri sayfası açılmadı: " + ctx.hesapPage().getCurrentUrl());
+            ctx.hesapPage().getCurrentUrl().contains("/dataset"),
+            "Veri Setleri sayfası açılmadı: " + ctx.hesapPage().getCurrentUrl());
 
     ReportManager.pass("Genel Bakış'tan Veri Setleri sayfasına geçildi.");
   }
@@ -1090,23 +1073,23 @@ public class PublicPortalAccountTest extends BaseTest {
     // bilinen UTC hatasından düşmemek için iki tarih de kabul edilir.
     Instant simdi = Instant.now();
     List<SonTalep> beklenenler =
-        List.of(
-            new SonTalep(baslik, tarihMetni(simdi, TR_SAATI), TALEP_ONAY_BEKLIYOR),
-            new SonTalep(baslik, tarihMetni(simdi, ZoneOffset.UTC), TALEP_ONAY_BEKLIYOR));
+            List.of(
+                    new SonTalep(baslik, tarihMetni(simdi, TR_SAATI), TALEP_ONAY_BEKLIYOR),
+                    new SonTalep(baslik, tarihMetni(simdi, ZoneOffset.UTC), TALEP_ONAY_BEKLIYOR));
     SoftAssert soft = new SoftAssert();
     // Paralel testler aynı kullanıcıyla talep açabildiği için sayı birden fazla artabilir.
     soft.assertTrue(
-        sonraki > onceki,
-        "Genel Bakış'taki veri talebi sayısı artmadı: " + onceki + " → " + sonraki);
+            sonraki > onceki,
+            "Genel Bakış'taki veri talebi sayısı artmadı: " + onceki + " → " + sonraki);
     soft.assertFalse(sonTalepler.isEmpty(), "Son taleplerim listesi boş.");
     soft.assertTrue(sonTalepler.size() <= 3, "Son taleplerim 3'ten fazla: " + sonTalepler);
     soft.assertTrue(
-        beklenenler.stream().anyMatch(sonTalepler::contains),
-        "Yeni talep Son taleplerim'de yok ya da bilgileri farklı: " + sonTalepler);
+            beklenenler.stream().anyMatch(sonTalepler::contains),
+            "Yeni talep Son taleplerim'de yok ya da bilgileri farklı: " + sonTalepler);
     soft.assertEquals(
-        ctx.hesapPage().tumTaleplerAdresiOkuma(),
-        "/user/" + ctx.kullanici() + "/datarequests",
-        "'Tümünü gör' Taleplerim'e gitmiyor.");
+            ctx.hesapPage().tumTaleplerAdresiOkuma(),
+            "/user/" + ctx.kullanici() + "/datarequests",
+            "'Tümünü gör' Taleplerim'e gitmiyor.");
     soft.assertAll();
 
     ReportManager.pass("Talep sayısı arttı ve yeni talep Son taleplerim'de: " + baslik);
@@ -1130,18 +1113,19 @@ public class PublicPortalAccountTest extends BaseTest {
     veriSetiPage.takipDugmesineTiklama();
 
     Assert.assertTrue(
-        loginPage.girisEkraniAcikMi(), "Oturumsuz takipte giriş ekranına yönlendirilmedi.");
+            loginPage.girisEkraniAcikMi(), "Oturumsuz takipte giriş ekranına yönlendirilmedi.");
     Assert.assertTrue(
-        loginPage.adresAlma().contains("/user/login"),
-        "Adres giriş sayfası değil: " + loginPage.adresAlma());
+            loginPage.adresAlma().contains("/user/login"),
+            "Adres giriş sayfası değil: " + loginPage.adresAlma());
 
     ReportManager.pass("Oturumsuz kullanıcı takip yerine giriş ekranına yönlendirildi.");
   }
 
   /**
    * Takip edilen veri setinin Takip Ettiklerim sekmesinde listelendiğini, listeden detayının
-   * açıldığını ve Genel Bakış'taki "takip edilen veri seti" sayısının bir arttığını; takip
-   * bırakılınca listeden çıktığını ve sayının eski değerine döndüğünü doğrular.
+   * açıldığını ve Genel Bakış'taki "takip edilen veri seti" sayısının bir arttığını; çıkış yapılıp
+   * yeniden girişten sonra takibin listede korunduğunu ve başka kullanıcının Takip Ettiklerim'inde
+   * görünmediğini; takip bırakılınca listeden çıktığını ve sayının eski değerine döndüğünü doğrular.
    */
   @Test
   public void takipEdilenListelenir() {
@@ -1154,7 +1138,7 @@ public class PublicPortalAccountTest extends BaseTest {
     PublicPortalDataSetPage veriSetiPage = new PublicPortalDataSetPage(page());
     String veriSetiAdresi = veriSetiPage.getCurrentUrl();
     Assert.assertTrue(
-        veriSetiPage.takipEdilmiyorMu(), "Ön koşul: veri seti zaten takip ediliyor: " + veriSeti);
+            veriSetiPage.takipEdilmiyorMu(), "Ön koşul: veri seti zaten takip ediliyor: " + veriSeti);
 
     try {
       ReportManager.step("Veri seti takip ediliyor: " + veriSeti);
@@ -1166,46 +1150,78 @@ public class PublicPortalAccountTest extends BaseTest {
       int sonraki = ctx.hesapPage().profilSayilariniOkuma().getOrDefault(TAKIP_SAYISI, -1);
       SoftAssert soft = new SoftAssert();
       soft.assertEquals(
-          sonraki, onceki + 1, "Genel Bakış'taki takip edilen veri seti sayısı artmadı.");
+              sonraki, onceki + 1, "Genel Bakış'taki takip edilen veri seti sayısı artmadı.");
 
       ReportManager.step("Takip Ettiklerim sekmesi açılıyor.");
       ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
       soft.assertTrue(
-          ctx.hesapPage().getCurrentUrl().endsWith("/user/" + ctx.kullanici() + "/followed"),
-          "Takip Ettiklerim açılmadı: " + ctx.hesapPage().getCurrentUrl());
+              ctx.hesapPage().getCurrentUrl().endsWith("/user/" + ctx.kullanici() + "/followed"),
+              "Takip Ettiklerim açılmadı: " + ctx.hesapPage().getCurrentUrl());
       soft.assertEquals(
-          ctx.hesapPage().takipSayisiOkuma(), onceki + 1, "Takip Ettiklerim'deki sayı farklı.");
+              ctx.hesapPage().takipSayisiOkuma(), onceki + 1, "Takip Ettiklerim'deki sayı farklı.");
       soft.assertTrue(
-          ctx.hesapPage().takipListesindeMi(veriSeti),
-          "Takip edilen veri seti listede yok: " + veriSeti);
+              ctx.hesapPage().takipListesindeMi(veriSeti),
+              "Takip edilen veri seti listede yok: " + veriSeti);
       soft.assertAll();
+
+      ReportManager.step("Çıkış yapılıp aynı kullanıcıyla yeniden giriş yapılıyor.");
+      ctx.loginPage().cikisYapma();
+      ctx.loginPage().gercekGirisYapma(ctx.rol());
+      ctx.hesapPage().hesabimAcma(ctx.kullanici());
+      ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
+      Assert.assertTrue(
+              ctx.hesapPage().takipListesindeMi(veriSeti),
+              "Yeniden girişten sonra takip edilen veri seti listede yok: " + veriSeti);
+
+      PublicPortalRol diger = PublicPortalRol.ONAY;
+      if (diger.kullaniciAdi().equals(ctx.kullanici())) {
+        ReportManager.warn("Diğer kullanıcı aynı hesap; başka kullanıcının listesi kontrol edilmedi.");
+      } else {
+        ReportManager.step("Diğer kullanıcının Takip Ettiklerim'i kontrol ediliyor: " + diger.kullaniciAdi());
+        ctx.loginPage().rolIleGirisYapma(diger);
+        ctx.hesapPage().hesabimAcma(diger.kullaniciAdi());
+        ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
+        Assert.assertFalse(
+                ctx.hesapPage().takipListesindeMi(veriSeti),
+                "Başka kullanıcının takibi diğer kullanıcının listesinde görünüyor: " + veriSeti);
+
+        ctx.loginPage().rolIleGirisYapma(ctx.rol());
+        ctx.hesapPage().hesabimAcma(ctx.kullanici());
+        ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
+      }
 
       ReportManager.step("Listeden veri setinin detayı açılıyor.");
       ctx.hesapPage().takipListesindenAcma(veriSeti);
       Assert.assertTrue(
-          veriSetiPage.veriSetiSayfasiGoruntulendiMi(veriSeti),
-          "Takip Ettiklerim'den veri setinin detayı açılmadı: " + veriSeti);
+              veriSetiPage.veriSetiSayfasiGoruntulendiMi(veriSeti),
+              "Takip Ettiklerim'den veri setinin detayı açılmadı: " + veriSeti);
 
       ReportManager.step("Takip bırakılıyor: " + veriSeti);
       veriSetiPage.takipDurumunuDegistirme();
       Assert.assertTrue(
-          veriSetiPage.takipEdilmiyorMu(), "Takip bırakılmadı; düğme hâlâ takipte görünüyor.");
+              veriSetiPage.takipEdilmiyorMu(), "Takip bırakılmadı; düğme hâlâ takipte görünüyor.");
 
       ReportManager.step("Takip bırakıldıktan sonra sayı ve liste kontrol ediliyor.");
       ctx.hesapPage().hesabimAcma(ctx.kullanici());
       int birakmaSonrasi = ctx.hesapPage().profilSayilariniOkuma().getOrDefault(TAKIP_SAYISI, -1);
       SoftAssert birakma = new SoftAssert();
       birakma.assertEquals(
-          birakmaSonrasi, onceki, "Takip bırakılınca Genel Bakış'taki sayı azalmadı.");
+              birakmaSonrasi, onceki, "Takip bırakılınca Genel Bakış'taki sayı azalmadı.");
       ctx.hesapPage().sekmeAcma("Takip Ettiklerim");
       birakma.assertFalse(
-          ctx.hesapPage().takipListesindeMi(veriSeti),
-          "Takibi bırakılan veri seti hâlâ Takip Ettiklerim'de: " + veriSeti);
+              ctx.hesapPage().takipListesindeMi(veriSeti),
+              "Takibi bırakılan veri seti hâlâ Takip Ettiklerim'de: " + veriSeti);
       birakma.assertAll();
 
       ReportManager.pass(
-          "Veri seti takip edildi, listelendi, detayı açıldı ve takip bırakıldı: " + veriSeti);
+              "Veri seti takip edildi, listelendi, detayı açıldı ve takip bırakıldı: " + veriSeti);
     } finally {
+      // Diğer kullanıcıdayken düşerse takip, sahibinin oturumuyla bırakılsın.
+      try {
+        ctx.loginPage().rolIleGirisYapma(ctx.rol());
+      } catch (RuntimeException e) {
+        ReportManager.warn("Temizlik: takip sahibiyle yeniden giriş yapılamadı.");
+      }
       takibiBirakma(veriSetiPage, veriSetiAdresi, veriSeti);
     }
   }
@@ -1222,8 +1238,8 @@ public class PublicPortalAccountTest extends BaseTest {
     ReportManager.step("Veri seti açılıyor: " + veriSeti);
     aramaPage.veriSetiAcma(veriSeti);
     Assert.assertTrue(
-        new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(veriSeti),
-        "Ön koşul: veri setinin detayı açılmadı: " + veriSeti);
+            new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(veriSeti),
+            "Ön koşul: veri setinin detayı açılmadı: " + veriSeti);
     return veriSeti;
   }
 
@@ -1254,15 +1270,15 @@ public class PublicPortalAccountTest extends BaseTest {
 
     Assert.assertTrue(ctx.hesapPage().profilAyarlariAcikMi(), "Profil Ayarları açılmadı.");
     Assert.assertEquals(
-        ctx.hesapPage().profilBolumleriniOkuma(),
-        List.of("Profil bilgileri", "Şifre"),
-        "Profil Ayarları bölümleri farklı.");
+            ctx.hesapPage().profilBolumleriniOkuma(),
+            List.of("Profil bilgileri", "Şifre"),
+            "Profil Ayarları bölümleri farklı.");
     Assert.assertEquals(
-        ctx.hesapPage().profilKullaniciAdiOkuma(),
-        ctx.kullanici(),
-        "Kullanıcı adı alanında oturumdaki kullanıcı yok.");
+            ctx.hesapPage().profilKullaniciAdiOkuma(),
+            ctx.kullanici(),
+            "Kullanıcı adı alanında oturumdaki kullanıcı yok.");
     Assert.assertTrue(
-        ctx.hesapPage().profilFormEpostasiOkuma().contains("@"), "E-posta alanı dolu gelmedi.");
+            ctx.hesapPage().profilFormEpostasiOkuma().contains("@"), "E-posta alanı dolu gelmedi.");
     Assert.assertTrue(ctx.hesapPage().sifreAlanlariBosMu(), "Şifre alanları boş gelmedi.");
 
     ReportManager.pass("Profil Ayarları kullanıcının bilgileriyle açıldı.");
@@ -1279,24 +1295,69 @@ public class PublicPortalAccountTest extends BaseTest {
     TestContext ctx = hesabimAcikHazirlik();
     ctx.hesapPage().sekmeAcma("Profil Ayarları");
     Assert.assertTrue(
-        ctx.hesapPage().profilAyarlariAcikMi(), "Ön koşul: Profil Ayarları açılmadı.");
+            ctx.hesapPage().profilAyarlariAcikMi(), "Ön koşul: Profil Ayarları açılmadı.");
 
     SoftAssert soft = new SoftAssert();
     soft.assertTrue(
-        ctx.hesapPage().profilNotuGorunurMu(KULLANICI_ADI_NOTU),
-        "'" + KULLANICI_ADI_NOTU + "' notu görünmüyor.");
+            ctx.hesapPage().profilNotuGorunurMu(KULLANICI_ADI_NOTU),
+            "'" + KULLANICI_ADI_NOTU + "' notu görünmüyor.");
     soft.assertFalse(
-        ctx.hesapPage().kullaniciAdiDuzenlenebilirMi(), "Kullanıcı adı alanı düzenlenebiliyor.");
+            ctx.hesapPage().kullaniciAdiDuzenlenebilirMi(), "Kullanıcı adı alanı düzenlenebiliyor.");
 
     ReportManager.step("Kullanıcı adı alanına yazılmaya çalışılıyor.");
     ctx.hesapPage().kullaniciAdinaYazmaDenemesi("_degisti");
     soft.assertEquals(
-        ctx.hesapPage().profilKullaniciAdiOkuma(),
-        ctx.kullanici(),
-        "Kullanıcı adı alanına yazılabildi.");
+            ctx.hesapPage().profilKullaniciAdiOkuma(),
+            ctx.kullanici(),
+            "Kullanıcı adı alanına yazılabildi.");
     soft.assertAll();
 
     ReportManager.pass("Kullanıcı adı alanı salt okunur; değiştirilemiyor.");
+  }
+
+  /**
+   * Profil Ayarları'nda Hakkında alanına yazılan metnin kaydedildiğini ve Hesabım'dan çıkıp Profil
+   * Ayarları yeniden açıldığında korunduğunu doğrular. Test sonunda alanın eski değeri geri yazılır.
+   */
+  @Test
+  public void hakkimdaGuncellenir() {
+
+    TestContext ctx = hesabimAcikHazirlik();
+    ctx.hesapPage().sekmeAcma("Profil Ayarları");
+    Assert.assertTrue(
+            ctx.hesapPage().profilAyarlariAcikMi(), "Ön koşul: Profil Ayarları açılmadı.");
+
+    String eskiMetin = ctx.hesapPage().hakkimdaOkuma();
+    String yeniMetin = "otomasyon hakkımda " + System.currentTimeMillis();
+    ReportManager.info("Hakkında alanının önceki değeri: '" + eskiMetin + "'");
+
+    try {
+      ReportManager.step("Hakkında alanına yeni metin yazılıp kaydediliyor: " + yeniMetin);
+      ctx.hesapPage().hakkimdaKaydetme(yeniMetin);
+      String mesaj = ctx.hesapPage().basariMesajiOkuma();
+      Assert.assertFalse(mesaj.isEmpty(), "Kaydetmeden sonra başarı mesajı gösterilmedi.");
+      ReportManager.info("Kaydetme mesajı: " + mesaj);
+
+      ReportManager.step("Ana sayfaya çıkılıp Hesabım > Profil Ayarları yeniden açılıyor.");
+      ctx.loginPage().anaSayfaAcma();
+      ctx.hesapPage().hesabimAcma(ctx.kullanici());
+      ctx.hesapPage().sekmeAcma("Profil Ayarları");
+      Assert.assertEquals(
+              ctx.hesapPage().hakkimdaOkuma(),
+              yeniMetin,
+              "Yeniden açılan Profil Ayarları'nda Hakkında alanı korunmadı.");
+
+      ReportManager.pass("Hakkında alanı kaydedildi ve yeniden açılınca korundu: " + yeniMetin);
+    } finally {
+      try {
+        ctx.hesapPage().hesabimAcma(ctx.kullanici());
+        ctx.hesapPage().sekmeAcma("Profil Ayarları");
+        ctx.hesapPage().hakkimdaKaydetme(eskiMetin);
+        ReportManager.info("Temizlik: Hakkında alanının eski değeri geri yazıldı.");
+      } catch (RuntimeException e) {
+        ReportManager.warn("Temizlik: Hakkında alanının eski değeri geri yazılamadı.");
+      }
+    }
   }
 
   /**
@@ -1309,7 +1370,7 @@ public class PublicPortalAccountTest extends BaseTest {
     TestContext ctx = hesabimAcikHazirlik();
     ctx.hesapPage().sekmeAcma("Profil Ayarları");
     Assert.assertTrue(
-        ctx.hesapPage().profilAyarlariAcikMi(), "Ön koşul: Profil Ayarları açılmadı.");
+            ctx.hesapPage().profilAyarlariAcikMi(), "Ön koşul: Profil Ayarları açılmadı.");
 
     ReportManager.step("Yanlış mevcut şifreyle şifre değiştirme deneniyor.");
     ctx.hesapPage().sifreDegistirmeDenemesi(HATALI_MEVCUT_SIFRE, ctx.rol().parola());
@@ -1338,7 +1399,7 @@ public class PublicPortalAccountTest extends BaseTest {
     try {
       anahtarOlusturma(ctx, anahtarAdi);
       Assert.assertTrue(
-          ctx.hesapPage().anahtarListedeMi(anahtarAdi), "Anahtar listede yok: " + anahtarAdi);
+              ctx.hesapPage().anahtarListedeMi(anahtarAdi), "Anahtar listede yok: " + anahtarAdi);
 
       ReportManager.pass("API anahtarı oluşturuldu: " + anahtarAdi);
     } finally {
@@ -1358,10 +1419,10 @@ public class PublicPortalAccountTest extends BaseTest {
       ctx.hesapPage().sayfayiYenileme();
 
       Assert.assertFalse(
-          ctx.hesapPage().anahtarDegeriGorunuyorMu(),
-          "Anahtar değeri sayfa yenilendikten sonra hâlâ görünüyor.");
+              ctx.hesapPage().anahtarDegeriGorunuyorMu(),
+              "Anahtar değeri sayfa yenilendikten sonra hâlâ görünüyor.");
       Assert.assertTrue(
-          ctx.hesapPage().anahtarListedeMi(anahtarAdi), "Anahtar listede yok: " + anahtarAdi);
+              ctx.hesapPage().anahtarListedeMi(anahtarAdi), "Anahtar listede yok: " + anahtarAdi);
 
       ReportManager.pass("Anahtar değeri yalnız oluşturulduğu anda gösterildi.");
     } finally {
@@ -1380,10 +1441,10 @@ public class PublicPortalAccountTest extends BaseTest {
       String anahtar = anahtarOlusturma(ctx, anahtarAdi);
 
       ApiYanit yanit =
-          PublicPortalApi.portaldan().anahtarIleAnahtarListesiGetir(anahtar, ctx.kullanici());
+              PublicPortalApi.portaldan().anahtarIleAnahtarListesiGetir(anahtar, ctx.kullanici());
       Assert.assertTrue(
-          PublicPortalApi.apiBasariliMi(yanit),
-          "Anahtarla API çağrısı başarısız | Durum: " + yanit.durumKodu());
+              PublicPortalApi.apiBasariliMi(yanit),
+              "Anahtarla API çağrısı başarısız | Durum: " + yanit.durumKodu());
 
       ReportManager.pass("API anahtarıyla yetkili çağrı başarılı.");
     } finally {
@@ -1402,19 +1463,19 @@ public class PublicPortalAccountTest extends BaseTest {
 
     String anahtar = anahtarOlusturma(ctx, anahtarAdi);
     Assert.assertTrue(
-        PublicPortalApi.apiBasariliMi(api.anahtarIleAnahtarListesiGetir(anahtar, kullanici)),
-        "Ön koşul: anahtar iptal edilmeden önce çalışmadı.");
+            PublicPortalApi.apiBasariliMi(api.anahtarIleAnahtarListesiGetir(anahtar, kullanici)),
+            "Ön koşul: anahtar iptal edilmeden önce çalışmadı.");
 
     ReportManager.step("Anahtar iptal ediliyor: " + anahtarAdi);
     ctx.hesapPage().anahtarIptalEtme(anahtarAdi);
     Assert.assertTrue(
-        ctx.hesapPage().anahtarListedeYokMu(anahtarAdi),
-        "İptal edilen anahtar listede duruyor: " + anahtarAdi);
+            ctx.hesapPage().anahtarListedeYokMu(anahtarAdi),
+            "İptal edilen anahtar listede duruyor: " + anahtarAdi);
 
     ApiYanit yanit = api.anahtarIleAnahtarListesiGetir(anahtar, kullanici);
     Assert.assertFalse(
-        PublicPortalApi.apiBasariliMi(yanit),
-        "İptal edilen anahtarla API çağrısı başarılı oldu | Durum: " + yanit.durumKodu());
+            PublicPortalApi.apiBasariliMi(yanit),
+            "İptal edilen anahtarla API çağrısı başarılı oldu | Durum: " + yanit.durumKodu());
 
     ReportManager.pass("İptal edilen anahtarla API çağrısı reddedildi: " + yanit.durumKodu());
   }

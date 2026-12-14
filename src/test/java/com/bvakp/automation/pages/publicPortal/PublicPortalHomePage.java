@@ -26,17 +26,42 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
     super(page);
     marka = page.locator("a.bvakp-brand");
     anaMenu =
-        page.getByRole(
-            AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Ana menü").setExact(true));
+            page.getByRole(
+                    AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Ana menü").setExact(true));
     istatistikler = page.locator(".bvakp-stats .bvakp-stat");
     kategoriKartlari = page.locator(".bvakp-cat-grid .bvakp-cat-card");
     oneCikanKartlar = page.locator(".bvakp-featured-grid > li.bvakp-card");
     altBolum = page.getByRole(AriaRole.CONTENTINFO);
   }
 
+  /** "Nasıl Çalışır?" bölümündeki bir adım: numara (ör. "01"), başlık ve açıklama. */
+  public record NasilCalisirAdimi(String numara, String baslik, String aciklama) {}
+
   /** Öne çıkan veri seti kartında görünen bilgiler. */
   public record OneCikanKart(
-      String baslik, String kurum, List<String> formatlar, String tarih, String indirme) {}
+          String baslik, String kurum, List<String> formatlar, String tarih, String indirme) {}
+
+  /** "Nasıl Çalışır?" bölümündeki adımlar, ekrandaki sırayla. */
+  public List<NasilCalisirAdimi> nasilCalisirAdimlariniOkuma() {
+    Locator kartlar = page.locator(".bvakp-how-grid .bvakp-how-card");
+    gorunurMu(kartlar.first());
+    return kartlar.all().stream()
+            .map(
+                    kart ->
+                            new NasilCalisirAdimi(
+                                    kart.locator(".bvakp-how-num").textContent().trim(),
+                                    kart.locator("h3").textContent().trim(),
+                                    kart.locator("p").textContent().trim()))
+            .toList();
+  }
+
+  /** "Nasıl Çalışır?" bölümünün başlığı görünüyorsa true. */
+  public boolean nasilCalisirBasligiGorunurMu() {
+    return gorunurMu(
+            page.getByRole(
+                    AriaRole.HEADING,
+                    new Page.GetByRoleOptions().setName("Nasıl Çalışır?").setExact(true)));
+  }
 
   /** Ana sayfayı açar ve script'lerin yüklenmesini bekler. */
   public void anaSayfaAcma() {
@@ -59,8 +84,8 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
    */
   public List<String> markaBasliklariniOkuma() {
     return marka.locator(".bvakp-brand-text > span").allTextContents().stream()
-        .map(String::trim)
-        .toList();
+            .map(String::trim)
+            .toList();
   }
 
   /** Ana menüdeki bağlantılar, ekrandaki sırayla: ad → adres. */
@@ -82,7 +107,7 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
     Map<String, String> sonuc = new LinkedHashMap<>();
     for (Locator kart : istatistikler.all()) {
       sonuc.put(
-          kart.locator(".lbl").textContent().trim(), kart.locator(".num").textContent().trim());
+              kart.locator(".lbl").textContent().trim(), kart.locator(".num").textContent().trim());
     }
     return sonuc;
   }
@@ -112,9 +137,9 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
   /** Öne çıkan veri seti kartının başlığına tıklar. */
   public void oneCikanVeriSetiAcma(String baslik) {
     oneCikanKartlar
-        .locator(".bvakp-card-title")
-        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(baslik).setExact(true))
-        .click();
+            .locator(".bvakp-card-title")
+            .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(baslik).setExact(true))
+            .click();
     page.waitForURL(Pattern.compile("/dataset/[^/?#]+$"));
   }
 
@@ -127,11 +152,11 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
   private static OneCikanKart kartOkuma(Locator kart) {
     Locator meta = kart.locator(".bvakp-card-meta");
     return new OneCikanKart(
-        kart.locator(".bvakp-card-title").innerText().trim(),
-        kart.locator(".bvakp-card-org span:not(.bvakp-avatar)").first().innerText().trim(),
-        kart.locator(".bvakp-fmt").allInnerTexts().stream().map(String::trim).toList(),
-        meta.first().innerText().trim(),
-        meta.filter(new Locator.FilterOptions().setHasText("indirme")).innerText().trim());
+            kart.locator(".bvakp-card-title").innerText().trim(),
+            kart.locator(".bvakp-card-org span:not(.bvakp-avatar)").first().innerText().trim(),
+            kart.locator(".bvakp-fmt").allInnerTexts().stream().map(String::trim).toList(),
+            meta.first().innerText().trim(),
+            meta.filter(new Locator.FilterOptions().setHasText("indirme")).innerText().trim());
   }
 
   // =====================================================================
@@ -149,12 +174,12 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
    */
   public int altBaglantiAcma(String ad) {
     Response yanit =
-        page.waitForResponse(
-            r ->
-                r.request().isNavigationRequest()
-                    && r.frame() == page.mainFrame()
-                    && (r.status() < 300 || r.status() >= 400),
-            altBaglanti(ad)::click);
+            page.waitForResponse(
+                    r ->
+                            r.request().isNavigationRequest()
+                                    && r.frame() == page.mainFrame()
+                                    && (r.status() < 300 || r.status() >= 400),
+                    altBaglanti(ad)::click);
     sayfaHazirOlanaKadarBekleme();
     return yanit.status();
   }
@@ -165,15 +190,15 @@ public class PublicPortalHomePage extends PublicPortalBasePage {
 
   private Locator altBaglanti(String ad) {
     return altBolum.getByRole(
-        AriaRole.LINK, new Locator.GetByRoleOptions().setName(ad).setExact(true));
+            AriaRole.LINK, new Locator.GetByRoleOptions().setName(ad).setExact(true));
   }
 
   /** Başlığı verilen bölümün başlık satırındaki bağlantı (ör. "Tümünü gör →"). */
   private Locator bolumBaglantisi(String bolumBasligi, String baglantiRegex) {
     return bolum(bolumBasligi)
-        .locator(".bvakp-section-head")
-        .getByRole(
-            AriaRole.LINK, new Locator.GetByRoleOptions().setName(Pattern.compile(baglantiRegex)));
+            .locator(".bvakp-section-head")
+            .getByRole(
+                    AriaRole.LINK, new Locator.GetByRoleOptions().setName(Pattern.compile(baglantiRegex)));
   }
 
   private static Map<String, String> baglantilariOkuma(Locator baglantilar) {

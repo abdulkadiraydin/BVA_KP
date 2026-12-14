@@ -25,14 +25,17 @@ public class PublicPortalHomeTest extends AvpBaseTest {
 
   /** Ana menüde beklenen bağlantılar, ekrandaki sırayla. */
   private static final List<String> MENU =
-      List.of("Ana Sayfa", "Veri Setleri", "Veri Talepleri", "API", "Hakkında");
+          List.of("Ana Sayfa", "Veri Setleri", "Veri Talepleri", "API", "Hakkında");
 
   /** İstatistik kartlarında beklenen etiketler, ekrandaki sırayla. */
   private static final List<String> ISTATISTIKLER =
-      List.of("Veri Seti", "Kategori", "Kurum", "İndirme", "API Çağrısı");
+          List.of("Veri Seti", "Kategori", "Kurum", "İndirme", "API Çağrısı");
 
   /** İstatistik değeri: "65", "2,3B" (bin), "1,2M" (milyon). */
   private static final Pattern ISTATISTIK_DEGERI = Pattern.compile("^\\d+(,\\d+)?[BMK]?$");
+
+  /** "Nasıl Çalışır?" bölümündeki adım başlıkları, ekrandaki sırayla. */
+  private static final List<String> NASIL_CALISIR = List.of("Arayın", "İnceleyin", "Kullanın");
 
   /** Karttaki tarih: "8 Ara 2026". */
   private static final Pattern KART_TARIHI = Pattern.compile("^\\d{1,2} \\p{L}{3} \\d{4}$");
@@ -61,20 +64,51 @@ public class PublicPortalHomeTest extends AvpBaseTest {
     SoftAssert soft = new SoftAssert();
     soft.assertTrue(anaSayfa.logoGorunurMu(), "TCDD logosu görünmüyor.");
     soft.assertEquals(
-        anaSayfa.markaBasliklariniOkuma(),
-        List.of("TCDD Taşımacılık A.Ş.", "Açık Veri Portalı"),
-        "Logonun yanındaki başlık");
+            anaSayfa.markaBasliklariniOkuma(),
+            List.of("TCDD Taşımacılık A.Ş.", "Açık Veri Portalı"),
+            "Logonun yanındaki başlık");
 
     ReportManager.step("Ana menü bağlantıları doğrulanıyor.");
     Map<String, String> menu = anaSayfa.menuBaglantilariniOkuma();
     ReportManager.info("Ana menü: " + menu);
     soft.assertEquals(List.copyOf(menu.keySet()), MENU, "Ana menü bağlantıları");
     menu.forEach(
-        (ad, adres) ->
-            soft.assertTrue(adres != null && !adres.isBlank(), ad + " bağlantısının adresi yok."));
+            (ad, adres) ->
+                    soft.assertTrue(adres != null && !adres.isBlank(), ad + " bağlantısının adresi yok."));
     soft.assertAll();
 
     ReportManager.pass("Üst bölümde logo, başlık ve menü bağlantıları görüntüleniyor.");
+  }
+
+  /**
+   * "Nasıl Çalışır?" bölümünde veri setlerini arama, inceleme ve kullanmaya ilişkin üç
+   * bilgilendirme adımının sırasıyla ve açıklamalarıyla görüntülendiğini doğrular.
+   */
+  @Test
+  public void nasilCalisirGoruntulenir() {
+
+    PublicPortalHomePage anaSayfa = anaSayfaAcma();
+
+    ReportManager.step("Nasıl Çalışır? bölümü okunuyor.");
+    Assert.assertTrue(anaSayfa.nasilCalisirBasligiGorunurMu(), "Nasıl Çalışır? bölümü yok.");
+    List<PublicPortalHomePage.NasilCalisirAdimi> adimlar = anaSayfa.nasilCalisirAdimlariniOkuma();
+    ReportManager.info("Adımlar: " + adimlar);
+
+    SoftAssert soft = new SoftAssert();
+    soft.assertEquals(
+            adimlar.stream().map(PublicPortalHomePage.NasilCalisirAdimi::numara).toList(),
+            List.of("01", "02", "03"),
+            "Adım numaraları");
+    soft.assertEquals(
+            adimlar.stream().map(PublicPortalHomePage.NasilCalisirAdimi::baslik).toList(),
+            NASIL_CALISIR,
+            "Adım başlıkları");
+    adimlar.forEach(
+            adim ->
+                    soft.assertFalse(adim.aciklama().isBlank(), adim.baslik() + " adımının açıklaması yok."));
+    soft.assertAll();
+
+    ReportManager.pass("Nasıl Çalışır? bölümünde " + adimlar.size() + " adım görüntüleniyor.");
   }
 
   /**
@@ -93,18 +127,18 @@ public class PublicPortalHomeTest extends AvpBaseTest {
 
     SoftAssert soft = new SoftAssert();
     soft.assertEquals(
-        List.copyOf(istatistikler.keySet()), ISTATISTIKLER, "İstatistik kartı etiketleri");
+            List.copyOf(istatistikler.keySet()), ISTATISTIKLER, "İstatistik kartı etiketleri");
     istatistikler.forEach(
-        (etiket, deger) ->
-            soft.assertTrue(
-                ISTATISTIK_DEGERI.matcher(deger).matches(),
-                etiket + " değeri sayı değil: " + deger));
+            (etiket, deger) ->
+                    soft.assertTrue(
+                            ISTATISTIK_DEGERI.matcher(deger).matches(),
+                            etiket + " değeri sayı değil: " + deger));
 
     int kategoriKartlari = anaSayfa.kategoriKartiSayisi();
     soft.assertEquals(
-        istatistikler.get("Kategori"),
-        String.valueOf(kategoriKartlari),
-        "Kategori sayısı Kategoriler bölümündeki kart sayısıyla aynı değil.");
+            istatistikler.get("Kategori"),
+            String.valueOf(kategoriKartlari),
+            "Kategori sayısı Kategoriler bölümündeki kart sayısıyla aynı değil.");
     soft.assertAll();
 
     ReportManager.pass("Genel kullanım istatistikleri görüntüleniyor.");
@@ -124,15 +158,15 @@ public class PublicPortalHomeTest extends AvpBaseTest {
     anaSayfa.kategorilerTumunuGorTiklama();
 
     Map<String, Integer> filtredekiKategoriler =
-        new PublicPortalSearchPage(page()).filtreSecenekleriniOkuma("Kategori");
+            new PublicPortalSearchPage(page()).filtreSecenekleriniOkuma("Kategori");
     ReportManager.info("Kategori filtresi: " + filtredekiKategoriler);
     Assert.assertTrue(
-        filtredekiKategoriler.size() >= anaSayfadakiKategoriler,
-        "Veri Setleri'nde "
-            + filtredekiKategoriler.size()
-            + " kategori var, ana sayfada "
-            + anaSayfadakiKategoriler
-            + ".");
+            filtredekiKategoriler.size() >= anaSayfadakiKategoriler,
+            "Veri Setleri'nde "
+                    + filtredekiKategoriler.size()
+                    + " kategori var, ana sayfada "
+                    + anaSayfadakiKategoriler
+                    + ".");
 
     ReportManager.pass("Tümünü gör ile bütün kategorilere erişiliyor.");
   }
@@ -157,19 +191,19 @@ public class PublicPortalHomeTest extends AvpBaseTest {
       soft.assertFalse(kart.kurum().isBlank(), kart.baslik() + ": kurum yok.");
       soft.assertFalse(kart.formatlar().isEmpty(), kart.baslik() + ": format yok.");
       soft.assertTrue(
-          KART_TARIHI.matcher(kart.tarih()).matches(),
-          kart.baslik() + ": tarih beklenen biçimde değil: " + kart.tarih());
+              KART_TARIHI.matcher(kart.tarih()).matches(),
+              kart.baslik() + ": tarih beklenen biçimde değil: " + kart.tarih());
       soft.assertTrue(
-          KART_INDIRME.matcher(kart.indirme()).matches(),
-          kart.baslik() + ": indirme sayısı beklenen biçimde değil: " + kart.indirme());
+              KART_INDIRME.matcher(kart.indirme()).matches(),
+              kart.baslik() + ": indirme sayısı beklenen biçimde değil: " + kart.indirme());
     }
 
     OneCikanKart ilk = kartlar.get(0);
     ReportManager.step("Öne çıkan veri seti açılıyor: " + ilk.baslik());
     anaSayfa.oneCikanVeriSetiAcma(ilk.baslik());
     soft.assertTrue(
-        new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(ilk.baslik()),
-        ilk.baslik() + " detay sayfası açılmadı.");
+            new PublicPortalDataSetPage(page()).veriSetiSayfasiGoruntulendiMi(ilk.baslik()),
+            ilk.baslik() + " detay sayfası açılmadı.");
     soft.assertAll();
 
     ReportManager.pass("Öne çıkan veri setleri kartlarda görünüyor, detay sayfası açılıyor.");
@@ -192,9 +226,9 @@ public class PublicPortalHomeTest extends AvpBaseTest {
     ReportManager.info("Listelenen: " + listelenen + " | Ana sayfa: " + anaSayfadakiSayi);
     Assert.assertTrue(listelenen > 0, "Veri Setleri sayfasında veri seti listelenmiyor.");
     Assert.assertEquals(
-        String.valueOf(listelenen),
-        anaSayfadakiSayi,
-        "Listelenen veri seti sayısı ana sayfadaki Veri Seti sayısıyla aynı değil.");
+            String.valueOf(listelenen),
+            anaSayfadakiSayi,
+            "Listelenen veri seti sayısı ana sayfadaki Veri Seti sayısıyla aynı değil.");
 
     ReportManager.pass("Tüm veri setleri bağlantısı " + listelenen + " veri setini listeliyor.");
   }
@@ -203,12 +237,12 @@ public class PublicPortalHomeTest extends AvpBaseTest {
   @DataProvider(name = "altBaglantilar")
   public Object[][] altBaglantilar() {
     return new Object[][] {
-      {"API Dokümantasyonu"},
-      {"Veri Sözlüğü"},
-      {"Sık Sorulan Sorular"},
-      {"Açık Veri Lisansı"},
-      {"KVKK Aydınlatma Metni"},
-      {"Kullanım Koşulları"}
+            {"API Dokümantasyonu"},
+            {"Veri Sözlüğü"},
+            {"Sık Sorulan Sorular"},
+            {"Açık Veri Lisansı"},
+            {"KVKK Aydınlatma Metni"},
+            {"Kullanım Koşulları"}
     };
   }
 
@@ -225,8 +259,8 @@ public class PublicPortalHomeTest extends AvpBaseTest {
 
     Assert.assertTrue(durum < 400, baglanti + " sayfası hata döndü: HTTP " + durum);
     Assert.assertTrue(
-        page().url().endsWith(adres),
-        baglanti + " bağlantısı beklenen sayfayı açmadı: " + page().url());
+            page().url().endsWith(adres),
+            baglanti + " bağlantısı beklenen sayfayı açmadı: " + page().url());
 
     ReportManager.pass(baglanti + " sayfası açıldı (HTTP " + durum + ").");
   }
